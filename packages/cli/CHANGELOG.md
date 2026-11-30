@@ -1,5 +1,15 @@
 # @inlang/cli
 
+## 3.8.0
+
+### Minor Changes
+
+- 7572c35: `inlang machine translate` takes `--provider <name>`, with the same values as `INLANG_MACHINE_TRANSLATE_PROVIDER` (`gt`, `google`, `deepl`, `openai` or `demosjarco`), so a project can commit its provider in a `package.json` script, such as `inlang machine translate --provider gt --project ./project.inlang`, on every platform. `INLANG_MACHINE_TRANSLATE_PROVIDER` in the shell overrides it for one machine, and it overrides the setting in `.env.local` and `.env`. `--provider gt` counts as the project choosing General Translation: without a key, a run in CI fails and explains how to set `GT_API_KEY` and `GT_PROJECT_ID` instead of using the community service, and a run in a terminal signs in without asking which provider to use. An unsupported value fails every run.
+
+### Patch Changes
+
+- c1b1615: The General Translation sign-in links that `inlang machine translate` opens or prints carry `utm_source=inlang` and `utm_medium=cli`, so General Translation can count the sign-ups that start in the inlang CLI.
+
 ## 3.7.2
 
 ### Patch Changes
