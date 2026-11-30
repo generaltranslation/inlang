@@ -37,11 +37,11 @@ importers:
         version: 10.2.0
     devDependencies:
       '@generaltranslation/api':
-        specifier: 0.7.0-samsara.3
-        version: 0.7.0-samsara.3
+        specifier: 0.7.0-samsara.4
+        version: 0.7.0-samsara.4
       '@generaltranslation/auth':
-        specifier: 0.1.0-samsara.0
-        version: 0.1.0-samsara.0(typescript@5.2.2)
+        specifier: 0.1.0-samsara.1
+        version: 0.1.0-samsara.1(typescript@5.2.2)
       '@inlang/plugin-i18next':
         specifier: workspace:*
         version: link:../plugins/i18next
@@ -2725,17 +2725,18 @@ packages:
   '@formatjs/intl-localematcher@0.6.1':
     resolution: {integrity: sha512-ePEgLgVCqi2BBFnTMWPfIghu6FkbZnnBVhO2sSxvLfrdFw7wCHAHiDoM2h4NRgjbaY7+B7HgOLZGkK187pZTZg==}
 
-  '@generaltranslation/api@0.7.0-samsara.3':
-    resolution: {integrity: sha512-WyQJjKvbWHatHO0qxWkqcPO8oQB6bygwgUbzL0ptTeUOwy8rLShxKiL3k1alNprXjSYjk3s15CmDgyemrjWn4w==}
+  '@generaltranslation/api@0.7.0-samsara.4':
+    resolution: {integrity: sha512-3ALtENePfRzvcAVn2dHGCERebiHpdArRR4li9M15eRHILO/JuPkH7i4gjkgtFRXqmDt9pg6R9N8nqtpU33772w==}
 
-  '@generaltranslation/auth@0.1.0-samsara.0':
-    resolution: {integrity: sha512-N8TGFpjOow1U67VHGLZm6jjJEoVYhOYtdFAAeO4BS39TB+9drIg/h4Ba7Gp7ta+3QgcNm/xEzknRcfGTCMUtRw==}
+  '@generaltranslation/auth@0.1.0-samsara.1':
+    resolution: {integrity: sha512-MHk+23eMHvUCGAZ0HEpRXhkiqNzWaoE+5MMvwn2LXLg+xSF3yIgnC2+gRLp3t3YwyHEWQpVI5rULFPkGOwDlHg==}
+    engines: {node: '>=20.19.0'}
 
-  '@generaltranslation/format@1.0.0-samsara.11':
-    resolution: {integrity: sha512-TjrquX+T/oRc3MBNLPkxlCEzortORSeQ7RfX490rCL3eYHvQGOg/FvdV2RGhrFyxERCbl1XBMvgr1A6LipUUAg==}
+  '@generaltranslation/format@1.0.0-samsara.12':
+    resolution: {integrity: sha512-ox2kvHYt92D5LLT1ez8+jE6SEwElkZo+Cn7KF8PdGche1MJ/qiK63vNdKXj1GokmtjHOfPRRHBplW6NC948MgA==}
 
-  '@generaltranslation/icu@1.0.0-samsara.9':
-    resolution: {integrity: sha512-QFxedFJW3eURiovEsPe4U3KxKCxRdIKa5BSZoqOBqohDDVJlBFNhjhOlshyI0mJc7Qa5TLhlsLjvpqNrg44aYQ==}
+  '@generaltranslation/icu@1.0.0-samsara.10':
+    resolution: {integrity: sha512-UhQgqB5aPbk/1T6uDKba8QVVu40AYIUnkVQE6SnRkmNQSaz+y/OHt02TziVZC0apYgxFknUdhOMyWnDXbpXxIQ==}
 
   '@humanfs/core@0.19.1':
     resolution: {integrity: sha512-5DyQ4+1JEUzejeK1JGICcideyfUbGixgS9jNgex5nqkW+cY7WZhxBigmieN5Qnw9ZosSNVC9KQKyb+GUaGyKUA==}
@@ -6120,8 +6121,8 @@ packages:
     engines: {node: ^16.13 || >=18 || >=20}
     hasBin: true
 
-  generaltranslation@10.0.0-samsara.11:
-    resolution: {integrity: sha512-F+oLbeF1DP/j2orCrfNbO0buK0g1aY8/n4OFFV1x9kvujAlRnliwlgwRRlfRGUNv9H+3/rogTcvvE+fLwkdOVA==}
+  generaltranslation@10.0.0-samsara.12:
+    resolution: {integrity: sha512-/K6gGfdNMN9y7n4RlNy7z7yKwIsKOjLvXxEMHOpPWk8Xrntg5TqXNAIq6URy+p/ubCLQji8VrRHJFRp5QVQkfA==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -10842,22 +10843,22 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@generaltranslation/api@0.7.0-samsara.3': {}
+  '@generaltranslation/api@0.7.0-samsara.4': {}
 
-  '@generaltranslation/auth@0.1.0-samsara.0(typescript@5.2.2)':
+  '@generaltranslation/auth@0.1.0-samsara.1(typescript@5.2.2)':
     dependencies:
-      '@generaltranslation/api': 0.7.0-samsara.3
-      generaltranslation: 10.0.0-samsara.11(typescript@5.2.2)
+      '@generaltranslation/api': 0.7.0-samsara.4
+      generaltranslation: 10.0.0-samsara.12(typescript@5.2.2)
       open: 10.2.0
       openid-client: 6.8.8
     transitivePeerDependencies:
       - typescript
 
-  '@generaltranslation/format@1.0.0-samsara.11':
+  '@generaltranslation/format@1.0.0-samsara.12':
     dependencies:
-      '@generaltranslation/icu': 1.0.0-samsara.9
+      '@generaltranslation/icu': 1.0.0-samsara.10
 
-  '@generaltranslation/icu@1.0.0-samsara.9': {}
+  '@generaltranslation/icu@1.0.0-samsara.10': {}
 
   '@humanfs/core@0.19.1': {}
 
@@ -13188,9 +13189,9 @@ snapshots:
       std-env: 3.10.0
       test-exclude: 7.0.1
       tinyrainbow: 1.2.0
-      vitest: 2.1.8(@types/node@20.5.9)(@vitest/browser@2.1.8)(happy-dom@18.0.1)(jsdom@27.3.0(postcss@8.5.6))(lightningcss@1.30.2)(msw@2.10.2(@types/node@20.5.9)(typescript@5.2.2))(sass-embedded@1.89.2)(terser@5.36.0)
+      vitest: 2.1.8(@types/node@24.10.2)(@vitest/browser@2.1.8)(happy-dom@18.0.1)(jsdom@27.3.0(postcss@8.5.6))(lightningcss@1.30.2)(msw@2.10.2(@types/node@24.10.2)(typescript@5.7.3))(sass-embedded@1.89.2)(terser@5.36.0)
     optionalDependencies:
-      '@vitest/browser': 2.1.8(@types/node@20.5.9)(playwright@1.55.0)(typescript@5.2.2)(vite@5.4.19(@types/node@20.5.9)(lightningcss@1.30.2)(sass-embedded@1.89.2)(terser@5.36.0))(vitest@2.1.8)(webdriverio@9.2.1)
+      '@vitest/browser': 2.1.8(@types/node@24.10.2)(playwright@1.55.0)(typescript@5.7.3)(vite@5.4.19(@types/node@24.10.2)(lightningcss@1.30.2)(sass-embedded@1.89.2)(terser@5.36.0))(vitest@2.1.8)(webdriverio@9.2.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -15375,11 +15376,11 @@ snapshots:
       - supports-color
     optional: true
 
-  generaltranslation@10.0.0-samsara.11(typescript@5.2.2):
+  generaltranslation@10.0.0-samsara.12(typescript@5.2.2):
     dependencies:
-      '@generaltranslation/api': 0.7.0-samsara.3
-      '@generaltranslation/format': 1.0.0-samsara.11
-      '@generaltranslation/icu': 1.0.0-samsara.9
+      '@generaltranslation/api': 0.7.0-samsara.4
+      '@generaltranslation/format': 1.0.0-samsara.12
+      '@generaltranslation/icu': 1.0.0-samsara.10
       '@noble/hashes': 2.4.0
       valibot: 1.5.0(typescript@5.2.2)
     transitivePeerDependencies:

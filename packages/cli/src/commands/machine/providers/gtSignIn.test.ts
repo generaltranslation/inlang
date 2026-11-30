@@ -515,12 +515,15 @@ describe("signInToGt", () => {
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
-  test("passes noBrowser to the sign-in", async () => {
+  test("passes noBrowser and the inlang CLI's UTM tags to the sign-in", async () => {
     captureLog();
     const gt = fakeAccount();
     await signIn({ dir: tree(), noBrowser: true, account: gt.account });
     expect(gt.login).toHaveBeenCalledWith(
-      expect.objectContaining({ noBrowser: true }),
+      expect.objectContaining({
+        noBrowser: true,
+        utm: { source: "inlang", medium: "cli" },
+      }),
     );
   });
 

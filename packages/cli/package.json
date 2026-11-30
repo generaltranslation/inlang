@@ -56,8 +56,8 @@
     "open": "^10.2.0"
   },
   "devDependencies": {
-    "@generaltranslation/api": "0.7.0-samsara.3",
-    "@generaltranslation/auth": "0.1.0-samsara.0",
+    "@generaltranslation/api": "0.7.0-samsara.4",
+    "@generaltranslation/auth": "0.1.0-samsara.1",
     "@inlang/plugin-i18next": "workspace:*",
     "@inlang/plugin-m-function-matcher": "workspace:*",
     "@inlang/plugin-message-format": "workspace:*",
