@@ -205,7 +205,19 @@ If you choose Other, the command links to the [BYOK setup guide](https://inlang.
 
 Later runs read the key from the environment, or else from `.env.local` (or `.env`) next to `project.inlang`. Sign-in saves `GT_DEV_API_KEY` and `GT_PROJECT_ID`. `GT_API_KEY` works too, and so do framework-prefixed names such as `VITE_GT_DEV_API_KEY` and `VITE_GT_PROJECT_ID`.
 
-SSH and other terminals without a display show the same provider choices, and sign in with a code. Without a terminal, as in CI and most coding agents, or through a task runner that captures the output, the command doesn't ask. Without a key, it uses the community-operated service, as before, and links to GT setup. A project that chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`, or with `INLANG_MACHINE_TRANSLATE_PROVIDER=gt`, fails instead and prints the steps to get a key, so a missing CI secret doesn't send its text to another service. If you are signed in to General Translation on that machine, it saves a development key instead, without asking. Without a project ID, it creates a project only if your account has none yet; otherwise it asks you to set `GT_PROJECT_ID` or run it in a terminal to choose. In CI, set `GT_API_KEY` and `GT_PROJECT_ID` from your project at [dash.generaltranslation.com](https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-ci). Coding agents can run the command with `--no-browser`: it prints a sign-in URL and code for a person to open, waits until they sign in, then saves a development key and translates.
+SSH and other terminals without a display show the same provider choices, and sign in with a code. Without a terminal, as in CI and most coding agents, or through a task runner that captures the output, the command doesn't ask. Without a key, it uses the community-operated service, as before, and links to GT setup. A project that chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`, with `--provider gt`, or with `INLANG_MACHINE_TRANSLATE_PROVIDER=gt`, fails instead and prints the steps to get a key, so a missing CI secret doesn't send its text to another service. If you are signed in to General Translation on that machine, it saves a development key instead, without asking. Without a project ID, it creates a project only if your account has none yet; otherwise it asks you to set `GT_PROJECT_ID` or run it in a terminal to choose. In CI, set `GT_API_KEY` and `GT_PROJECT_ID` from your project at [dash.generaltranslation.com](https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-ci). Coding agents can run the command with `--no-browser`: it prints a sign-in URL and code for a person to open, waits until they sign in, then saves a development key and translates.
+
+To commit the project's provider choice, pass `--provider` in the script that runs the command, for example in `package.json`:
+
+```json
+{
+  "scripts": {
+    "machine-translate": "inlang machine translate --provider gt --project ./project.inlang"
+  }
+}
+```
+
+`--provider` takes the same values as `INLANG_MACHINE_TRANSLATE_PROVIDER` (`gt`, `google`, `deepl`, `openai` or `demosjarco`) and works the same in every shell, including Windows. `INLANG_MACHINE_TRANSLATE_PROVIDER` in the shell overrides it for one machine, and it overrides the setting in `.env.local` and `.env`. With `--provider gt`, a run in CI without a General Translation key fails instead of using the community service.
 
 **Bring your own key**
 

@@ -1942,3 +1942,49 @@ test("translate has a --no-browser option", () => {
     translate.options.find((option) => option.long === "--no-browser"),
   ).toBeDefined();
 });
+
+test.each([
+  ["gt", "Machine translation needs a General Translation API key."],
+  ["azure", 'Unsupported --provider value: "azure".'],
+])(
+  "--provider %s in CI without a key fails instead of using the community service",
+  async (providerName, message) => {
+    clearProviderEnv();
+    vi.stubEnv("CI", "1");
+    const restoreTTY = [
+      stubIsTTY(process.stdin, false),
+      stubIsTTY(process.stdout, false),
+    ];
+    vi.spyOn(log, "info").mockImplementation(() => undefined);
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const { path, read, cleanup } = await projectOnDisk({
+      en: `{"alpha": "Alpha"}`,
+      de: `{}`,
+    });
+    vi.stubEnv("PATH", nodePath.join(nodePath.dirname(path), "no-npx"));
+    const error = vi.spyOn(log, "error").mockImplementation(() => undefined);
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation(() => undefined as never);
+    try {
+      await translate.parseAsync(
+        ["--project", path, "--nobar", "--provider", providerName],
+        { from: "user" },
+      );
+      expect(exit).toHaveBeenCalledWith(1);
+      expect(String(error.mock.calls[0]?.[0])).toContain(message);
+      expect(
+        fetch.mock.calls.filter(([url]) =>
+          String(url).includes("translate.demosjarco.dev"),
+        ),
+      ).toEqual([]);
+      expect(JSON.parse(read("de"))).toEqual({});
+    } finally {
+      // commander keeps option values between parses
+      translate.setOptionValue("provider", undefined);
+      for (const restore of restoreTTY) restore();
+      await cleanup();
+    }
+  },
+);

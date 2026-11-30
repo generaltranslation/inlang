@@ -11,7 +11,7 @@ For many projects, coding agents can produce better translation drafts than gene
 
 ## Provider selection
 
-Set `INLANG_MACHINE_TRANSLATE_PROVIDER` to choose the translation service:
+Set `INLANG_MACHINE_TRANSLATE_PROVIDER`, or pass `--provider` with the same value, to choose the translation service:
 
 | Provider | Env var | API key env var |
 | -------- | ------- | --------------- |
@@ -23,7 +23,7 @@ Set `INLANG_MACHINE_TRANSLATE_PROVIDER` to choose the translation service:
 
 When `INLANG_MACHINE_TRANSLATE_PROVIDER` is unset, the CLI uses Google, DeepL, or OpenAI if the matching API key is set. If multiple keys are set, Google takes precedence over DeepL, which takes precedence over OpenAI. Without one of these keys, it uses General Translation if a General Translation key is set or the project chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`. Otherwise, in a terminal it asks which provider the project should use and recommends General Translation; with `--no-browser` it signs in to General Translation with a code; and without a terminal, as in CI, it uses the community-operated service below. Set `INLANG_MACHINE_TRANSLATE_PROVIDER=gt` to use General Translation even when one of these keys is set.
 
-Provider settings and keys can also be saved in `.env` or `.env.local` next to `project.inlang`; `.env.local` overrides `.env`. A provider setting takes precedence over API keys wherever either is set, so a key in your shell profile never overrides the provider a project chose. Shell values override file values for the provider, keys and options. GT keys stay paired with a project ID from the same source: the shell, or the project env files.
+Provider settings and keys can also be saved in `.env` or `.env.local` next to `project.inlang`; `.env.local` overrides `.env`. To commit the provider with the project, pass it in the command instead, as in a `package.json` script: `inlang machine translate --provider gt --project ./project.inlang`. `--provider` overrides `.env` and `.env.local`, and `INLANG_MACHINE_TRANSLATE_PROVIDER` in the shell overrides `--provider`. A provider setting takes precedence over API keys wherever either is set, so a key in your shell profile never overrides the provider a project chose. Shell values override file values for the provider, keys and options. GT keys stay paired with a project ID from the same source: the shell, or the project env files.
 
 DeepL and OpenAI use bundle descriptions and plural forms as context; Google Translate doesn't.
 

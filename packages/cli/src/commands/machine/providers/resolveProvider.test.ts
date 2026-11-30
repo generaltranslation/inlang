@@ -876,3 +876,90 @@ test("rejects unsupported provider values", async () => {
     'Unsupported INLANG_MACHINE_TRANSLATE_PROVIDER value: "azure"',
   );
 });
+
+test("--provider picks the provider over a bring-your-own key and .env.local", async () => {
+  const provider = await resolve({
+    provider: "deepl",
+    env: { INLANG_GOOGLE_TRANSLATE_API_KEY: "google-key" },
+    projectPath: projectIn({
+      ".env.local": [
+        "INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco",
+        "INLANG_DEEPL_API_KEY=deepl-local-key",
+      ].join("\n"),
+    }).projectPath,
+  });
+  expect((await firstRequest(provider)).headers.Authorization).toBe(
+    "DeepL-Auth-Key deepl-local-key",
+  );
+});
+
+test("the shell's provider overrides --provider", async () => {
+  const provider = await resolve({
+    provider: "demosjarco",
+    env: {
+      INLANG_MACHINE_TRANSLATE_PROVIDER: "gt",
+      GT_API_KEY: "gt-shell-key",
+    },
+  });
+  expect((await firstRequest(provider)).headers).toMatchObject({
+    Authorization: "Bearer gt-shell-key",
+  });
+});
+
+test("a blank shell provider leaves --provider in place", async () => {
+  const provider = await resolve({
+    provider: "gt",
+    env: { INLANG_MACHINE_TRANSLATE_PROVIDER: " ", GT_API_KEY: "gt-key" },
+  });
+  expect((await firstRequest(provider)).headers).toMatchObject({
+    Authorization: "Bearer gt-key",
+  });
+});
+
+test("--provider gt fails without a key outside an interactive terminal instead of using the community service", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  await expect(resolve({ provider: "gt" })).rejects.toThrowError(
+    /^Machine translation needs a General Translation API key\.\n[\s\S]*- CI: set GT_API_KEY and GT_PROJECT_ID from your project at /,
+  );
+  expect(info).not.toHaveBeenCalled();
+});
+
+test("--provider gt signs in in a terminal without asking which provider to use", async () => {
+  const prompt = vi.spyOn(log, "prompt");
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const signIn = vi.fn(async () => ({
+    apiKey: "gt-signed-in-key",
+    projectId: "prj_new",
+  }));
+  const provider = await resolve({ provider: "gt", interactive: true, signIn });
+  expect(prompt).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "This project uses General Translation. Sign in to translate.",
+  );
+  expect(signIn).toHaveBeenCalledOnce();
+  expect((await firstRequest(provider)).headers).toMatchObject({
+    Authorization: "Bearer gt-signed-in-key",
+  });
+});
+
+test("--provider demosjarco names the service without pointing at .env", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const provider = await resolve({ provider: "demosjarco" });
+  expect(info.mock.calls).toEqual([[COMMUNITY_NOTICE]]);
+  expect((await firstRequest(provider)).url).toMatch(
+    /^https:\/\/translate\.demosjarco\.dev\//,
+  );
+});
+
+test("rejects an unsupported --provider, even where the shell overrides it", async () => {
+  for (const env of [{}, { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt" }]) {
+    await expect(resolve({ provider: "azure", env })).rejects.toThrowError(
+      new MachineTranslateError(
+        [
+          'Unsupported --provider value: "azure".',
+          "Supported values: google, deepl, openai, gt, demosjarco.",
+        ].join("\n"),
+      ),
+    );
+  }
+});
