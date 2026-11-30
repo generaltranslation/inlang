@@ -28,6 +28,8 @@ import { log } from "../../../utilities/log.js";
 import { GT_API_URL, GT_DASHBOARD_URL } from "./gt.js";
 
 const KEY_NAME = "Development key (inlang machine translate)";
+// Lets General Translation count sign-ups that started in this CLI.
+const SIGN_IN_UTM = { source: "inlang", medium: "cli" };
 // The choice to create a project; project IDs are never empty.
 const NEW_PROJECT = "";
 
@@ -208,6 +210,7 @@ async function signInAndSaveKey(args: {
     await account.login({
       baseUrl: GT_API_URL,
       noBrowser,
+      utm: SIGN_IN_UTM,
       onWarning: warn,
       onAuthorizationUrl: (url) =>
         log.log(
