@@ -21,6 +21,8 @@ import {
 import {
   GT_SETUP_URL,
   MachineTranslateError,
+  parseMachineTranslateProviderName,
+  PROVIDER_ENV,
   resolveMachineTranslateProvider,
 } from "./providers/resolveProvider.js";
 import type { AnyMachineTranslateProvider } from "./providers/types.js";
@@ -42,6 +44,10 @@ export const translate = new Command()
   .option(
     "--no-browser",
     "Sign in to General Translation with a code instead of a browser on this machine, also outside a terminal, as for coding agents.",
+  )
+  .option(
+    "--provider <name>",
+    `Translation provider for this project: google, deepl, openai, gt or demosjarco. Commit it in a package.json script; ${PROVIDER_ENV} in the shell overrides it, and it overrides .env.local and .env.`,
   )
   .description("Machine translate bundles.")
   .action(async (args: { force: boolean; project: string }) => {
@@ -150,6 +156,9 @@ export async function translateCommandAction(args: {
         progessBar.Presets.shades_grey,
       );
   try {
+    // A typo in a committed --provider fails every run, not only one with
+    // something to translate.
+    parseMachineTranslateProviderName(options.provider, "--provider");
     const settings = await args.project.settings.get();
 
     const targetLocales: string[] = options.targetLocales
@@ -215,6 +224,7 @@ export async function translateCommandAction(args: {
               env: process.env,
             }),
             noBrowserRequested: !options.browser,
+            provider: options.provider,
           })));
     if (provider && !provider.supportsContext) planned = planBundles(false);
     const { plans, missing } = planned;

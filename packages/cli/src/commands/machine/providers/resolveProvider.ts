@@ -62,36 +62,50 @@ export class MachineTranslateError extends Error {
 
 type Env = Record<string, string | undefined>;
 
+const PROVIDER_NAMES: readonly MachineTranslateProviderName[] = [
+  "google",
+  "deepl",
+  "openai",
+  "gt",
+  "demosjarco",
+];
+
+/**
+ * Validates a provider name from `INLANG_MACHINE_TRANSLATE_PROVIDER` or
+ * `--provider`. `source` names where it came from in the error. Returns
+ * undefined for a blank value.
+ */
+export function parseMachineTranslateProviderName(
+  raw: string | undefined,
+  source: string = PROVIDER_ENV,
+): MachineTranslateProviderName | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  const providerName = trimmed.toLowerCase() as MachineTranslateProviderName;
+  if (!PROVIDER_NAMES.includes(providerName)) {
+    throw new MachineTranslateError(
+      [
+        `Unsupported ${source} value: "${raw}".`,
+        `Supported values: ${PROVIDER_NAMES.join(", ")}.`,
+      ].join("\n"),
+    );
+  }
+  return providerName;
+}
+
 /**
  * Determines which provider to use.
  *
- * When `INLANG_MACHINE_TRANSLATE_PROVIDER` is set, that provider is used. When
+ * When `INLANG_MACHINE_TRANSLATE_PROVIDER` is set (by the shell, `--provider`
+ * or an env file), that provider is used. When
  * it is unset, an already-configured BYOK provider (Google, DeepL or OpenAI)
  * is used if its API key is present; otherwise General Translation.
  */
 function resolveMachineTranslateProviderName(
   env: Env,
 ): MachineTranslateProviderName {
-  const rawProvider = env[PROVIDER_ENV]?.trim();
-
-  if (rawProvider && rawProvider.length > 0) {
-    const providerName = rawProvider.toLowerCase();
-    if (
-      providerName !== "google" &&
-      providerName !== "deepl" &&
-      providerName !== "openai" &&
-      providerName !== "gt" &&
-      providerName !== "demosjarco"
-    ) {
-      throw new MachineTranslateError(
-        [
-          `Unsupported ${PROVIDER_ENV} value: "${env[PROVIDER_ENV]}".`,
-          "Supported values: google, deepl, openai, gt, demosjarco.",
-        ].join("\n"),
-      );
-    }
-    return providerName;
-  }
+  const providerName = parseMachineTranslateProviderName(env[PROVIDER_ENV]);
+  if (providerName) return providerName;
 
   // No provider configured: prefer a BYOK provider whose key is already set.
   if (env[GOOGLE_API_KEY_ENV]) {
@@ -121,19 +135,36 @@ export async function resolveMachineTranslateProvider(args: {
    * sign in this way.
    */
   noBrowserRequested?: boolean;
+  /**
+   * `--provider`: the project's provider, committed in the command (as in a
+   * package.json script). The shell's `INLANG_MACHINE_TRANSLATE_PROVIDER`
+   * overrides it on one machine; it overrides the setting in .env.local and
+   * .env.
+   */
+  provider?: string;
   signIn?: typeof signInToGt;
 }): Promise<AnyMachineTranslateProvider> {
   const dir = nodePath.dirname(nodePath.resolve(args.projectPath));
   const fileEnv = await readEnvFiles(dir);
   const env = { ...fileEnv, ...args.env };
   // The provider setting comes first, wherever it is set (the shell over
-  // .env.local over .env); only without one does an API key choose.
+  // --provider over .env.local over .env); only without one does an API key
+  // choose. A typo in --provider fails even where the shell overrides it.
   const providerFromShell = args.env[PROVIDER_ENV]?.trim();
-  env[PROVIDER_ENV] = providerFromShell || fileEnv[PROVIDER_ENV];
+  const providerFromFlag = parseMachineTranslateProviderName(
+    args.provider,
+    "--provider",
+  );
+  env[PROVIDER_ENV] =
+    providerFromShell || providerFromFlag || fileEnv[PROVIDER_ENV];
   const providerName = resolveMachineTranslateProviderName(env);
   if (providerName !== "gt") {
     const provider = resolveNamedProvider(providerName, env);
-    if (providerName === "demosjarco" && !providerFromShell) {
+    if (
+      providerName === "demosjarco" &&
+      !providerFromShell &&
+      !providerFromFlag
+    ) {
       log.info(
         `You chose this service in .env or .env.local. To be asked about General Translation again, remove ${PROVIDER_ENV} from it.`,
       );
