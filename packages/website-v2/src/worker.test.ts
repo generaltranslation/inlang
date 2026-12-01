@@ -12,12 +12,16 @@ const GPTBOT =
 const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-async function get(path: string, userAgent = CHROME) {
-  const fetchMock = vi.fn(
-    async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      new Response("ok"),
-  );
-  vi.stubGlobal("fetch", fetchMock);
+async function get(
+  path: string,
+  userAgent = CHROME,
+  send = async () => new Response("ok"),
+) {
+  const events: unknown[] = [];
+  vi.stubGlobal("fetch", (_input: RequestInfo | URL, init?: RequestInit) => {
+    events.push(JSON.parse(init!.body as string));
+    return send();
+  });
   const pending: Promise<unknown>[] = [];
   const env = {
     ASSETS: {
@@ -34,15 +38,14 @@ async function get(path: string, userAgent = CHROME) {
     env,
     { waitUntil: (promise) => pending.push(promise) },
   );
-  await Promise.all(pending);
-  const events = fetchMock.mock.calls.map(([, init]) =>
-    JSON.parse(init!.body as string),
-  );
-  return { response, events };
+  return { response, events, pending };
 }
 
 describe("worker", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("serves a static asset when it exists", async () => {
     const { response } = await get("/llms.txt");
@@ -74,6 +77,32 @@ describe("worker", () => {
   it("doesn't log a browser's request", async () => {
     const { events } = await get("/llms.txt");
     expect(events).toEqual([]);
+  });
+
+  it("returns the page without waiting for PostHog", async () => {
+    let answer = (_response: Response) => {};
+    const { response, pending } = await get(
+      "/llms.txt",
+      GPTBOT,
+      () => new Promise<Response>((resolve) => (answer = resolve)),
+    );
+    expect(await response.text()).toBe("# inlang");
+    answer(new Response("ok"));
+    await Promise.all(pending);
+  });
+
+  it.each([
+    ["fails", () => Promise.reject(new Error("offline"))],
+    ["answers 500", async () => new Response(null, { status: 500 })],
+  ])("serves the page when PostHog %s", async (_, send) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { response, pending } = await get("/llms.txt", GPTBOT, send);
+    await Promise.all(pending);
+    expect(await response.text()).toBe("# inlang");
+    expect(error).toHaveBeenCalledWith(
+      "Failed to log bot request",
+      expect.any(Error),
+    );
   });
 
   it.each([
