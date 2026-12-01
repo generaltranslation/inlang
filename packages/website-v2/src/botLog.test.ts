@@ -280,4 +280,30 @@ describe("logBotRequest", () => {
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it("reports events PostHog rejects", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("slow down", { status: 429 })),
+    );
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const pending: Promise<unknown>[] = [];
+
+    logBotRequest(
+      new Request("https://inlang.com/", {
+        headers: { "user-agent": "GPTBot/1.2" },
+      }),
+      new Response("ok"),
+      { waitUntil: (promise) => pending.push(promise) },
+    );
+
+    await expect(Promise.all(pending)).resolves.toBeDefined();
+    expect(consoleError).toHaveBeenCalledWith(
+      "Failed to log bot request",
+      expect.objectContaining({ message: "PostHog responded with 429" }),
+    );
+    consoleError.mockRestore();
+  });
 });

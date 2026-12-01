@@ -152,11 +152,14 @@ export function logBotRequest(
     (async () => {
       const event = await botLogEvent(request, response);
       if (!event) return;
-      await fetch(POSTHOG_CAPTURE_URL, {
+      const posthogResponse = await fetch(POSTHOG_CAPTURE_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(event),
       });
+      if (!posthogResponse.ok) {
+        throw new Error(`PostHog responded with ${posthogResponse.status}`);
+      }
     })().catch((error) => console.error("Failed to log bot request", error)),
   );
 }
