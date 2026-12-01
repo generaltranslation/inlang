@@ -422,9 +422,15 @@ function stubEchoTranslation() {
 }
 
 /** Runs `translateAndSave` on a fresh load of the project, as the command does. */
-async function translateFromDisk(path: string, updateChanged = true) {
-  const options = translate.opts();
-  vi.spyOn(translate, "opts").mockReturnValue({ ...options, updateChanged });
+async function translateFromDisk(
+  path: string,
+  options: { updateChanged?: boolean; targetLocales?: string[] } = {},
+) {
+  vi.spyOn(translate, "opts").mockReturnValue({
+    ...translate.opts(),
+    updateChanged: true,
+    ...options,
+  });
   const project = await loadProjectFromDirectory({ path, fs });
   try {
     await translateAndSave({ project, path });
@@ -459,7 +465,7 @@ test.each(["message-format", "i18next"] as const)(
       fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("Hi"));
       texts.length = 0;
       info.mockClear();
-      await translateFromDisk(path, false);
+      await translateFromDisk(path, { updateChanged: false });
       expect(texts).toEqual([]);
 
       await translateFromDisk(path);
@@ -493,6 +499,93 @@ test.each(["message-format", "i18next"] as const)(
     }
   },
 );
+
+test("a translation the plugin writes with its selectors in another order isn't taken for an edited one", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const en = (text: string) =>
+    JSON.stringify({
+      greet: [
+        {
+          declarations: ["input z", "input a"],
+          selectors: ["z", "a"],
+          match: { "z=x, a=y": text, "z=*, a=*": "Other" },
+        },
+      ],
+    });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("XY"),
+    de: `{}`,
+  });
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      en("XY!"),
+    );
+    await translateFromDisk(path);
+    expect(texts).toContain("XY!");
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(read("de")).toContain("XY! (de)");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a source message without its variable isn't translated again on the next run", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello {name}"}`,
+    de: `{}`,
+  });
+  const texts = stubEchoTranslation();
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      `{"greeting": "Hi"}`,
+    );
+    await translateFromDisk(path);
+    expect(texts.at(-1)).toBe("Hi");
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a target locale given twice translates a changed message once, without its old forms", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: JSON.stringify({
+      items: [
+        {
+          declarations: ["input count", "local countPlural = count: plural"],
+          selectors: ["countPlural"],
+          match: { "countPlural=one": "One item", "countPlural=*": "Items" },
+        },
+      ],
+    }),
+    de: `{}`,
+  });
+  stubEchoTranslation();
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      `{"items": "Things"}`,
+    );
+    await translateFromDisk(path, { targetLocales: ["de,de"] });
+    expect(read("de")).toContain("Things (de)");
+    expect(read("de")).not.toContain("One item");
+  } finally {
+    await cleanup();
+  }
+});
 
 test("a bundle id or locale such as __proto__ or constructor is only a lock entry", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");

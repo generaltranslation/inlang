@@ -116,7 +116,8 @@ export function compareWithLock(args: {
   }
   for (const bundle of args.bundles) {
     if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
-    for (const locale of args.locales) {
+    // a locale given twice is compared once
+    for (const locale of new Set(args.locales)) {
       if (locale === args.sourceLocale) continue;
       const message = bundle.messages.find((m) => m.locale === locale);
       const entry = args.lock[locale]?.[bundle.id];
@@ -152,14 +153,40 @@ export function compareWithLock(args: {
 }
 
 /**
- * The source's hash covers the bundle's declarations, which are shared by
+ * The source's hash covers the bundle's declarations it uses, which are shared by
  * all locales: a changed input or plural changes the meaning of every
  * translation. A translation's covers only its own message, so that such a
  * change makes it outdated, not edited.
  */
 export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
   const message = bundle.messages.find((m) => m.locale === sourceLocale)!;
-  return hash({ declarations: bundle.declarations, message: content(message) });
+  // A plugin infers a bundle's declarations from all its locales, so a
+  // variable only an outdated translation still uses is one too. Only those
+  // the source uses are its own.
+  const used = variableNames(message);
+  for (let size = -1; size !== used.size; ) {
+    size = used.size;
+    for (const declaration of bundle.declarations) {
+      if (used.has(declaration.name)) variableNames(declaration, used);
+    }
+  }
+  return hash({
+    declarations: bundle.declarations.filter((d) => used.has(d.name)),
+    message: content(message),
+  });
+}
+
+/** The names of the variables `value` refers to, added to `names`. */
+function variableNames(value: unknown, names = new Set<string>()) {
+  if (Array.isArray(value)) value.forEach((v) => variableNames(v, names));
+  else if (value && typeof value === "object") {
+    const { type, name } = value as { type?: unknown; name?: unknown };
+    if (type === "variable-reference" && typeof name === "string") {
+      names.add(name);
+    }
+    Object.values(value).forEach((v) => variableNames(v, names));
+  }
+  return names;
 }
 
 export function targetHash(message: Message): string {
@@ -168,18 +195,19 @@ export function targetHash(message: Message): string {
 
 /**
  * The text of a message without its ids, as a plugin writes and reads it
- * back: adjacent text parts are joined, and empty values left out. Variants
- * keep the project's order, by id (see `orderLikeSource`): runtimes select
- * the first one that matches.
+ * back: adjacent text parts are joined, empty values left out, and
+ * selectors, matches and variants in a stable order. The message-format
+ * plugin writes and reads selectors alphabetically and variants in the order
+ * they are selected in, so another order isn't kept in its files.
  */
 function content(message: Message) {
   return {
-    selectors: message.selectors,
+    selectors: message.selectors.map(({ name }) => name).sort(),
     variants: message.variants
-      .slice()
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((variant) => ({
-        matches: variant.matches,
+        matches: variant.matches
+          .slice()
+          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
         pattern: variant.pattern.reduce<typeof variant.pattern>(
           (parts, part) => {
             const last = parts.at(-1);
@@ -193,7 +221,9 @@ function content(message: Message) {
           },
           [],
         ),
-      })),
+      }))
+      .map((variant) => stableJson(variant))
+      .sort(),
   };
 }
 
