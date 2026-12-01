@@ -382,7 +382,7 @@ test("only the translated messages change in the translation files", async () =>
       },
     });
   });
-  vi.stubGlobal("fetch", fetch);
+  stubTranslationFetch(fetch);
   try {
     await translateAndSave({ project, path });
     // only beta was translated
@@ -397,16 +397,28 @@ test("only the translated messages change in the translation files", async () =>
   }
 });
 
+const realFetch = globalThis.fetch;
+
+/**
+ * Stubs `fetch` with `translate` for translation requests. A project loads
+ * its plugin modules with the real one: the command loads the project again
+ * after saving, to record the translations as the plugin wrote them.
+ */
+function stubTranslationFetch(
+  translate: (url: string, init?: RequestInit) => Promise<Response>,
+) {
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url.startsWith("http") ? translate(url, init) : realFetch(url, init),
+  );
+}
+
 /**
  * Translates each text to `<text> (<target>)`, through the fallback service.
  * Returns the texts it translated.
  */
 function stubEchoTranslation() {
   const texts: string[] = [];
-  const realFetch = globalThis.fetch;
-  const fetch = vi.fn().mockImplementation(async (url: string) => {
-    // the project's plugin is loaded by path
-    if (!url.startsWith("http")) return realFetch(url);
+  stubTranslationFetch(async (url: string) => {
     const query = new URL(url).searchParams;
     texts.push(query.get("q")!);
     return Response.json({
@@ -417,7 +429,6 @@ function stubEchoTranslation() {
       },
     });
   });
-  vi.stubGlobal("fetch", fetch);
   return texts;
 }
 
@@ -535,7 +546,7 @@ test("a translation the plugin writes with its selectors in another order isn't 
   }
 });
 
-test("a source message whose overlapping forms are reordered is translated again", async () => {
+test("the order of overlapping forms is part of a message: reordered in the source it is translated again, by hand it is an edit", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   // a formal "male" selects the first of the two forms
   const message = (forms: Array<[string, string]>) =>
@@ -550,12 +561,13 @@ test("a source message whose overlapping forms are reordered is translated again
     });
   const male: [string, string] = ["gender=male, tone=*", "Hi sir"];
   const formal: [string, string] = ["gender=*, tone=formal", "Good day"];
-  const { path, cleanup } = await projectOnDisk({
+  const { path, read, cleanup } = await projectOnDisk({
     en: message([male, formal]),
     de: `{}`,
   });
   const root = nodePath.dirname(path);
   const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
   try {
     await translateFromDisk(path);
     fs.writeFileSync(
@@ -565,6 +577,26 @@ test("a source message whose overlapping forms are reordered is translated again
     texts.length = 0;
     await translateFromDisk(path);
     expect(texts).toContain("Hi sir");
+
+    // by hand, it is an edit
+    const de = JSON.parse(read("de"));
+    const match = de.greet[0].match;
+    const [first, second, ...rest] = Object.keys(match);
+    de.greet[0].match = Object.fromEntries(
+      [second!, first!, ...rest].map((key) => [key, match[key]]),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      JSON.stringify(de),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      message([formal, ["gender=male, tone=*", "Hi, sir"]]),
+    );
+    await translateFromDisk(path);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
   } finally {
     await cleanup();
   }
@@ -642,6 +674,63 @@ test("a plural whose forms the plugin reorders on saving isn't taken for an edit
     );
     expect(texts).toContain("One thing");
     expect(read("fr")).toContain("One thing (fr)");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("an i18next Arabic plural, whose zero form the plugin reads back as =0, isn't taken for an edited one", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const en = (one: string) =>
+    JSON.stringify({
+      items_zero: "No items",
+      items_one: one,
+      items_other: "{{count}} items",
+    });
+  const { path, read, cleanup } = await projectOnDisk(
+    { en: en("One item"), ar: `{}` },
+    "i18next",
+  );
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      en("One thing"),
+    );
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(texts).toContain("One thing");
+    expect(read("ar")).toContain("One thing (ar)");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a translation that fails keeps its entry, so the next run translates it again", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello"}`,
+    de: `{"greeting": "Hallo"}`,
+  });
+  try {
+    stubEchoTranslation();
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      `{"greeting": "Hi"}`,
+    );
+    stubTranslationFetch(async () => new Response(null, { status: 400 }));
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    expect(JSON.parse(read("de")).greeting).toBe("Hallo");
+
+    const texts = stubEchoTranslation();
+    await translateFromDisk(path);
+    expect(texts).toEqual(["Hi"]);
   } finally {
     await cleanup();
   }
@@ -968,7 +1057,7 @@ test("a message that exists keeps the translations that came back", async () => 
       },
     });
   });
-  vi.stubGlobal("fetch", fetch);
+  stubTranslationFetch(fetch);
   try {
     await expect(translateAndSave({ project, path })).rejects.toThrow(
       "Saved the 1 translation that came back.",
@@ -1014,7 +1103,7 @@ test("a translated plural form goes before the existing catch-all, other entries
       },
     });
   });
-  vi.stubGlobal("fetch", fetch);
+  stubTranslationFetch(fetch);
   try {
     await translateAndSave({ project, path });
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -1339,7 +1428,7 @@ test("a permanent text error cannot starve messages behind an incomplete new mes
       data: { translations: [{ translatedText: `${text} (de)` }] },
     });
   });
-  vi.stubGlobal("fetch", fetch);
+  stubTranslationFetch(fetch);
   try {
     await expect(translateAndSave({ project, path })).rejects.toThrow(
       "400 Bad Request",

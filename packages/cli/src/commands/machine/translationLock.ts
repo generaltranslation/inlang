@@ -168,17 +168,15 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
 }
 
 /**
- * A translation's hash covers its message and the declarations it uses, so
- * that an edit to a local only it uses is an edit. Its variants are hashed
- * in a stable order: the message-format plugin moves a form that is never
- * selected, such as an `=0` after a French `one`, when it saves the file.
+ * A translation's hash covers its message, in the project's variant order,
+ * and the declarations it uses, so that an edit to a local only it uses is an
+ * edit. It is taken from the project as loaded from disk, as the plugin wrote
+ * it (see `translateCommandAction`).
  */
 export function targetHash(bundle: BundleNested, message: Message): string {
-  const { selectors, variants } = content(message);
   return hash({
     declarations: declarationsOf(bundle, message),
-    selectors,
-    variants: variants.map(stableJson).sort(),
+    message: content(message),
   });
 }
 

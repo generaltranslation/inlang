@@ -29,6 +29,7 @@ import {
 } from "./providers/resolveProvider.js";
 import type { AnyMachineTranslateProvider } from "./providers/types.js";
 import {
+  type TranslationLock,
   compareWithLock,
   lockPath,
   readLock,
@@ -104,7 +105,10 @@ export async function translateAndSave(args: {
     ...args,
     save,
     stopOnInterrupt: true,
-    lockPath: lockPath(args.path),
+    lockFile: {
+      path: lockPath(args.path),
+      reload: () => getInlangProject({ projectPath: args.path }),
+    },
   });
   if (translated === 0 && bundles > 0) {
     log.info("No translations were added, so no translation files changed.");
@@ -160,9 +164,12 @@ export async function translateCommandAction(args: {
   stopOnInterrupt?: boolean;
   /**
    * The lock of what each translation was made from (see `TranslationLock`),
-   * written after each save: without it, no translation is translated again.
+   * and how to load the project as it was saved: a translation is recorded
+   * as its plugin wrote it, which can differ from what it was given, such as
+   * a form moved or an Arabic `zero` read back as `=0`. Without it, no
+   * translation is translated again.
    */
-  lockPath?: string;
+  lockFile?: { path: string; reload: () => Promise<InlangProject> };
 }): Promise<{ translated: number; bundles: number }> {
   const options = translate.opts();
 
@@ -196,8 +203,8 @@ export async function translateCommandAction(args: {
       return { translated: 0, bundles: 0 };
     }
 
-    const read = args.lockPath ? await readLock(args.lockPath) : undefined;
-    const lockName = args.lockPath && nodePath.basename(args.lockPath);
+    const read = args.lockFile && (await readLock(args.lockFile.path));
+    const lockName = args.lockFile && nodePath.basename(args.lockFile.path);
     // not overwritten: a merge conflict in it is resolved by hand
     if (read === "unreadable") {
       log.warn(
@@ -222,7 +229,7 @@ export async function translateCommandAction(args: {
     let lockWritten = false;
     const saveLock = async () => {
       if (!lockChanged) return;
-      await writeLock(args.lockPath!, lock!);
+      await writeLock(args.lockFile!.path, lock!);
       lockChanged = false;
       lockWritten = true;
     };
@@ -364,9 +371,34 @@ export async function translateCommandAction(args: {
       );
     }
 
-    // A translation saved without its entry would count as edited by hand,
-    // so a lock that can't be written stops the run before it translates.
+    /**
+     * The entries of the translations this run may write, removed from the
+     * lock before it translates: a translation saved without its new entry,
+     * as when the run is killed, would otherwise count as edited by hand.
+     * Without an entry, the next run records it as it is. Restored for the
+     * translations that weren't written. By `locale` and bundle id.
+     */
+    const removed = new Map<string, TranslationLock[string][string]>();
+    const key = (locale: string, id: string) => `${locale}\0${id}`;
+    /** the translations saved, with the hash of the source they came from */
+    const toRecord: Array<{ locale: string; id: string; source: string }> = [];
+    /** the translations of each locale, recorded once it is saved */
+    const pending = new Map<string, typeof toRecord>();
+    // A lock that can't be written stops the run before it translates.
     if (lock) {
+      for (const { id, plan } of plans) {
+        for (const locale of new Set(plan.missing.map((t) => t.targetLocale))) {
+          const entry = lock[locale]?.[id];
+          if (!entry) continue;
+          const message = bundles
+            .find((b: BundleNested) => b.id === id)!
+            .messages.find((m: { locale: string }) => m.locale === locale);
+          // a translation edited by a person stays edited
+          if (message && compared!.edited.has(message.id)) continue;
+          removed.set(key(locale, id), entry);
+          delete lock[locale]![id];
+        }
+      }
       lockChanged = true;
       await saveLock().catch((error: unknown) => {
         throw new MachineTranslateError(
@@ -395,6 +427,41 @@ export async function translateCommandAction(args: {
           ]
         : []),
     ];
+    /**
+     * Records the saved translations as the project loads them from disk,
+     * and restores the entries of the others.
+     */
+    const recordTranslations = async () => {
+      if (!lock) return;
+      if (toRecord.length > 0) {
+        const reloaded = await args.lockFile!.reload();
+        try {
+          const persisted = await selectBundleNested(reloaded.db)
+            .selectAll()
+            .execute();
+          for (const { locale, id, source } of toRecord) {
+            const bundle = persisted.find((b: BundleNested) => b.id === id);
+            const message = bundle?.messages.find(
+              (m: { locale: string }) => m.locale === locale,
+            );
+            if (!message?.variants.length) continue;
+            (lock[locale] ??= Object.create(null))[id] = {
+              source,
+              target: targetHash(bundle, message),
+            };
+            removed.delete(key(locale, id));
+          }
+        } finally {
+          await reloaded.close();
+        }
+      }
+      for (const [entryKey, entry] of removed) {
+        const [locale, id] = entryKey.split("\0") as [string, string];
+        (lock[locale] ??= Object.create(null))[id] = entry;
+      }
+      lockChanged = true;
+      await saveLock();
+    };
     /** Adds a locale's translations to the project; returns how many. */
     const applyLocale = async (
       locale: string,
@@ -454,16 +521,18 @@ export async function translateCommandAction(args: {
           }
           // a translation edited by a person stays edited
           if (lock && !compared!.edited.has(written.id)) {
-            const entry = lock[locale]?.[id];
-            const original = bundles.find((b: BundleNested) => b.id === id)!;
-            (lock[locale] ??= Object.create(null))[id] = {
-              source:
-                !entry || old
-                  ? sourceHash(original, settings.baseLocale)
-                  : entry.source,
-              target: targetHash(original, written),
-            };
-            lockChanged = true;
+            const entry = removed.get(key(locale, id));
+            const source =
+              !entry || old
+                ? sourceHash(
+                    bundles.find((b: BundleNested) => b.id === id)!,
+                    settings.baseLocale,
+                  )
+                : entry.source;
+            pending.set(locale, [
+              ...(pending.get(locale) ?? []),
+              { locale, id, source },
+            ]);
           }
         }
         for (const { reasons } of bundle.rejected) {
@@ -523,7 +592,7 @@ export async function translateCommandAction(args: {
           if (translatedInLocale > 0) {
             await args.save?.();
             saved.push(locale);
-            await saveLock();
+            toRecord.push(...(pending.get(locale) ?? []));
           }
         } catch (error) {
           saveError = error as Error;
@@ -552,6 +621,11 @@ export async function translateCommandAction(args: {
       // However the run ends, so that a failed write doesn't lose them.
       warnPlurals();
     }
+    await recordTranslations().catch((error: unknown) =>
+      errors.add(
+        `Couldn't record the translations in ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
     if (saveError) {
       // a failed save mustn't hide why translation stopped, nor what is on
       // disk already
