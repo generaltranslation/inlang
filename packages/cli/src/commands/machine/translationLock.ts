@@ -170,8 +170,14 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
       if (used.has(declaration.name)) variableNames(declaration, used);
     }
   }
+  // the same message is another source in another locale; declarations
+  // are in the order the plugin read the locales in
   return hash({
-    declarations: bundle.declarations.filter((d) => used.has(d.name)),
+    sourceLocale,
+    declarations: bundle.declarations
+      .filter((d) => used.has(d.name))
+      .map(stableJson)
+      .sort(),
     message: content(message),
   });
 }
@@ -195,15 +201,18 @@ export function targetHash(message: Message): string {
 
 /**
  * The text of a message without its ids, as a plugin writes and reads it
- * back: adjacent text parts are joined, empty values left out, and
- * selectors, matches and variants in a stable order. The message-format
- * plugin writes and reads selectors alphabetically and variants in the order
- * they are selected in, so another order isn't kept in its files.
+ * back: adjacent text parts are joined, empty values left out, and selectors
+ * and matches in a stable order, as the message-format plugin writes
+ * selectors alphabetically. Variants keep the project's order, by id (see
+ * `orderLikeSource`): runtimes select the first one that matches, and the
+ * plugin keeps that order.
  */
 function content(message: Message) {
   return {
     selectors: message.selectors.map(({ name }) => name).sort(),
     variants: message.variants
+      .slice()
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((variant) => ({
         matches: variant.matches
           .slice()
@@ -221,9 +230,7 @@ function content(message: Message) {
           },
           [],
         ),
-      }))
-      .map((variant) => stableJson(variant))
-      .sort(),
+      })),
   };
 }
 

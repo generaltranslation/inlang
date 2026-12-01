@@ -535,6 +535,91 @@ test("a translation the plugin writes with its selectors in another order isn't 
   }
 });
 
+test("the order of overlapping forms is part of a message: reordered in the source it is translated again, by hand it is an edit", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  // a formal "male" selects the first of the two forms
+  const message = (forms: Array<[string, string]>) =>
+    JSON.stringify({
+      greet: [
+        {
+          declarations: ["input gender", "input tone"],
+          selectors: ["gender", "tone"],
+          match: Object.fromEntries([...forms, ["gender=*, tone=*", "Hello"]]),
+        },
+      ],
+    });
+  const male: [string, string] = ["gender=male, tone=*", "Hi sir"];
+  const formal: [string, string] = ["gender=*, tone=formal", "Good day"];
+  const { path, read, cleanup } = await projectOnDisk({
+    en: message([male, formal]),
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      message([formal, male]),
+    );
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toContain("Hi sir");
+
+    const de = JSON.parse(read("de"));
+    const match = de.greet[0].match;
+    const [first, second, ...rest] = Object.keys(match);
+    de.greet[0].match = Object.fromEntries(
+      [second!, first!, ...rest].map((key) => [key, match[key]]),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      JSON.stringify(de),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      message([formal, ["gender=male, tone=*", "Hi, sir"]]),
+    );
+    await translateFromDisk(path);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a lock that can't be written stops the run before anything is translated", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello", "bye": "Bye"}`,
+    de: `{"greeting": "Hallo"}`,
+  });
+  const lockFile = nodePath.join(
+    nodePath.dirname(path),
+    "project.translations.lock.json",
+  );
+  const texts = stubEchoTranslation();
+  try {
+    await translateFromDisk(path).catch(() => {});
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/de.json"),
+      `{"greeting": "Hallo"}`,
+    );
+    texts.length = 0;
+    fs.chmodSync(lockFile, 0o444);
+    await expect(translateFromDisk(path)).rejects.toThrow(
+      "project.translations.lock.json",
+    );
+    expect(texts).toEqual([]);
+    expect(JSON.parse(read("de"))).toEqual({ greeting: "Hallo" });
+  } finally {
+    fs.chmodSync(lockFile, 0o644);
+    await cleanup();
+  }
+});
+
 test("a source message without its variable isn't translated again on the next run", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   const { path, cleanup } = await projectOnDisk({

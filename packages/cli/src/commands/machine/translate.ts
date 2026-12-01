@@ -364,6 +364,16 @@ export async function translateCommandAction(args: {
       );
     }
 
+    // A translation saved without its entry would count as edited by hand,
+    // so a lock that can't be written stops the run before it translates.
+    if (lock) {
+      lockChanged = true;
+      await saveLock().catch((error: unknown) => {
+        throw new MachineTranslateError(
+          `Couldn't write ${lockName}, so nothing was translated: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    }
     bar?.start(missing.length, 0);
     /** why translations were rejected, by bundle id, by locale */
     const rejected = new Map<string, Map<string, Set<string>>>();
