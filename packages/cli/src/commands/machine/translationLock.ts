@@ -130,7 +130,7 @@ export function compareWithLock(args: {
       }
       const current = {
         source: sourceHash(bundle, args.sourceLocale),
-        target: targetHash(message),
+        target: targetHash(bundle, message),
       };
       if (!entry) {
         (args.lock[locale] ??= Object.create(null))[bundle.id] = current;
@@ -153,16 +153,41 @@ export function compareWithLock(args: {
 }
 
 /**
- * The source's hash covers the bundle's declarations it uses, which are shared by
- * all locales: a changed input or plural changes the meaning of every
- * translation. A translation's covers only its own message, so that such a
- * change makes it outdated, not edited.
+ * The source's hash covers its message, in the project's variant order
+ * (runtimes select the first variant that matches, and the message-format
+ * plugin keeps that order), and the declarations it uses.
  */
 export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
   const message = bundle.messages.find((m) => m.locale === sourceLocale)!;
-  // A plugin infers a bundle's declarations from all its locales, so a
-  // variable only an outdated translation still uses is one too. Only those
-  // the source uses are its own.
+  // the same message is another source in another locale
+  return hash({
+    sourceLocale,
+    declarations: declarationsOf(bundle, message),
+    message: content(message),
+  });
+}
+
+/**
+ * A translation's hash covers its message and the declarations it uses, so
+ * that an edit to a local only it uses is an edit. Its variants are hashed
+ * in a stable order: the message-format plugin moves a form that is never
+ * selected, such as an `=0` after a French `one`, when it saves the file.
+ */
+export function targetHash(bundle: BundleNested, message: Message): string {
+  const { selectors, variants } = content(message);
+  return hash({
+    declarations: declarationsOf(bundle, message),
+    selectors,
+    variants: variants.map(stableJson).sort(),
+  });
+}
+
+/**
+ * The declarations `message` uses, in a stable order. A plugin infers a
+ * bundle's declarations from all its locales, in the order it read them, so
+ * a variable only another locale uses is one too.
+ */
+function declarationsOf(bundle: BundleNested, message: Message): string[] {
   const used = variableNames(message);
   for (let size = -1; size !== used.size; ) {
     size = used.size;
@@ -170,16 +195,10 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
       if (used.has(declaration.name)) variableNames(declaration, used);
     }
   }
-  // the same message is another source in another locale; declarations
-  // are in the order the plugin read the locales in
-  return hash({
-    sourceLocale,
-    declarations: bundle.declarations
-      .filter((d) => used.has(d.name))
-      .map(stableJson)
-      .sort(),
-    message: content(message),
-  });
+  return bundle.declarations
+    .filter((d) => used.has(d.name))
+    .map(stableJson)
+    .sort();
 }
 
 /** The names of the variables `value` refers to, added to `names`. */
@@ -195,17 +214,12 @@ function variableNames(value: unknown, names = new Set<string>()) {
   return names;
 }
 
-export function targetHash(message: Message): string {
-  return hash(content(message));
-}
-
 /**
  * The text of a message without its ids, as a plugin writes and reads it
  * back: adjacent text parts are joined, empty values left out, and selectors
  * and matches in a stable order, as the message-format plugin writes
- * selectors alphabetically. Variants keep the project's order, by id (see
- * `orderLikeSource`): runtimes select the first one that matches, and the
- * plugin keeps that order.
+ * selectors alphabetically. Variants are in the project's order, by id (see
+ * `orderLikeSource`).
  */
 function content(message: Message) {
   return {

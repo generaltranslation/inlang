@@ -535,7 +535,7 @@ test("a translation the plugin writes with its selectors in another order isn't 
   }
 });
 
-test("the order of overlapping forms is part of a message: reordered in the source it is translated again, by hand it is an edit", async () => {
+test("a source message whose overlapping forms are reordered is translated again", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   // a formal "male" selects the first of the two forms
   const message = (forms: Array<[string, string]>) =>
@@ -550,13 +550,12 @@ test("the order of overlapping forms is part of a message: reordered in the sour
     });
   const male: [string, string] = ["gender=male, tone=*", "Hi sir"];
   const formal: [string, string] = ["gender=*, tone=formal", "Good day"];
-  const { path, read, cleanup } = await projectOnDisk({
+  const { path, cleanup } = await projectOnDisk({
     en: message([male, formal]),
     de: `{}`,
   });
   const root = nodePath.dirname(path);
   const texts = stubEchoTranslation();
-  const warn = vi.spyOn(log, "warn");
   try {
     await translateFromDisk(path);
     fs.writeFileSync(
@@ -566,25 +565,83 @@ test("the order of overlapping forms is part of a message: reordered in the sour
     texts.length = 0;
     await translateFromDisk(path);
     expect(texts).toContain("Hi sir");
+  } finally {
+    await cleanup();
+  }
+});
 
-    const de = JSON.parse(read("de"));
-    const match = de.greet[0].match;
-    const [first, second, ...rest] = Object.keys(match);
-    de.greet[0].match = Object.fromEntries(
-      [second!, first!, ...rest].map((key) => [key, match[key]]),
-    );
-    fs.writeFileSync(
-      nodePath.join(root, "messages/de.json"),
-      JSON.stringify(de),
-    );
+test("an edit to a declaration only the translation uses is an edit", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const de = (greeting: string) =>
+    JSON.stringify({
+      greet: [
+        {
+          declarations: [`local greeting = "${greeting}"`],
+          selectors: [],
+          match: { "": "{greeting} Welt" },
+        },
+      ],
+    });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greet": "Hello world"}`,
+    de: de("Hallo"),
+  });
+  const root = nodePath.dirname(path);
+  stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(nodePath.join(root, "messages/de.json"), de("Servus"));
     fs.writeFileSync(
       nodePath.join(root, "messages/en.json"),
-      message([formal, ["gender=male, tone=*", "Hi, sir"]]),
+      `{"greet": "Hi world"}`,
     );
     await translateFromDisk(path);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("Kept these translations"),
     );
+    expect(read("de")).toContain("Servus");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a plural whose forms the plugin reorders on saving isn't taken for an edited one", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  // French `one` selects 0, so the plugin writes `0` before it
+  const en = (one: string) =>
+    JSON.stringify({
+      items: [
+        {
+          declarations: ["input count", "local countPlural = count: plural"],
+          selectors: ["countPlural"],
+          match: {
+            "countPlural=one": one,
+            "countPlural=0": "No items",
+            "countPlural=*": "{count} items",
+          },
+        },
+      ],
+    });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One item"),
+    fr: `{}`,
+  });
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      en("One thing"),
+    );
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(texts).toContain("One thing");
+    expect(read("fr")).toContain("One thing (fr)");
   } finally {
     await cleanup();
   }

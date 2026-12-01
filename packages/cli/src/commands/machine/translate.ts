@@ -455,15 +455,13 @@ export async function translateCommandAction(args: {
           // a translation edited by a person stays edited
           if (lock && !compared!.edited.has(written.id)) {
             const entry = lock[locale]?.[id];
+            const original = bundles.find((b: BundleNested) => b.id === id)!;
             (lock[locale] ??= Object.create(null))[id] = {
               source:
                 !entry || old
-                  ? sourceHash(
-                      bundles.find((b: BundleNested) => b.id === id)!,
-                      settings.baseLocale,
-                    )
+                  ? sourceHash(original, settings.baseLocale)
                   : entry.source,
-              target: targetHash(written),
+              target: targetHash(original, written),
             };
             lockChanged = true;
           }
