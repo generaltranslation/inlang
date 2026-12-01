@@ -29,8 +29,10 @@ import {
 } from "./providers/resolveProvider.js";
 import type { AnyMachineTranslateProvider } from "./providers/types.js";
 import {
-  type TranslationLock,
   compareWithLock,
+  hashesOf,
+  lockKey,
+  reconcileLock,
   lockPath,
   readLock,
   sourceHash,
@@ -217,12 +219,15 @@ export async function translateCommandAction(args: {
         : read === "unreadable"
           ? undefined
           : read;
+    // every locale: writing one can change how another reads back (see
+    // `reconcileLock`)
+    const lockLocales = [...new Set([...settings.locales, ...targetLocales])];
     const compared = lock
       ? compareWithLock({
           lock,
           bundles,
           sourceLocale: settings.baseLocale,
-          locales: targetLocales,
+          locales: lockLocales,
         })
       : undefined;
     let lockChanged = compared?.changed ?? false;
@@ -261,6 +266,7 @@ export async function translateCommandAction(args: {
     if (options.updateChanged && compared) {
       const edited = [];
       for (const item of compared.outdated) {
+        if (!targetLocales.includes(item.locale)) continue;
         if (item.edited) {
           edited.push(item);
           // reported once per change of the source
@@ -371,34 +377,19 @@ export async function translateCommandAction(args: {
       );
     }
 
-    /**
-     * The entries of the translations this run may write, removed from the
-     * lock before it translates: a translation saved without its new entry,
-     * as when the run is killed, would otherwise count as edited by hand.
-     * Without an entry, the next run records it as it is. Restored for the
-     * translations that weren't written. By `locale` and bundle id.
-     */
-    const removed = new Map<string, TranslationLock[string][string]>();
-    const key = (locale: string, id: string) => `${locale}\0${id}`;
-    /** the translations saved, with the hash of the source they came from */
-    const toRecord: Array<{ locale: string; id: string; source: string }> = [];
-    /** the translations of each locale, recorded once it is saved */
-    const pending = new Map<string, typeof toRecord>();
+    /** the translations this run wrote, by `lockKey` */
+    const written = new Map<
+      string,
+      {
+        saved: boolean;
+        fromCurrentSource: boolean;
+        /** provisional hashes, as given to the plugin */
+        source: string;
+        target: string;
+      }
+    >();
     // A lock that can't be written stops the run before it translates.
     if (lock) {
-      for (const { id, plan } of plans) {
-        for (const locale of new Set(plan.missing.map((t) => t.targetLocale))) {
-          const entry = lock[locale]?.[id];
-          if (!entry) continue;
-          const message = bundles
-            .find((b: BundleNested) => b.id === id)!
-            .messages.find((m: { locale: string }) => m.locale === locale);
-          // a translation edited by a person stays edited
-          if (message && compared!.edited.has(message.id)) continue;
-          removed.set(key(locale, id), entry);
-          delete lock[locale]![id];
-        }
-      }
       lockChanged = true;
       await saveLock().catch((error: unknown) => {
         throw new MachineTranslateError(
@@ -428,36 +419,27 @@ export async function translateCommandAction(args: {
         : []),
     ];
     /**
-     * Records the saved translations as the project loads them from disk,
-     * and restores the entries of the others.
+     * Carries the lock over the run's save (see `reconcileLock`), loading
+     * the project as it was saved.
      */
-    const recordTranslations = async () => {
-      if (!lock) return;
-      if (toRecord.length > 0) {
-        const reloaded = await args.lockFile!.reload();
-        try {
-          const persisted = await selectBundleNested(reloaded.db)
-            .selectAll()
-            .execute();
-          for (const { locale, id, source } of toRecord) {
-            const bundle = persisted.find((b: BundleNested) => b.id === id);
-            const message = bundle?.messages.find(
-              (m: { locale: string }) => m.locale === locale,
-            );
-            if (!message?.variants.length) continue;
-            (lock[locale] ??= Object.create(null))[id] = {
-              source,
-              target: targetHash(bundle, message),
-            };
-            removed.delete(key(locale, id));
-          }
-        } finally {
-          await reloaded.close();
-        }
-      }
-      for (const [entryKey, entry] of removed) {
-        const [locale, id] = entryKey.split("\0") as [string, string];
-        (lock[locale] ??= Object.create(null))[id] = entry;
+    const reconcile = async () => {
+      if (!lock || written.size === 0) return;
+      const reloaded = await args.lockFile!.reload();
+      try {
+        reconcileLock({
+          lock,
+          before: compared!.hashes,
+          after: hashesOf({
+            bundles: await selectBundleNested(reloaded.db)
+              .selectAll()
+              .execute(),
+            sourceLocale: settings.baseLocale,
+            locales: lockLocales,
+          }),
+          written,
+        });
+      } finally {
+        await reloaded.close();
       }
       lockChanged = true;
       await saveLock();
@@ -505,14 +487,14 @@ export async function translateCommandAction(args: {
             .execute();
         }
         // a whole BundleNested, as `apply` copies it
-        const written = bundle.data.messages.find(
-          (message) => message.locale === locale,
+        const message = bundle.data.messages.find(
+          (m) => m.locale === locale,
         ) as BundleNested["messages"][number] | undefined;
-        if (written?.variants.length) {
+        if (message?.variants.length) {
           // the old translation of a message translated again; kept, like
           // the message, if a translation was rejected
-          const old = replaced.get(written.id);
-          if (old) retranslated.push({ locale, message: written });
+          const old = replaced.get(message.id);
+          if (old) retranslated.push({ locale, message });
           if (old?.length) {
             await args.project.db
               .deleteFrom("inlang_variant")
@@ -520,19 +502,21 @@ export async function translateCommandAction(args: {
               .execute();
           }
           // a translation edited by a person stays edited
-          if (lock && !compared!.edited.has(written.id)) {
-            const entry = removed.get(key(locale, id));
-            const source =
-              !entry || old
-                ? sourceHash(
-                    bundles.find((b: BundleNested) => b.id === id)!,
-                    settings.baseLocale,
-                  )
-                : entry.source;
-            pending.set(locale, [
-              ...(pending.get(locale) ?? []),
-              { locale, id, source },
-            ]);
+          if (lock && !compared!.edited.has(message.id)) {
+            const original = bundles.find((b: BundleNested) => b.id === id)!;
+            const before = compared!.hashes.get(lockKey(locale, id));
+            const entry = lock[locale]?.[id];
+            // unless it filled an outdated translation
+            const fromCurrentSource =
+              !entry || Boolean(old) || entry.source === before?.source;
+            written.set(lockKey(locale, id), {
+              saved: false,
+              fromCurrentSource,
+              source: fromCurrentSource
+                ? sourceHash(original, settings.baseLocale)
+                : entry.source,
+              target: targetHash(original, message),
+            });
           }
         }
         for (const { reasons } of bundle.rejected) {
@@ -592,7 +576,16 @@ export async function translateCommandAction(args: {
           if (translatedInLocale > 0) {
             await args.save?.();
             saved.push(locale);
-            toRecord.push(...(pending.get(locale) ?? []));
+            // provisional, as given to the plugin: a run that is killed
+            // before `reconcile` keeps them
+            for (const [key, { source, target }] of written) {
+              const [keyLocale, id] = key.split("\0") as [string, string];
+              if (keyLocale !== locale) continue;
+              written.get(key)!.saved = true;
+              (lock![locale] ??= Object.create(null))[id] = { source, target };
+              lockChanged = true;
+            }
+            await saveLock();
           }
         } catch (error) {
           saveError = error as Error;
@@ -621,7 +614,7 @@ export async function translateCommandAction(args: {
       // However the run ends, so that a failed write doesn't lose them.
       warnPlurals();
     }
-    await recordTranslations().catch((error: unknown) =>
+    await reconcile().catch((error: unknown) =>
       errors.add(
         `Couldn't record the translations in ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
       ),

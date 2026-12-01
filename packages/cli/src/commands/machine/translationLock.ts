@@ -80,13 +80,42 @@ export async function writeLock(
   await fs.writeFile(path, `{\n${locales.join(",\n")}\n}\n`);
 }
 
+/** A translation's place in the lock, as `lockKey(locale, bundleId)`. */
+export function lockKey(locale: string, id: string): string {
+  return `${locale}\0${id}`;
+}
+
+/** The hashes of the translations in `locales` that have forms, by `lockKey`. */
+export function hashesOf(args: {
+  bundles: BundleNested[];
+  sourceLocale: string;
+  locales: string[];
+}): Map<string, { source: string; target: string }> {
+  const hashes = new Map<string, { source: string; target: string }>();
+  for (const bundle of args.bundles) {
+    if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
+    const source = sourceHash(bundle, args.sourceLocale);
+    for (const locale of args.locales) {
+      if (locale === args.sourceLocale) continue;
+      const message = bundle.messages.find((m) => m.locale === locale);
+      if (!message?.variants.length) continue;
+      hashes.set(lockKey(locale, bundle.id), {
+        source,
+        target: targetHash(bundle, message),
+      });
+    }
+  }
+  return hashes;
+}
+
 /**
  * Compares the translations in `locales` with the lock. A translation without
  * an entry gets one as it is now, and entries of translations or bundles that
  * no longer exist are removed, so that a translation deleted to be translated
- * again is new; `changed` says whether the lock changed. Returns the
- * translations made from an older source message, and the ids of the
- * messages edited since they were made (see `TranslationLock`).
+ * again is new; `changed` says whether the lock changed. Returns the hashes
+ * of the translations as they are, the translations made from an older
+ * source message, and the ids of the messages edited since they were made
+ * (see `TranslationLock`).
  */
 export function compareWithLock(args: {
   lock: TranslationLock;
@@ -94,7 +123,9 @@ export function compareWithLock(args: {
   sourceLocale: string;
   locales: string[];
 }) {
+  const hashes = hashesOf(args);
   const result = {
+    hashes,
     outdated: [] as Array<{
       locale: string;
       message: Message;
@@ -106,37 +137,28 @@ export function compareWithLock(args: {
     changed: false,
   };
   const ids = new Set(args.bundles.map((bundle) => bundle.id));
-  for (const entries of Object.values(args.lock)) {
+  for (const [locale, entries] of Object.entries(args.lock)) {
     for (const id of Object.keys(entries)) {
-      if (!ids.has(id)) {
+      // a deleted bundle, or a translation deleted to be translated again
+      const deleted = !ids.has(id) || !hashes.has(lockKey(locale, id));
+      if (deleted && (!ids.has(id) || args.locales.includes(locale))) {
         delete entries[id];
         result.changed = true;
       }
     }
   }
   for (const bundle of args.bundles) {
-    if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
     // a locale given twice is compared once
     for (const locale of new Set(args.locales)) {
-      if (locale === args.sourceLocale) continue;
-      const message = bundle.messages.find((m) => m.locale === locale);
+      const current = hashes.get(lockKey(locale, bundle.id));
+      if (!current) continue;
       const entry = args.lock[locale]?.[bundle.id];
-      if (!message?.variants.length) {
-        if (entry) {
-          delete args.lock[locale]![bundle.id];
-          result.changed = true;
-        }
-        continue;
-      }
-      const current = {
-        source: sourceHash(bundle, args.sourceLocale),
-        target: targetHash(bundle, message),
-      };
       if (!entry) {
         (args.lock[locale] ??= Object.create(null))[bundle.id] = current;
         result.changed = true;
         continue;
       }
+      const message = bundle.messages.find((m) => m.locale === locale)!;
       const edited = entry.target !== current.target;
       if (edited) result.edited.add(message.id);
       if (entry.source !== current.source) {
@@ -150,6 +172,47 @@ export function compareWithLock(args: {
     }
   }
   return result;
+}
+
+/**
+ * Carries the lock over a run's save, from the project as the run loaded it
+ * (`before`) to the project as it loads after the save (`after`). Nothing
+ * but the run writes the files meanwhile, so a translation or source that
+ * reads back otherwise only changed through the save: a plugin can write a
+ * message differently from what it was given, and other locales' files can
+ * change how it reads back, as i18next's plurals do. So an entry that matched
+ * before takes the hashes after.
+ *
+ * A translation the run wrote gets the hashes after, from the current source
+ * unless it filled an outdated translation, if its locale was saved, or if
+ * it reads back changed, as after a save that failed partway.
+ */
+export function reconcileLock(args: {
+  lock: TranslationLock;
+  before: Map<string, { source: string; target: string }>;
+  after: Map<string, { source: string; target: string }>;
+  /** the translations the run wrote, by `lockKey` */
+  written: Map<string, { saved: boolean; fromCurrentSource: boolean }>;
+}): void {
+  for (const [key, after] of args.after) {
+    const [locale, id] = key.split("\0") as [string, string];
+    const entry = args.lock[locale]?.[id];
+    const before = args.before.get(key);
+    const written = args.written.get(key);
+    if (
+      written &&
+      (written.saved || !before || after.target !== before.target)
+    ) {
+      (args.lock[locale] ??= Object.create(null))[id] = {
+        source:
+          written.fromCurrentSource || !entry ? after.source : entry.source,
+        target: after.target,
+      };
+    } else if (entry && before) {
+      if (entry.target === before.target) entry.target = after.target;
+      if (entry.source === before.source) entry.source = after.source;
+    }
+  }
 }
 
 /**

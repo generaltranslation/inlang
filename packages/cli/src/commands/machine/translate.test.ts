@@ -440,6 +440,7 @@ async function translateFromDisk(
   vi.spyOn(translate, "opts").mockReturnValue({
     ...translate.opts(),
     updateChanged: true,
+    targetLocales: undefined,
     ...options,
   });
   const project = await loadProjectFromDirectory({ path, fs });
@@ -733,6 +734,144 @@ test("a translation that fails keeps its entry, so the next run translates it ag
     expect(texts).toEqual(["Hi"]);
   } finally {
     await cleanup();
+  }
+});
+
+test("translating one locale doesn't make the others, or the source, look changed when they read back differently", async () => {
+  // General Translation writes every form Arabic needs, `zero` too, which
+  // changes how i18next reads back the plural of every locale
+  clearProviderEnv();
+  vi.stubEnv("GT_API_KEY", "gt-key");
+  const sources: string[] = [];
+  stubTranslationFetch(async (_, init) => {
+    const { requests } = JSON.parse(String(init!.body));
+    return Response.json(
+      Object.fromEntries(
+        Object.entries<{ source: string }>(requests).map(([key, request]) => {
+          sources.push(request.source);
+          return [key, { success: true, translation: `${request.source} *` }];
+        }),
+      ),
+    );
+  });
+  const en = (one: string) =>
+    JSON.stringify({ items_one: one, items_other: "{{count}} items" });
+  const { path, read, cleanup } = await projectOnDisk(
+    { en: en("One item"), de: `{}`, ar: `{}` },
+    "i18next",
+  );
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path, { targetLocales: ["de"] });
+    await translateFromDisk(path, { targetLocales: ["ar"] });
+    sources.length = 0;
+    await translateFromDisk(path);
+    expect(sources).toEqual([]);
+
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      en("One thing"),
+    );
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(read("de")).toContain("One thing *");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("while a translation is requested, the lock still says it is outdated", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello"}`,
+    de: `{"greeting": "Hallo"}`,
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  try {
+    stubEchoTranslation();
+    await translateFromDisk(path);
+    const entry = JSON.parse(fs.readFileSync(lockFile, "utf8")).de.greeting;
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hi"}`,
+    );
+    // a run killed now leaves the lock as it is during the request
+    let during: unknown;
+    stubTranslationFetch(async () => {
+      during = JSON.parse(fs.readFileSync(lockFile, "utf8")).de?.greeting;
+      return new Response(null, { status: 400 });
+    });
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    expect(during).toEqual(entry);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("after a save that failed partway, the files that were written are recorded", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const root = fs.mkdtempSync(nodePath.join(os.tmpdir(), "inlang-translate-"));
+  const path = nodePath.join(root, "project.inlang");
+  fs.mkdirSync(nodePath.join(path, "plugins"), { recursive: true });
+  fs.copyFileSync(
+    createRequire(import.meta.url).resolve("@inlang/plugin-i18next"),
+    nodePath.join(path, "plugins/i18next.js"),
+  );
+  fs.writeFileSync(
+    nodePath.join(path, "settings.json"),
+    JSON.stringify({
+      baseLocale: "en",
+      locales: ["en", "de"],
+      modules: ["./project.inlang/plugins/i18next.js"],
+      "plugin.inlang.i18next": {
+        pathPattern: {
+          a: "./messages/{locale}/a.json",
+          b: "./messages/{locale}/b.json",
+        },
+      },
+    }),
+  );
+  const write = (file: string, content: object) => {
+    fs.mkdirSync(nodePath.dirname(nodePath.join(root, file)), {
+      recursive: true,
+    });
+    fs.writeFileSync(nodePath.join(root, file), JSON.stringify(content));
+  };
+  write("messages/en/a.json", { x: "Hello" });
+  write("messages/en/b.json", { y: "Bye" });
+  write("messages/de/a.json", { x: "Hallo" });
+  write("messages/de/b.json", { y: "Tschüss" });
+  const deB = nodePath.join(root, "messages/de/b.json");
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    write("messages/en/a.json", { x: "Hi" });
+    write("messages/en/b.json", { y: "Goodbye" });
+    fs.chmodSync(deB, 0o444);
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.chmodSync(deB, 0o644);
+    expect(
+      JSON.parse(
+        fs.readFileSync(nodePath.join(root, "messages/de/a.json"), "utf8"),
+      ),
+    ).toEqual({ x: "Hi (de)" });
+
+    // the written file is up to date, the other one is still outdated
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toEqual(["Goodbye"]);
+    write("messages/en/a.json", { x: "Hey" });
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+  } finally {
+    fs.chmodSync(deB, 0o644);
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
