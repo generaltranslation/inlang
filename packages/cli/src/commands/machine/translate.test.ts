@@ -273,22 +273,27 @@ test.runIf(process.env.INLANG_DEEPL_API_KEY)(
   { timeout: 10000 },
 );
 
-/** A project on disk with the message-format plugin and a message file per locale. */
-async function projectOnDisk(messages: Record<string, string>) {
+/** A project on disk with the message-format plugin, or i18next's, and a message file per locale. */
+async function projectOnDisk(
+  messages: Record<string, string>,
+  plugin: "message-format" | "i18next" = "message-format",
+) {
   const root = fs.mkdtempSync(nodePath.join(os.tmpdir(), "inlang-translate-"));
   const path = nodePath.join(root, "project.inlang");
   fs.mkdirSync(nodePath.join(path, "plugins"), { recursive: true });
   fs.copyFileSync(
-    createRequire(import.meta.url).resolve("@inlang/plugin-message-format"),
-    nodePath.join(path, "plugins/message-format.js"),
+    createRequire(import.meta.url).resolve(`@inlang/plugin-${plugin}`),
+    nodePath.join(path, `plugins/${plugin}.js`),
   );
   fs.writeFileSync(
     nodePath.join(path, "settings.json"),
     JSON.stringify({
       baseLocale: "en",
       locales: Object.keys(messages),
-      modules: ["./project.inlang/plugins/message-format.js"],
-      "plugin.inlang.messageFormat": {
+      modules: [`./project.inlang/plugins/${plugin}.js`],
+      [plugin === "i18next"
+        ? "plugin.inlang.i18next"
+        : "plugin.inlang.messageFormat"]: {
         pathPattern: "./messages/{locale}.json",
       },
     }),
@@ -387,6 +392,166 @@ test("only the translated messages change in the translation files", async () =>
     expect(read("de")).toBe(
       `{\n    "zeta": "Zeta (de)",\n    "alpha":"Caf\\u00e9",\n    "beta":"Beta (de)"\n}`,
     );
+  } finally {
+    await cleanup();
+  }
+});
+
+/**
+ * Translates each text to `<text> (<target>)`, through the fallback service.
+ * Returns the texts it translated.
+ */
+function stubEchoTranslation() {
+  const texts: string[] = [];
+  const realFetch = globalThis.fetch;
+  const fetch = vi.fn().mockImplementation(async (url: string) => {
+    // the project's plugin is loaded by path
+    if (!url.startsWith("http")) return realFetch(url);
+    const query = new URL(url).searchParams;
+    texts.push(query.get("q")!);
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  vi.stubGlobal("fetch", fetch);
+  return texts;
+}
+
+/** Runs `translateAndSave` on a fresh load of the project, as the command does. */
+async function translateFromDisk(path: string, updateChanged = true) {
+  const options = translate.opts();
+  vi.spyOn(translate, "opts").mockReturnValue({ ...options, updateChanged });
+  const project = await loadProjectFromDirectory({ path, fs });
+  try {
+    await translateAndSave({ project, path });
+  } finally {
+    await project.close();
+  }
+}
+
+test.each(["message-format", "i18next"] as const)(
+  "with %s, a changed source message is translated again, and only that one",
+  async (plugin) => {
+    vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+    const en = (greeting: string) =>
+      plugin === "i18next"
+        ? `{"greeting": "${greeting}", "items_one": "{{count}} item", "items_other": "{{count}} items"}`
+        : `{"greeting": "${greeting}", "count": "You have {count} items"}`;
+    const { path, read, cleanup } = await projectOnDisk(
+      { en: en("Hello"), de: `{}` },
+      plugin,
+    );
+    const root = nodePath.dirname(path);
+    const texts = stubEchoTranslation();
+    const info = vi.spyOn(log, "info");
+    try {
+      await translateFromDisk(path);
+      expect(info).toHaveBeenCalledWith(
+        expect.stringContaining(
+          "Created project.translations.lock.json; commit it.",
+        ),
+      );
+
+      fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("Hi"));
+      texts.length = 0;
+      info.mockClear();
+      await translateFromDisk(path, false);
+      expect(texts).toEqual([]);
+
+      await translateFromDisk(path);
+      // the other messages, written and read back by the plugin, aren't
+      // taken for edited or outdated ones
+      expect(texts).toEqual(["Hi"]);
+      expect(JSON.parse(read("de")).greeting).toBe("Hi (de)");
+      expect(info).toHaveBeenCalledWith(
+        "Translated 1 message again whose source changed: de (greeting).",
+      );
+
+      texts.length = 0;
+      await translateFromDisk(path);
+      expect(texts).toEqual([]);
+    } finally {
+      await cleanup();
+    }
+  },
+);
+
+test("a translation edited by hand is kept and listed once, and a deleted one is translated again", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello", "bye": "Bye"}`,
+    de: `{"greeting": "Hallo", "bye": "Tschüss"}`,
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    // existing translations get a baseline
+    await translateFromDisk(path);
+    expect(texts).toEqual([]);
+    const lock = JSON.parse(fs.readFileSync(lockFile, "utf8"));
+    lock.de.bye = "broken";
+    fs.writeFileSync(lockFile, JSON.stringify(lock));
+
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"greeting": "Servus", "bye": "Tschüss"}`,
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hi", "bye": "Goodbye"}`,
+    );
+    await translateFromDisk(path);
+    // a broken entry is a new baseline
+    expect(texts).toEqual([]);
+    expect(read("de")).toBe(`{"greeting": "Servus", "bye": "Tschüss"}`);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "delete them to translate them again:\n  de: greeting",
+      ),
+    );
+    warn.mockClear();
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalled();
+
+    // deleted, it is translated from the current source
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"bye": "Tschüss"}`,
+    );
+    await translateFromDisk(path);
+    expect(texts).toEqual(["Hi"]);
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("an unreadable lock is reported and left as it is", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello"}`,
+    de: `{"greeting": "Hallo"}`,
+  });
+  const lockFile = nodePath.join(
+    nodePath.dirname(path),
+    "project.translations.lock.json",
+  );
+  fs.writeFileSync(lockFile, "<<<<<<< HEAD");
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Couldn't read project.translations.lock.json"),
+    );
+    expect(fs.readFileSync(lockFile, "utf8")).toBe("<<<<<<< HEAD");
   } finally {
     await cleanup();
   }

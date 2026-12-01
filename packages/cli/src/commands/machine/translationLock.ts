@@ -1,0 +1,213 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import nodePath from "node:path";
+import type { BundleNested } from "@inlang/sdk";
+
+type Message = BundleNested["messages"][number];
+
+/**
+ * What each translation was made from: by locale, by bundle id, the hash of
+ * the source message it was translated from and of the translation as it was
+ * written. A source hash that differs from the current source's marks the
+ * translation outdated; a target hash that differs from the current
+ * translation's marks it edited by a person.
+ */
+export type TranslationLock = Record<
+  string,
+  Record<string, { source: string; target: string }>
+>;
+
+/**
+ * Next to the project, as `project.translations.lock.json`: the SDK
+ * gitignores everything in `project.inlang` but the settings.
+ */
+export function lockPath(projectPath: string): string {
+  const resolved = nodePath.resolve(projectPath);
+  return nodePath.join(
+    nodePath.dirname(resolved),
+    `${nodePath.basename(resolved, ".inlang")}.translations.lock.json`,
+  );
+}
+
+/**
+ * The lock, or `"missing"`, or `"unreadable"` for one that isn't JSON, as
+ * after a merge conflict. A broken entry is unknown, never an error.
+ */
+export async function readLock(
+  path: string,
+): Promise<TranslationLock | "missing" | "unreadable"> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await fs.readFile(path, "utf8"));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT"
+      ? "missing"
+      : "unreadable";
+  }
+  const lock: TranslationLock = {};
+  for (const [locale, entries] of Object.entries(Object(parsed))) {
+    for (const [id, entry] of Object.entries(Object(entries))) {
+      const { source, target } = Object(entry);
+      if (typeof source === "string" && typeof target === "string") {
+        (lock[locale] ??= {})[id] = { source, target };
+      }
+    }
+  }
+  return lock;
+}
+
+/** Sorted, one entry per line, so that git merges it cleanly. */
+export async function writeLock(
+  path: string,
+  lock: TranslationLock,
+): Promise<void> {
+  const locales = Object.keys(lock)
+    .filter((locale) => Object.keys(lock[locale]!).length > 0)
+    .sort()
+    .map((locale) => {
+      const entries = lock[locale]!;
+      const lines = Object.keys(entries)
+        .sort()
+        .map(
+          (id) => `    ${JSON.stringify(id)}: ${JSON.stringify(entries[id])}`,
+        );
+      return `  ${JSON.stringify(locale)}: {\n${lines.join(",\n")}\n  }`;
+    });
+  await fs.writeFile(path, `{\n${locales.join(",\n")}\n}\n`);
+}
+
+/**
+ * Compares the translations in `locales` with the lock. A translation without
+ * an entry gets one as it is now, and entries of translations or bundles that
+ * no longer exist are removed, so that a translation deleted to be translated
+ * again is new; `changed` says whether the lock changed. Returns the
+ * translations made from an older source message, and the ids of the
+ * messages edited since they were made (see `TranslationLock`).
+ */
+export function compareWithLock(args: {
+  lock: TranslationLock;
+  bundles: BundleNested[];
+  sourceLocale: string;
+  locales: string[];
+}) {
+  const result = {
+    outdated: [] as Array<{
+      locale: string;
+      message: Message;
+      edited: boolean;
+      /** the current source's hash */
+      source: string;
+    }>,
+    edited: new Set<string>(),
+    changed: false,
+  };
+  const ids = new Set(args.bundles.map((bundle) => bundle.id));
+  for (const entries of Object.values(args.lock)) {
+    for (const id of Object.keys(entries)) {
+      if (!ids.has(id)) {
+        delete entries[id];
+        result.changed = true;
+      }
+    }
+  }
+  for (const bundle of args.bundles) {
+    if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
+    for (const locale of args.locales) {
+      if (locale === args.sourceLocale) continue;
+      const message = bundle.messages.find((m) => m.locale === locale);
+      const entry = args.lock[locale]?.[bundle.id];
+      if (!message?.variants.length) {
+        if (entry) {
+          delete args.lock[locale]![bundle.id];
+          result.changed = true;
+        }
+        continue;
+      }
+      const current = {
+        source: sourceHash(bundle, args.sourceLocale),
+        target: targetHash(message),
+      };
+      if (!entry) {
+        (args.lock[locale] ??= {})[bundle.id] = current;
+        result.changed = true;
+        continue;
+      }
+      const edited = entry.target !== current.target;
+      if (edited) result.edited.add(message.id);
+      if (entry.source !== current.source) {
+        result.outdated.push({
+          locale,
+          message,
+          edited,
+          source: current.source,
+        });
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * The source's hash covers the bundle's declarations, which are shared by
+ * all locales: a changed input or plural changes the meaning of every
+ * translation. A translation's covers only its own message, so that such a
+ * change makes it outdated, not edited.
+ */
+export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
+  const message = bundle.messages.find((m) => m.locale === sourceLocale)!;
+  return hash({ declarations: bundle.declarations, message: content(message) });
+}
+
+export function targetHash(message: Message): string {
+  return hash(content(message));
+}
+
+/**
+ * The text of a message, without its ids and in a stable order, as a
+ * plugin writes and reads it back: adjacent text parts are joined, and
+ * empty values left out.
+ */
+function content(message: Message) {
+  return {
+    selectors: message.selectors,
+    variants: message.variants
+      .map((variant) => ({
+        matches: variant.matches,
+        pattern: variant.pattern.reduce<typeof variant.pattern>(
+          (parts, part) => {
+            const last = parts.at(-1);
+            if (part.type === "text" && last?.type === "text") {
+              parts[parts.length - 1] = {
+                ...last,
+                value: last.value + part.value,
+              };
+            } else if (part.type !== "text" || part.value) parts.push(part);
+            return parts;
+          },
+          [],
+        ),
+      }))
+      .map((variant) => stableJson(variant))
+      .sort(),
+  };
+}
+
+function hash(value: unknown): string {
+  return createHash("sha256")
+    .update(stableJson(value))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/** JSON with sorted keys, without undefined, null or empty arrays. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value)
+      .filter(([, v]) => v != null && !(Array.isArray(v) && v.length === 0))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
