@@ -21,6 +21,9 @@ separately using `deploy:redirect`; Cloudflare Builds forces its configured Work
 name, so its website trigger must only deploy the website. Non-production branches use
 `npx wrangler versions upload` and do not change production domains.
 
+The worker runs before the static assets except `/assets`, `/favicon` and `/images`
+(`run_worker_first`), so it can send bots' page requests to PostHog as `$http_log` events.
+
 `INLANG_WEBSITE_GITHUB_TOKEN` is an optional **build-time** credential for GitHub
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
