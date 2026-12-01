@@ -437,10 +437,10 @@ test.each(["message-format", "i18next"] as const)(
   "with %s, a changed source message is translated again, and only that one",
   async (plugin) => {
     vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
-    const en = (greeting: string) =>
+    const en = (greeting: string, noun = "item") =>
       plugin === "i18next"
-        ? `{"greeting": "${greeting}", "items_one": "{{count}} item", "items_other": "{{count}} items"}`
-        : `{"greeting": "${greeting}", "count": "You have {count} items"}`;
+        ? `{"greeting": "${greeting}", "items_one": "{{count}} ${noun}", "items_other": "{{count}} ${noun}s"}`
+        : `{"greeting": "${greeting}", "count": "You have {count} ${noun}s"}`;
     const { path, read, cleanup } = await projectOnDisk(
       { en: en("Hello"), de: `{}` },
       plugin,
@@ -474,11 +474,54 @@ test.each(["message-format", "i18next"] as const)(
       texts.length = 0;
       await translateFromDisk(path);
       expect(texts).toEqual([]);
+
+      // the plural the first run wrote is read back with its forms in the
+      // same order, so it isn't taken for an edited one
+      const warn = vi.spyOn(log, "warn");
+      fs.writeFileSync(
+        nodePath.join(root, "messages/en.json"),
+        en("Hi", "thing"),
+      );
+      await translateFromDisk(path);
+      expect(texts.length).toBeGreaterThan(0);
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("Kept these translations"),
+      );
+      expect(read("de")).toContain("thing");
     } finally {
       await cleanup();
     }
   },
 );
+
+test("a bundle id or locale such as __proto__ or constructor is only a lock entry", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"constructor": "Hello"}`,
+    de: `{"constructor": "Hallo"}`,
+  });
+  const root = nodePath.dirname(path);
+  fs.writeFileSync(
+    nodePath.join(root, "project.translations.lock.json"),
+    `{"__proto__": {"injected": {"source": "s", "target": "t"}}}`,
+  );
+  const texts = stubEchoTranslation();
+  try {
+    await translateFromDisk(path);
+    expect(({} as Record<string, unknown>).injected).toBeUndefined();
+    expect(texts).toEqual([]);
+
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"constructor": "Hi"}`,
+    );
+    await translateFromDisk(path);
+    expect(texts).toEqual(["Hi"]);
+    expect(JSON.parse(read("de")).constructor).toBe("Hi (de)");
+  } finally {
+    await cleanup();
+  }
+});
 
 test("a translation edited by hand is kept and listed once, and a deleted one is translated again", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");

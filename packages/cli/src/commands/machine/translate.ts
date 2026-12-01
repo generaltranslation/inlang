@@ -205,7 +205,11 @@ export async function translateCommandAction(args: {
       );
     }
     const lock =
-      read === "missing" ? {} : read === "unreadable" ? undefined : read;
+      read === "missing"
+        ? Object.create(null)
+        : read === "unreadable"
+          ? undefined
+          : read;
     const compared = lock
       ? compareWithLock({
           lock,
@@ -441,7 +445,7 @@ export async function translateCommandAction(args: {
           // a translation edited by a person stays edited
           if (lock && !compared!.edited.has(written.id)) {
             const entry = lock[locale]?.[id];
-            (lock[locale] ??= {})[id] = {
+            (lock[locale] ??= Object.create(null))[id] = {
               source:
                 !entry || old
                   ? sourceHash(

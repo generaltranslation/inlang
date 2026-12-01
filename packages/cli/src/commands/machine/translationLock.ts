@@ -6,6 +6,10 @@ import type { BundleNested } from "@inlang/sdk";
 type Message = BundleNested["messages"][number];
 
 /**
+ * Both levels are objects without a prototype (`Object.create(null)`), so
+ * that a locale or bundle id such as `__proto__` or `constructor` is only an
+ * entry.
+ *
  * What each translation was made from: by locale, by bundle id, the hash of
  * the source message it was translated from and of the translation as it was
  * written. A source hash that differs from the current source's marks the
@@ -44,12 +48,12 @@ export async function readLock(
       ? "missing"
       : "unreadable";
   }
-  const lock: TranslationLock = {};
+  const lock: TranslationLock = Object.create(null);
   for (const [locale, entries] of Object.entries(Object(parsed))) {
     for (const [id, entry] of Object.entries(Object(entries))) {
       const { source, target } = Object(entry);
       if (typeof source === "string" && typeof target === "string") {
-        (lock[locale] ??= {})[id] = { source, target };
+        (lock[locale] ??= Object.create(null))[id] = { source, target };
       }
     }
   }
@@ -128,7 +132,7 @@ export function compareWithLock(args: {
         target: targetHash(message),
       };
       if (!entry) {
-        (args.lock[locale] ??= {})[bundle.id] = current;
+        (args.lock[locale] ??= Object.create(null))[bundle.id] = current;
         result.changed = true;
         continue;
       }
@@ -163,14 +167,17 @@ export function targetHash(message: Message): string {
 }
 
 /**
- * The text of a message, without its ids and in a stable order, as a
- * plugin writes and reads it back: adjacent text parts are joined, and
- * empty values left out.
+ * The text of a message without its ids, as a plugin writes and reads it
+ * back: adjacent text parts are joined, and empty values left out. Variants
+ * keep the project's order, by id (see `orderLikeSource`): runtimes select
+ * the first one that matches.
  */
 function content(message: Message) {
   return {
     selectors: message.selectors,
     variants: message.variants
+      .slice()
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((variant) => ({
         matches: variant.matches,
         pattern: variant.pattern.reduce<typeof variant.pattern>(
@@ -186,9 +193,7 @@ function content(message: Message) {
           },
           [],
         ),
-      }))
-      .map((variant) => stableJson(variant))
-      .sort(),
+      })),
   };
 }
 
