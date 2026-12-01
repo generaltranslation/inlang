@@ -1,6 +1,8 @@
 /**
  * Reverse proxy for PostHog: apps (Parrot, Fink, Sherlock, Paraglide JS) send their telemetry to
- * https://inlang.com/relay/… and only need inlang.com on their network allowlist.
+ * https://inlang.com/relay/… and only need inlang.com on their network allowlist. The website's
+ * own pageviews use it too. The project key travels in each request, so one proxy serves both
+ * the apps' "inlang" project and the website's "Cloud" project.
  *
  * The path is deliberately not "posthog", "analytics" or "ingest", which ad blockers block.
  * See https://posthog.com/docs/advanced/proxy/cloudflare

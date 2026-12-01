@@ -24,7 +24,22 @@ name, so its website trigger must only deploy the website. Non-production branch
 `INLANG_WEBSITE_GITHUB_TOKEN` is an optional **build-time** credential for GitHub
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
-Google Analytics is the website's only visitor tracking integration.
+
+# Analytics
+
+- **Pageviews** go to General Translation's "Cloud" PostHog project, the same
+  project as paraglidejs.com (`src/analytics.ts`). posthog-js runs in cookieless
+  mode, only on `inlang.com`, without autocapture or session recordings, and sends
+  events through the `/relay` proxy (`src/posthogProxy.ts`).
+- **Bots and AI agents** rarely run JavaScript. For their document requests the
+  worker sends a `$http_log` event to the same project after responding
+  (`src/botLog.ts`, `tracking_source = cloudflare_inlang_worker`). To see
+  prerendered pages, `assets.run_worker_first` in `wrangler.json` routes every
+  request except `/assets`, `/favicon` and `/images` through the worker, which then
+  serves the static asset or renders the page.
+- **App telemetry** from Parrot, Fink, Sherlock and Paraglide JS also uses `/relay`
+  but carries the key of the separate "inlang" PostHog project.
+- **Google Analytics** (`G-5H3SDF7TVZ`) still loads in production.
 
 Welcome to your new TanStack app!
 

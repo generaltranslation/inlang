@@ -8,6 +8,7 @@ import React from "react";
 import appCss from "../styles.css?url";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import { initAnalytics } from "../analytics";
 
 const GA_MEASUREMENT_ID = "G-5H3SDF7TVZ";
 
@@ -103,6 +104,12 @@ function GoogleAnalytics() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  React.useEffect(() => {
+    initAnalytics().catch((error) =>
+      console.error("Analytics failed to load", error),
+    );
+  }, []);
+
   return (
     <html lang="en">
       <head>
