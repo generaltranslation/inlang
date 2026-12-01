@@ -413,6 +413,32 @@ function stubTranslationFetch(
 }
 
 /**
+ * Translates each text to `<text> *` through General Translation, which
+ * writes every plural form a language needs. Returns the texts it got.
+ */
+function stubGtTranslation(
+  /** called before a locale's texts are answered */
+  beforeAnswer?: (targetLocale: string) => Promise<void>,
+) {
+  clearProviderEnv();
+  vi.stubEnv("GT_API_KEY", "gt-key");
+  const sources: string[] = [];
+  stubTranslationFetch(async (_, init) => {
+    const { requests, targetLocale } = JSON.parse(String(init!.body));
+    await beforeAnswer?.(targetLocale);
+    return Response.json(
+      Object.fromEntries(
+        Object.entries<{ source: string }>(requests).map(([key, request]) => {
+          sources.push(request.source);
+          return [key, { success: true, translation: `${request.source} *` }];
+        }),
+      ),
+    );
+  });
+  return sources;
+}
+
+/**
  * Translates each text to `<text> (<target>)`, through the fallback service.
  * Returns the texts it translated.
  */
@@ -740,20 +766,7 @@ test("a translation that fails keeps its entry, so the next run translates it ag
 test("translating one locale doesn't make the others, or the source, look changed when they read back differently", async () => {
   // General Translation writes every form Arabic needs, `zero` too, which
   // changes how i18next reads back the plural of every locale
-  clearProviderEnv();
-  vi.stubEnv("GT_API_KEY", "gt-key");
-  const sources: string[] = [];
-  stubTranslationFetch(async (_, init) => {
-    const { requests } = JSON.parse(String(init!.body));
-    return Response.json(
-      Object.fromEntries(
-        Object.entries<{ source: string }>(requests).map(([key, request]) => {
-          sources.push(request.source);
-          return [key, { success: true, translation: `${request.source} *` }];
-        }),
-      ),
-    );
-  });
+  const sources = stubGtTranslation();
   const en = (one: string) =>
     JSON.stringify({ items_one: one, items_other: "{{count}} items" });
   const { path, read, cleanup } = await projectOnDisk(
@@ -777,6 +790,136 @@ test("translating one locale doesn't make the others, or the source, look change
       expect.stringContaining("Kept these translations"),
     );
     expect(read("de")).toContain("One thing *");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("filling a translation edited by hand keeps the others' entries in step with how they read back", async () => {
+  stubGtTranslation();
+  const en = (one: string) =>
+    JSON.stringify({ items_one: one, items_other: "{{count}} items" });
+  const { path, read, cleanup } = await projectOnDisk(
+    {
+      en: en("One item"),
+      de: `{}`,
+      ar: JSON.stringify({ items_one: "Ein Ding", items_other: "Dinge" }),
+    },
+    "i18next",
+  );
+  const root = nodePath.dirname(path);
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path, { targetLocales: ["de"] });
+    // edited by hand, then filled with the forms Arabic needs
+    fs.writeFileSync(
+      nodePath.join(root, "messages/ar.json"),
+      JSON.stringify({ items_one: "Ein Ding!", items_other: "Dinge" }),
+    );
+    await translateFromDisk(path);
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("One thing"));
+    await translateFromDisk(path);
+    expect(read("de")).toContain("One thing *");
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("de: items"));
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a translation whose save failed is translated again, also if another locale's save changed how it reads back", async () => {
+  // German is answered once Arabic is saved, which changes how German reads
+  // back
+  let holdGerman = false;
+  const sources = stubGtTranslation(async (targetLocale) => {
+    for (let i = 0; holdGerman && targetLocale === "de" && i < 300; i++) {
+      if (read("ar").includes("*")) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  });
+  const en = (one: string) =>
+    JSON.stringify({ items_one: one, items_other: "{{count}} items" });
+  const { path, read, cleanup } = await projectOnDisk(
+    { en: en("One item"), de: `{}`, ar: `{}` },
+    "i18next",
+  );
+  const root = nodePath.dirname(path);
+  const de = nodePath.join(root, "messages/de.json");
+  try {
+    await translateFromDisk(path, { targetLocales: ["de"] });
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("One thing"));
+    fs.chmodSync(de, 0o444);
+    holdGerman = true;
+    await translateFromDisk(path).catch(() => {});
+    holdGerman = false;
+    fs.chmodSync(de, 0o644);
+    expect(read("de")).not.toContain("One thing");
+
+    sources.length = 0;
+    await translateFromDisk(path);
+    expect(sources).toContain("One thing");
+    expect(read("de")).toContain("One thing *");
+  } finally {
+    fs.chmodSync(de, 0o644);
+    await cleanup();
+  }
+});
+
+test("a run killed after saving a locale leaves its translations up to date, not edited", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  // French `one` selects 0, so the plugin writes `0` before it: the
+  // translation reads back otherwise than it was given
+  const en = (one: string) =>
+    JSON.stringify({
+      items: [
+        {
+          declarations: ["input count", "local countPlural = count: plural"],
+          selectors: ["countPlural"],
+          match: {
+            "countPlural=one": one,
+            "countPlural=0": "No items",
+            "countPlural=*": "{count} items",
+          },
+        },
+      ],
+    });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One item"),
+    fr: `{}`,
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  // the lock once French is saved, while German is still translating
+  let killed: string | undefined;
+  stubTranslationFetch(async (url) => {
+    const query = new URL(url).searchParams;
+    if (query.get("target") === "de" && killed === undefined) {
+      // French's entry is written right after its save
+      const frenchSaved = () =>
+        JSON.parse(fs.readFileSync(lockFile, "utf8")).fr?.items !== undefined;
+      for (let i = 0; i < 300 && !frenchSaved(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      killed = fs.readFileSync(lockFile, "utf8");
+    }
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(lockFile, killed!);
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("One thing"));
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(read("fr")).toContain("One thing (fr)");
   } finally {
     await cleanup();
   }

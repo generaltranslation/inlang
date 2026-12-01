@@ -33,6 +33,7 @@ import {
   hashesOf,
   lockKey,
   reconcileLock,
+  textsHash,
   lockPath,
   readLock,
   sourceHash,
@@ -383,9 +384,10 @@ export async function translateCommandAction(args: {
       {
         saved: boolean;
         fromCurrentSource: boolean;
-        /** provisional hashes, as given to the plugin */
+        /** the hash of the source it was translated from */
         source: string;
-        target: string;
+        /** the hash of its texts (see `textsHash`) */
+        texts: string;
       }
     >();
     // A lock that can't be written stops the run before it translates.
@@ -423,7 +425,9 @@ export async function translateCommandAction(args: {
      * the project as it was saved.
      */
     const reconcile = async () => {
-      if (!lock || written.size === 0) return;
+      // a save can change how any message reads back, also one that filled
+      // an edited translation, which isn't in `written`
+      if (!lock || (saved.length === 0 && written.size === 0)) return;
       const reloaded = await args.lockFile!.reload();
       try {
         reconcileLock({
@@ -515,7 +519,7 @@ export async function translateCommandAction(args: {
               source: fromCurrentSource
                 ? sourceHash(original, settings.baseLocale)
                 : entry.source,
-              target: targetHash(original, message),
+              texts: textsHash(message),
             });
           }
         }
@@ -576,13 +580,18 @@ export async function translateCommandAction(args: {
           if (translatedInLocale > 0) {
             await args.save?.();
             saved.push(locale);
-            // provisional, as given to the plugin: a run that is killed
-            // before `reconcile` keeps them
-            for (const [key, { source, target }] of written) {
+            // Until `reconcile` hashes them as saved, the translations get
+            // their source and no hash of their own: a run that is killed
+            // before leaves them up to date, not edited (see
+            // `compareWithLock`).
+            for (const [key, translation] of written) {
               const [keyLocale, id] = key.split("\0") as [string, string];
               if (keyLocale !== locale) continue;
-              written.get(key)!.saved = true;
-              (lock![locale] ??= Object.create(null))[id] = { source, target };
+              translation.saved = true;
+              (lock![locale] ??= Object.create(null))[id] = {
+                source: translation.source,
+                target: "",
+              };
               lockChanged = true;
             }
             await saveLock();

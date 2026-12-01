@@ -85,13 +85,19 @@ export function lockKey(locale: string, id: string): string {
   return `${locale}\0${id}`;
 }
 
+/**
+ * A translation's hashes: of its source, of itself, and of its texts alone
+ * (see `textsHash`).
+ */
+export type Hashes = { source: string; target: string; texts: string };
+
 /** The hashes of the translations in `locales` that have forms, by `lockKey`. */
 export function hashesOf(args: {
   bundles: BundleNested[];
   sourceLocale: string;
   locales: string[];
-}): Map<string, { source: string; target: string }> {
-  const hashes = new Map<string, { source: string; target: string }>();
+}): Map<string, Hashes> {
+  const hashes = new Map<string, Hashes>();
   for (const bundle of args.bundles) {
     if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
     const source = sourceHash(bundle, args.sourceLocale);
@@ -102,6 +108,7 @@ export function hashesOf(args: {
       hashes.set(lockKey(locale, bundle.id), {
         source,
         target: targetHash(bundle, message),
+        texts: textsHash(message),
       });
     }
   }
@@ -154,9 +161,18 @@ export function compareWithLock(args: {
       if (!current) continue;
       const entry = args.lock[locale]?.[bundle.id];
       if (!entry) {
-        (args.lock[locale] ??= Object.create(null))[bundle.id] = current;
+        (args.lock[locale] ??= Object.create(null))[bundle.id] = {
+          source: current.source,
+          target: current.target,
+        };
         result.changed = true;
         continue;
+      }
+      // written by a run that stopped before it confirmed the translation as
+      // saved (see `reconcileLock`): from the source it records, not edited
+      if (!entry.target) {
+        entry.target = current.target;
+        result.changed = true;
       }
       const message = bundle.messages.find((m) => m.locale === locale)!;
       const edited = entry.target !== current.target;
@@ -181,28 +197,29 @@ export function compareWithLock(args: {
  * reads back otherwise only changed through the save: a plugin can write a
  * message differently from what it was given, and other locales' files can
  * change how it reads back, as i18next's plurals do. So an entry that matched
- * before takes the hashes after.
+ * before takes the hashes after; an edited one stays edited.
  *
  * A translation the run wrote gets the hashes after, from the current source
  * unless it filled an outdated translation, if its locale was saved, or if
- * it reads back changed, as after a save that failed partway.
+ * its texts are on disk, as after a save that failed partway. Only its texts
+ * show that: another locale's save can change everything else.
  */
 export function reconcileLock(args: {
   lock: TranslationLock;
-  before: Map<string, { source: string; target: string }>;
-  after: Map<string, { source: string; target: string }>;
+  before: Map<string, Hashes>;
+  after: Map<string, Hashes>;
   /** the translations the run wrote, by `lockKey` */
-  written: Map<string, { saved: boolean; fromCurrentSource: boolean }>;
+  written: Map<
+    string,
+    { saved: boolean; fromCurrentSource: boolean; texts: string }
+  >;
 }): void {
   for (const [key, after] of args.after) {
     const [locale, id] = key.split("\0") as [string, string];
     const entry = args.lock[locale]?.[id];
     const before = args.before.get(key);
     const written = args.written.get(key);
-    if (
-      written &&
-      (written.saved || !before || after.target !== before.target)
-    ) {
+    if (written && (written.saved || after.texts === written.texts)) {
       (args.lock[locale] ??= Object.create(null))[id] = {
         source:
           written.fromCurrentSource || !entry ? after.source : entry.source,
@@ -236,6 +253,19 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
  * edit. It is taken from the project as loaded from disk, as the plugin wrote
  * it (see `translateCommandAction`).
  */
+/**
+ * The hash of a translation's texts alone, without its forms, their order or
+ * its selectors, which a plugin or another locale's save can change: the
+ * texts show that a translation was written.
+ */
+export function textsHash(message: Message): string {
+  return hash(
+    content(message)
+      .variants.map(({ pattern }) => stableJson(pattern))
+      .sort(),
+  );
+}
+
 export function targetHash(bundle: BundleNested, message: Message): string {
   return hash({
     declarations: declarationsOf(bundle, message),
