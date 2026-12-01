@@ -390,6 +390,7 @@ export async function translateCommandAction(args: {
         texts: string;
       }
     >();
+    let saveAttempted = false;
     // A lock that can't be written stops the run before it translates.
     if (lock) {
       lockChanged = true;
@@ -426,8 +427,9 @@ export async function translateCommandAction(args: {
      */
     const reconcile = async () => {
       // a save can change how any message reads back, also one that filled
-      // an edited translation, which isn't in `written`
-      if (!lock || (saved.length === 0 && written.size === 0)) return;
+      // an edited translation, which isn't in `written`, or that failed
+      // partway
+      if (!lock || !saveAttempted) return;
       const reloaded = await args.lockFile!.reload();
       try {
         reconcileLock({
@@ -578,6 +580,7 @@ export async function translateCommandAction(args: {
           const translatedInLocale = await applyLocale(locale, translations);
           translated += translatedInLocale;
           if (translatedInLocale > 0) {
+            saveAttempted = true;
             await args.save?.();
             saved.push(locale);
             // Until `reconcile` hashes them as saved, the translations get

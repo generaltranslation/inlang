@@ -864,6 +864,52 @@ test("a translation whose save failed is translated again, also if another local
   }
 });
 
+test("a failed save of a translation whose forms were only reordered is tried again", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  // a formal "male" selects the first of the two forms
+  const message = (forms: Array<[string, string]>) =>
+    JSON.stringify({
+      greet: [
+        {
+          declarations: ["input gender", "input tone"],
+          selectors: ["gender", "tone"],
+          match: Object.fromEntries([...forms, ["gender=*, tone=*", "Hello"]]),
+        },
+      ],
+    });
+  const male: [string, string] = ["gender=male, tone=*", "Hi sir"];
+  const formal: [string, string] = ["gender=*, tone=formal", "Good day"];
+  const { path, read, cleanup } = await projectOnDisk({
+    en: message([male, formal]),
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  const de = nodePath.join(root, "messages/de.json");
+  const texts = stubEchoTranslation();
+  try {
+    await translateFromDisk(path);
+    // the translation gets the same texts in another order, which a failed
+    // save leaves on disk in the old one
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      message([formal, male]),
+    );
+    fs.chmodSync(de, 0o444);
+    await translateFromDisk(path).catch(() => {});
+    fs.chmodSync(de, 0o644);
+
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toContain("Good day");
+    expect(Object.keys(JSON.parse(read("de")).greet[0].match)[0]).toBe(
+      "gender=*, tone=formal",
+    );
+  } finally {
+    fs.chmodSync(de, 0o644);
+    await cleanup();
+  }
+});
+
 test("a run killed after saving a locale leaves its translations up to date, not edited", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   // French `one` selects 0, so the plugin writes `0` before it: the

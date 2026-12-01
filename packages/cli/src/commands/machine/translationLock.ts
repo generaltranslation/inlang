@@ -201,8 +201,8 @@ export function compareWithLock(args: {
  *
  * A translation the run wrote gets the hashes after, from the current source
  * unless it filled an outdated translation, if its locale was saved, or if
- * its texts are on disk, as after a save that failed partway. Only its texts
- * show that: another locale's save can change everything else.
+ * its new texts are on disk, as after a save that failed partway. Only its
+ * texts show that: another locale's save can change everything else.
  */
 export function reconcileLock(args: {
   lock: TranslationLock;
@@ -219,7 +219,11 @@ export function reconcileLock(args: {
     const entry = args.lock[locale]?.[id];
     const before = args.before.get(key);
     const written = args.written.get(key);
-    if (written && (written.saved || after.texts === written.texts)) {
+    // texts it didn't change, as for a source whose forms were only
+    // reordered, don't show it was written
+    const textsWritten =
+      after.texts === written?.texts && before?.texts !== written.texts;
+    if (written && (written.saved || textsWritten)) {
       (args.lock[locale] ??= Object.create(null))[id] = {
         source:
           written.fromCurrentSource || !entry ? after.source : entry.source,
