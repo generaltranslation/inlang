@@ -1144,10 +1144,10 @@ describe("signInToGt", () => {
         signIn({ dir, interactive: false, prompt, account: gt.account }),
       ).rejects.toThrow(
         [
-          "Your General Translation account has several organizations. Ask the user which one should own this inlang project's General Translation project:",
+          "Your General Translation account has several organizations. Ask the user to create a project in one of them at https://dash.generaltranslation.com and give you its ID:",
           "- Emails",
           "- Acme",
-          "Then have them create a project in it at https://dash.generaltranslation.com, and run this command again with GT_PROJECT_ID=<the project's ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.",
+          "Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.",
         ].join("\n"),
       );
       expect(prompts).toEqual([]);

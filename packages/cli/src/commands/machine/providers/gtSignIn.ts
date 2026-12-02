@@ -291,9 +291,9 @@ async function signInAndSaveKey(args: {
     if (orgs.length > 1 && !interactive) {
       throw new Error(
         [
-          "Your General Translation account has several organizations. Ask the user which one should own this inlang project's General Translation project:",
+          `Your General Translation account has several organizations. Ask the user to create a project in one of them at ${GT_DASHBOARD_URL} and give you its ID:`,
           ...orgs.map((org) => `- ${org.name}`),
-          `Then have them create a project in it at ${GT_DASHBOARD_URL}, and run this command again with GT_PROJECT_ID=<the project's ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.`,
+          "Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.",
         ].join("\n"),
       );
     }
