@@ -342,6 +342,13 @@ test.each([undefined, "  "])(
   },
 );
 
+const AGENT_CHOICE = [
+  "No translation provider configured, so nothing was translated. Ask the user which to use:",
+  "1. General Translation (recommended): run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+  "2. Community service (no account needed): add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
+  `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
+];
+
 test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
   "an unconfigured run under a coding agent (%s) fails with the choices for the user, sending nothing",
   async (agentEnv) => {
@@ -352,18 +359,56 @@ test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
       env: { [agentEnv]: "1", CI: "1" },
     }).catch((error) => error);
     expect(error).toBeInstanceOf(MachineTranslateError);
-    expect(error.message.split("\n")).toEqual([
-      "No translation provider configured, so nothing was translated. Ask the user which to use:",
-      "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
-      "- CI: set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com.",
-      "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
-      "- Or use the community-operated service: add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
-      `- Or bring your own key: ${BYOK_URL}`,
-    ]);
+    expect(error.message.split("\n")).toEqual(AGENT_CHOICE);
     expect(fetch).not.toHaveBeenCalled();
     expect(fs.readdirSync(dir)).toEqual([]);
   },
 );
+
+// --no-browser would sign in to GT and a terminal would show the menu, which
+// an agent can't answer: the user hasn't chosen either way.
+test.each([
+  ["with --no-browser", { noBrowser: true, noBrowserRequested: true }],
+  ["in a terminal", { interactive: true }],
+])(
+  "an unconfigured coding agent %s gets the choices too, without signing in or asking",
+  async (_, args) => {
+    const prompt = vi.spyOn(log, "prompt");
+    const error = await resolve({
+      env: { CLAUDECODE: "1" },
+      signIn: unexpectedSignIn,
+      ...args,
+    }).catch((error) => error);
+    expect(error).toBeInstanceOf(MachineTranslateError);
+    expect(error.message.split("\n")).toEqual(AGENT_CHOICE);
+    expect(prompt).not.toHaveBeenCalled();
+  },
+);
+
+test("a coding agent with --provider gt --no-browser signs in with a code", async () => {
+  vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const signIn = vi.fn<NonNullable<ResolveArgs["signIn"]>>(async () => ({
+    apiKey: "gtx-dev",
+    projectId: "prj_new",
+  }));
+  const provider = await resolve({
+    env: { CLAUDECODE: "1" },
+    provider: "gt",
+    noBrowser: true,
+    noBrowserRequested: true,
+    signIn,
+  });
+  expect(signIn).toHaveBeenCalledWith(
+    expect.objectContaining({
+      interactive: false,
+      login: true,
+      noBrowser: true,
+    }),
+  );
+  expect((await firstRequest(provider)).headers.Authorization).toBe(
+    "Bearer gtx-dev",
+  );
+});
 
 test("plain CI, with no coding agent, still uses the community service", async () => {
   const info = vi.spyOn(log, "info").mockImplementation(() => undefined);

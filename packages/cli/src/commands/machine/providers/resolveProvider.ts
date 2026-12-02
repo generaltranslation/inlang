@@ -208,12 +208,13 @@ export async function resolveMachineTranslateProvider(args: {
     const projectChoseGt =
       Boolean(env[PROVIDER_ENV]?.trim()) ||
       Boolean(await findGtProjectId(dir, env).catch(configError));
+    // An agent acts on steps in an error but not on a link in a notice or a
+    // menu, so it gets the choice a person gets in a terminal, through the
+    // user: also with a terminal, and with --no-browser, which would sign in.
+    if (!projectChoseGt && isCodingAgent(args.env)) {
+      throw await agentChoiceError(dir);
+    }
     if (!projectChoseGt && !args.interactive && !args.noBrowserRequested) {
-      // An agent acts on steps in an error but not on a link in a notice, so
-      // it gets the choice a person gets in a terminal, through the user.
-      if (isCodingAgent(args.env)) {
-        throw await missingGtKeyError(dir, { agent: true });
-      }
       // Keyless automation keeps the community service it used before GT was
       // the default.
       log.info(
@@ -325,23 +326,14 @@ function noProviderError(): MachineTranslateError {
 /** CI and agents that chose GT, without a `gt` sign-in, are told how to get a key. */
 async function missingGtKeyError(
   dir: string,
-  {
-    agent = false,
-    fromFlag = false,
-  }: {
-    /** An agent ran a project that chose no provider: it asks the user. */
-    agent?: boolean;
-    fromFlag?: boolean;
-  } = {},
+  { fromFlag = false }: { fromFlag?: boolean } = {},
 ): Promise<MachineTranslateError> {
   // Sign-in saves the key to .env.local, so it is held back where sign-in
   // would refuse to save it.
   const problem = await envLocalProblem(dir);
   return new MachineTranslateError(
     [
-      agent
-        ? "No translation provider configured, so nothing was translated. Ask the user which to use:"
-        : "Machine translation needs a General Translation API key.",
+      "Machine translation needs a General Translation API key.",
       "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
       `- CI: set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}.`,
       problem
@@ -352,12 +344,23 @@ async function missingGtKeyError(
             `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
           ]
         : [
-            agent
-              ? // A variable set for one command would fail the next run.
-                `- Or use the community-operated service: add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`
-              : `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
+            `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
             `- Or bring your own key: ${BYOK_URL}`,
           ]),
+    ].join("\n"),
+  );
+}
+
+/** Agents in a project that chose no provider are told to ask the user. */
+async function agentChoiceError(dir: string): Promise<MachineTranslateError> {
+  const problem = await envLocalProblem(dir);
+  return new MachineTranslateError(
+    [
+      "No translation provider configured, so nothing was translated. Ask the user which to use:",
+      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.`,
+      // A variable set for one command would fail the next run.
+      `2. Community service (no account needed): add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`,
+      `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
     ].join("\n"),
   );
 }
