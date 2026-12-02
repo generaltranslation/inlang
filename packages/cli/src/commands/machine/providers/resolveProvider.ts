@@ -202,7 +202,10 @@ export async function resolveMachineTranslateProvider(args: {
     if (!projectChoseGt && isCodingAgent(args.env)) {
       throw await agentChoiceError(dir);
     }
-    if (!projectChoseGt && !args.interactive && !args.noBrowserRequested) {
+    // An agent in a terminal can't answer a menu either, so after it chose
+    // GT it gets the steps a run without a terminal gets.
+    const interactive = args.interactive && !isCodingAgent(args.env);
+    if (!projectChoseGt && !interactive && !args.noBrowserRequested) {
       // Keyless automation keeps the community service it used before GT was
       // the default.
       log.info(
@@ -210,7 +213,7 @@ export async function resolveMachineTranslateProvider(args: {
       );
       return createCommunityProvider(env);
     }
-    if (!projectChoseGt && args.interactive) {
+    if (!projectChoseGt && interactive) {
       // consola otherwise resolves a cancelled prompt with `initial`, a sign-in.
       const choice = await log.prompt(
         "Which translation provider should this project use?",
@@ -250,7 +253,7 @@ export async function resolveMachineTranslateProvider(args: {
         return provider;
       }
       if (choice !== "gt") throw noProviderError();
-    } else if (args.interactive) {
+    } else if (interactive) {
       log.info("This project uses General Translation. Sign in to translate.");
     }
     // Outside a terminal, a `gt` sign-in on this machine still makes a key,
@@ -260,12 +263,12 @@ export async function resolveMachineTranslateProvider(args: {
       dir,
       settings: args.settings,
       env,
-      interactive: args.interactive,
-      login: args.interactive || Boolean(args.noBrowserRequested),
+      interactive,
+      login: interactive || Boolean(args.noBrowserRequested),
       noBrowser: args.noBrowser,
     }).catch(userError);
     if (!signedIn) {
-      throw args.interactive
+      throw interactive
         ? noProviderError()
         : await missingGtKeyError(dir, {
             // The flag beats a provider setting in .env files and keys, so

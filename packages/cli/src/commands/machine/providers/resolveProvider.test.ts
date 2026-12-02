@@ -385,28 +385,81 @@ test.each([
   },
 );
 
-test("a coding agent with --provider gt --no-browser signs in with a code", async () => {
-  vi.spyOn(log, "info").mockImplementation(() => undefined);
-  const signIn = vi.fn<NonNullable<ResolveArgs["signIn"]>>(async () => ({
-    apiKey: "gtx-dev",
-    projectId: "prj_new",
-  }));
-  const provider = await resolve({
+// Some agents run commands in a terminal, where a sign-in would ask which
+// project to use and wait for an answer that never comes.
+test.each([false, true])(
+  "a coding agent with --provider gt --no-browser signs in with a code, without asking (terminal: %s)",
+  async (interactive) => {
+    vi.spyOn(log, "info").mockImplementation(() => undefined);
+    const signIn = vi.fn<NonNullable<ResolveArgs["signIn"]>>(async () => ({
+      apiKey: "gtx-dev",
+      projectId: "prj_new",
+    }));
+    const provider = await resolve({
+      env: { CLAUDECODE: "1" },
+      provider: "gt",
+      interactive,
+      noBrowser: true,
+      noBrowserRequested: true,
+      signIn,
+    });
+    expect(signIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        interactive: false,
+        login: true,
+        noBrowser: true,
+      }),
+    );
+    expect((await firstRequest(provider)).headers.Authorization).toBe(
+      "Bearer gtx-dev",
+    );
+  },
+);
+
+test("a coding agent in a terminal that can't sign in gets the steps, not the terminal's error", async () => {
+  const prompt = vi.spyOn(log, "prompt");
+  const error = await resolve({
     env: { CLAUDECODE: "1" },
     provider: "gt",
-    noBrowser: true,
-    noBrowserRequested: true,
-    signIn,
-  });
-  expect(signIn).toHaveBeenCalledWith(
-    expect.objectContaining({
-      interactive: false,
-      login: true,
-      noBrowser: true,
-    }),
+    interactive: true,
+    signIn: signedOut,
+  }).catch((error) => error);
+  expect(error).toBeInstanceOf(MachineTranslateError);
+  expect(error.message).toMatch(
+    /^Machine translation needs a General Translation API key\./,
   );
-  expect((await firstRequest(provider)).headers.Authorization).toBe(
-    "Bearer gtx-dev",
+  expect(error.message).toContain("remove `--provider gt` from the command");
+  expect(prompt).not.toHaveBeenCalled();
+});
+
+test("an agent hears why no key can be saved before choosing General Translation", async () => {
+  vi.stubEnv("GIT_CONFIG_GLOBAL", nodePath.join(os.tmpdir(), "none"));
+  const { dir, projectPath } = projectIn({ ".env.local": "PUBLIC=1\n" });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["add", "-f", ".env.local"], { cwd: dir });
+  const error = await resolve({
+    projectPath,
+    env: { CLAUDECODE: "1" },
+  }).catch((error) => error);
+  expect(error.message.split("\n")[1]).toBe(
+    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+  );
+});
+
+// Agents set these in the shell they run commands in; a project's env files
+// don't make every run of it an agent's.
+test("a coding agent variable in .env or .env.local doesn't count", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const { projectPath } = projectIn({
+    ".env": "CLAUDECODE=1\n",
+    ".env.local": "CURSOR_AGENT=1\n",
+  });
+  const provider = await resolve({ projectPath, env: { CI: "1" } });
+  expect((await firstRequest(provider)).url).toMatch(
+    /^https:\/\/translate\.demosjarco\.dev\//,
+  );
+  expect(info.mock.calls[0]![0]).toMatch(
+    /^No translation provider configured\. Using the community service\./,
   );
 });
 
