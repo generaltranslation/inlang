@@ -11,6 +11,8 @@ export const GT_API_URL = "https://api.gtx.dev";
  */
 export const GT_API_VERSION = "2026-03-06.v1";
 export const GT_DASHBOARD_URL = "https://dash.generaltranslation.com";
+// Opens the first organization's billing page.
+const GT_BILLING_URL = `${GT_DASHBOARD_URL}/billing?utm_source=inlang&utm_medium=cli&utm_content=usage_limit`;
 // A batch of texts can take a while; this only ends a request that hangs.
 const GT_REQUEST_TIMEOUT_MINUTES = 5;
 
@@ -98,15 +100,21 @@ export function createGtTranslateProvider(args: {
         const { message, code } = errorOf(body);
 
         if (response.status === 402) {
-          // The API uses 402 for the free plan's monthly limit, the spend limit
-          // and the balance, each with its own message. Only the first line:
-          // the balance's goes on with an estimate that is only this batch's.
+          if (code === "usage_limit_reached") {
+            return {
+              ok: false,
+              error: `You've used this month's free General Translation usage. Upgrade to keep translating: ${GT_BILLING_URL}`,
+            };
+          }
+          // The spend limit and the balance each have their own message. Only
+          // the first line: the balance's goes on with an estimate that is
+          // only this batch's.
           const reason = reasonOf(message, args.apiKey, { firstLine: true });
           return {
             ok: false,
             error: reason
-              ? `General Translation rejected the request: ${reason} Billing settings: ${GT_DASHBOARD_URL}`
-              : `General Translation could not bill this request. Check your billing: ${GT_DASHBOARD_URL}`,
+              ? `General Translation rejected the request: ${reason} Billing settings: ${GT_BILLING_URL}`
+              : `General Translation could not bill this request. Check your billing: ${GT_BILLING_URL}`,
           };
         }
 

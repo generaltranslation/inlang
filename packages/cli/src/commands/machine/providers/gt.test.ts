@@ -207,7 +207,7 @@ describe("createGtTranslateProvider", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "General Translation could not bill this request. Check your billing: https://dash.generaltranslation.com",
+        "General Translation could not bill this request. Check your billing: https://dash.generaltranslation.com/billing?utm_source=inlang&utm_medium=cli&utm_content=usage_limit",
     });
   });
 
@@ -217,14 +217,14 @@ describe("createGtTranslateProvider", () => {
       message:
         "Your organization has reached its free usage limit for this month. Configure credit-based billing to continue.",
       error:
-        "General Translation rejected the request: Your organization has reached its free usage limit for this month. Configure credit-based billing to continue. Billing settings: https://dash.generaltranslation.com",
+        "You've used this month's free General Translation usage. Upgrade to keep translating: https://dash.generaltranslation.com/billing?utm_source=inlang&utm_medium=cli&utm_content=usage_limit",
     },
     {
       code: "spend_limit_reached",
       message:
         "Your account has reached its billing period spend limit. Increase or remove your spend limit in billing settings to continue using General Translation.",
       error:
-        "General Translation rejected the request: Your account has reached its billing period spend limit. Increase or remove your spend limit in billing settings to continue using General Translation. Billing settings: https://dash.generaltranslation.com",
+        "General Translation rejected the request: Your account has reached its billing period spend limit. Increase or remove your spend limit in billing settings to continue using General Translation. Billing settings: https://dash.generaltranslation.com/billing?utm_source=inlang&utm_medium=cli&utm_content=usage_limit",
     },
     {
       code: "payment_required",
@@ -232,10 +232,10 @@ describe("createGtTranslateProvider", () => {
       message:
         "Your account's credit balance is insufficient to complete this request. Please add more usage credits to your account or configure auto-reload to reload your balance.\n  Available: $0.01\n  Estimated: $0.02",
       error:
-        "General Translation rejected the request: Your account's credit balance is insufficient to complete this request. Please add more usage credits to your account or configure auto-reload to reload your balance. Billing settings: https://dash.generaltranslation.com",
+        "General Translation rejected the request: Your account's credit balance is insufficient to complete this request. Please add more usage credits to your account or configure auto-reload to reload your balance. Billing settings: https://dash.generaltranslation.com/billing?utm_source=inlang&utm_medium=cli&utm_content=usage_limit",
     },
   ])(
-    "reports a 402 $code with the API's reason",
+    "reports a 402 $code with a link to billing",
     async ({ code, message, error }) => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
         jsonResponse({ error: message, code }, 402),
