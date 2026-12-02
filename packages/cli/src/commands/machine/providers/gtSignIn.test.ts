@@ -1109,19 +1109,20 @@ describe("signInToGt", () => {
     test("fails instead of asking which project, and creates nothing", async () => {
       captureLog();
       const dir = tree();
-      const gt = fakeAccount(
-        fakeApi({
-          projects: [
-            { id: "prj_a", name: "Website", orgId: "org_1", orgName: "Emails" },
-          ],
-        }),
-        { signedIn: true },
-      );
+      const gt = fakeAccount(fakeApi({ projects: teamProjects }), {
+        signedIn: true,
+      });
       const { prompts, prompt } = fakePrompt("prj_a");
       await expect(
         signIn({ dir, interactive: false, prompt, account: gt.account }),
       ).rejects.toThrow(
-        "Your General Translation account has projects. Run this command in a terminal to choose one or create another, or set GT_PROJECT_ID to one of them from https://dash.generaltranslation.com.",
+        [
+          "Your General Translation account has projects. Ask the user which one this inlang project should use:",
+          "- Website (organization Emails): prj_a",
+          "- App (organization Acme): prj_b",
+          "- Docs (organization Acme): prj_c",
+          "Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. For a new project, create one at https://dash.generaltranslation.com and use its ID. In a terminal, this command asks instead.",
+        ].join("\n"),
       );
       expect(prompts).toEqual([]);
       expect(gt.requests.map((request) => request.path)).toEqual([
@@ -1142,7 +1143,12 @@ describe("signInToGt", () => {
       await expect(
         signIn({ dir, interactive: false, prompt, account: gt.account }),
       ).rejects.toThrow(
-        "Your General Translation account has several organizations. Run this command in a terminal to choose one, or set GT_PROJECT_ID to a project from https://dash.generaltranslation.com.",
+        [
+          "Your General Translation account has several organizations. Ask the user to create a project in one of them at https://dash.generaltranslation.com and give you its ID:",
+          "- Emails",
+          "- Acme",
+          "Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.",
+        ].join("\n"),
       );
       expect(prompts).toEqual([]);
       expect(gt.requests.map((request) => request.path)).toEqual([
@@ -1151,6 +1157,30 @@ describe("signInToGt", () => {
       ]);
       expect(fs.readdirSync(dir)).toEqual([]);
     });
+  });
+
+  // What the errors above tell an agent to do.
+  test("without interactive, GT_PROJECT_ID in the shell makes the key for that project with gt's sign-in, without listing projects", async () => {
+    captureLog();
+    const dir = tree();
+    const gt = fakeAccount(fakeApi({ projects: teamProjects }), {
+      signedIn: true,
+    });
+    expect(
+      await signIn({
+        dir,
+        env: { GT_PROJECT_ID: "prj_b" },
+        interactive: false,
+        account: gt.account,
+      }),
+    ).toEqual({ apiKey: API_KEY, projectId: "prj_b" });
+    expect(gt.login).not.toHaveBeenCalled();
+    expect(gt.requests.map((request) => request.path)).toEqual([
+      "/v2/projects/prj_b/api-keys",
+    ]);
+    expect(read(dir, ".env.local")).toBe(
+      `GT_PROJECT_ID=prj_b\nGT_DEV_API_KEY=${API_KEY}\n`,
+    );
   });
 
   test("asks with the CLI's prompt by default", async () => {

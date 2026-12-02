@@ -246,8 +246,16 @@ async function signInAndSaveKey(args: {
       projects.push(project);
     }
     if (projects.length > 0 && !interactive) {
+      // An agent can't answer the menu, but can ask the user and set the ID.
       throw new Error(
-        `Your General Translation account has projects. Run this command in a terminal to choose one or create another, or set GT_PROJECT_ID to one of them from ${GT_DASHBOARD_URL}.`,
+        [
+          "Your General Translation account has projects. Ask the user which one this inlang project should use:",
+          ...projects.map(
+            (project) =>
+              `- ${project.name} (organization ${project.orgName}): ${project.id}`,
+          ),
+          `Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. For a new project, create one at ${GT_DASHBOARD_URL} and use its ID. In a terminal, this command asks instead.`,
+        ].join("\n"),
       );
     }
     const choice =
@@ -282,7 +290,11 @@ async function signInAndSaveKey(args: {
     }
     if (orgs.length > 1 && !interactive) {
       throw new Error(
-        `Your General Translation account has several organizations. Run this command in a terminal to choose one, or set GT_PROJECT_ID to a project from ${GT_DASHBOARD_URL}.`,
+        [
+          `Your General Translation account has several organizations. Ask the user to create a project in one of them at ${GT_DASHBOARD_URL} and give you its ID:`,
+          ...orgs.map((org) => `- ${org.name}`),
+          "Then run this command again with GT_PROJECT_ID=<its ID> set in the shell. The sign-in is saved, so it doesn't sign in again. In a terminal, this command asks instead.",
+        ].join("\n"),
       );
     }
     const orgId =
