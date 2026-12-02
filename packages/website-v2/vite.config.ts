@@ -39,7 +39,8 @@ const config = defineConfig(({ mode, command }) => {
           ],
           watch: command === "serve" ? { reloadPageOnChange: true } : undefined,
         }),
-      tanstackStart({
+      !isTest &&
+        tanstackStart({
         prerender: {
           enabled: true,
           autoSubfolderIndex: false,

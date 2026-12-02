@@ -8,7 +8,13 @@ import React from "react";
 import appCss from "../styles.css?url";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import CookieBanner from "../components/CookieBanner";
 import { initAnalytics } from "../analytics";
+import {
+  COOKIE_CONSENT_EVENT,
+  cookieConsentGiven,
+  type CookieConsent,
+} from "../cookies";
 
 const GA_MEASUREMENT_ID = "G-5H3SDF7TVZ";
 
@@ -57,9 +63,21 @@ export const Route = createRootRoute({
 
 function GoogleAnalytics() {
   const router = useRouter();
+  const [consented, setConsented] = React.useState(false);
 
   React.useEffect(() => {
-    if (!import.meta.env.PROD) return;
+    setConsented(cookieConsentGiven() === "yes");
+    const onConsentChange = (event: Event) => {
+      const detail = (event as CustomEvent<CookieConsent>).detail;
+      setConsented(detail === "yes");
+    };
+    window.addEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+    return () =>
+      window.removeEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+  }, []);
+
+  React.useEffect(() => {
+    if (!import.meta.env.PROD || !consented) return;
     if ((window as any).__gaInitialized) return;
     (window as any).__gaInitialized = true;
 
@@ -98,7 +116,7 @@ function GoogleAnalytics() {
     return () => {
       unsubscribe();
     };
-  }, []);
+  }, [consented, router]);
 
   return null;
 }
@@ -120,6 +138,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <CookieBanner />
         <Scripts />
       </body>
     </html>

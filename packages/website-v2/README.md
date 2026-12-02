@@ -24,8 +24,10 @@ name, so its website trigger must only deploy the website. Non-production branch
 `INLANG_WEBSITE_GITHUB_TOKEN` is an optional **build-time** credential for GitHub
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
-Pageviews go to Google Analytics and, through the `/relay` proxy, to General
-Translation's "Cloud" PostHog project (cookieless, `src/analytics.ts`).
+Analytics go to General Translation's "Cloud" PostHog project through the
+`/relay` proxy (`src/analytics.ts`), using cookie consent shared across
+`.inlang.com` (`src/cookies.ts`, `src/components/CookieBanner.tsx`). Session
+recording and Google Analytics are gated on cookie consent.
 
 Welcome to your new TanStack app!
 

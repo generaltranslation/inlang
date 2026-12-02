@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import CookieSettingsDialog from "./CookieSettingsDialog";
 
 const socialMediaLinks = [
   {
@@ -69,6 +71,8 @@ const contactLinks = [
 ];
 
 export default function Footer() {
+  const [showCookieSettings, setShowCookieSettings] = useState(false);
+
   return (
     <footer className="w-full border-t border-slate-200 bg-slate-50">
       <div className="mx-auto flex max-w-7xl flex-row flex-wrap-reverse gap-10 px-6 py-16 sm:gap-x-0 md:gap-y-10 xl:gap-0">
@@ -178,7 +182,14 @@ export default function Footer() {
       </div>
 
       {/* Bottom section */}
-      <div className="mx-auto flex max-w-7xl items-center justify-end px-6 pb-16">
+      <div className="mx-auto flex max-w-7xl items-center justify-end gap-6 px-6 pb-16">
+        <button
+          type="button"
+          onClick={() => setShowCookieSettings(true)}
+          className="cursor-pointer text-sm text-slate-500 transition-colors hover:text-slate-700"
+        >
+          Cookie Settings
+        </button>
         <a
           href="https://opral.com"
           target="_blank"
@@ -188,6 +199,9 @@ export default function Footer() {
           Copyright 2026 Opral
         </a>
       </div>
+      {showCookieSettings && (
+        <CookieSettingsDialog onClose={() => setShowCookieSettings(false)} />
+      )}
     </footer>
   );
 }
