@@ -357,7 +357,7 @@ test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
       "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
       "- CI: set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com.",
       "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
-      "- Or use the community-operated service: add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too, or add `--provider demosjarco` to the machine-translate script in package.json to choose it for everyone, including CI.",
+      "- Or use the community-operated service: add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
       `- Or bring your own key: ${BYOK_URL}`,
     ]);
     expect(fetch).not.toHaveBeenCalled();
@@ -980,7 +980,7 @@ test("without a key, --provider gt says to remove the flag to use another provid
   const error = await resolve({ provider: "gt" }).catch((error) => error);
   const lines = error.message.split("\n");
   expect(lines.at(-1)).toBe(
-    `- To use another provider, change \`--provider gt\` in the command (for example the machine-translate script in package.json): \`--provider demosjarco\` uses the community-operated service for everyone, including CI. Or remove it, then set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco or bring your own key: ${BYOK_URL}`,
+    `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco or bring your own key: ${BYOK_URL}`,
   );
   expect(error.message).not.toContain(
     "- Or use the community-operated service",
