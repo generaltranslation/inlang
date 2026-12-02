@@ -62,6 +62,22 @@ export class MachineTranslateError extends Error {
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Variables coding agents set in the shells they run commands in: Claude
+ * Code, Cursor, Gemini CLI and Codex.
+ */
+export const CODING_AGENT_ENV = [
+  "CLAUDECODE",
+  "CURSOR_AGENT",
+  "GEMINI_CLI",
+  "CODEX_THREAD_ID",
+];
+
+/** Whether a coding agent runs this command, as opposed to a person or CI. */
+export function isCodingAgent(env: Env): boolean {
+  return CODING_AGENT_ENV.some((name) => env[name]?.trim());
+}
+
 const PROVIDER_NAMES: readonly MachineTranslateProviderName[] = [
   "google",
   "deepl",
@@ -193,6 +209,14 @@ export async function resolveMachineTranslateProvider(args: {
       Boolean(env[PROVIDER_ENV]?.trim()) ||
       Boolean(await findGtProjectId(dir, env).catch(configError));
     if (!projectChoseGt && !args.interactive && !args.noBrowserRequested) {
+      // An agent acts on steps in an error but not on a link in a notice, so
+      // it gets the choice a person gets in a terminal, through the user.
+      if (isCodingAgent(args.env)) {
+        throw await missingGtKeyError(
+          dir,
+          "No translation provider configured, so nothing was translated. Ask the user which to use:",
+        );
+      }
       // Keyless automation keeps the community service it used before GT was
       // the default.
       log.info(
@@ -296,13 +320,16 @@ function noProviderError(): MachineTranslateError {
 }
 
 /** CI and agents that chose GT, without a `gt` sign-in, are told how to get a key. */
-async function missingGtKeyError(dir: string): Promise<MachineTranslateError> {
+async function missingGtKeyError(
+  dir: string,
+  lead = "Machine translation needs a General Translation API key.",
+): Promise<MachineTranslateError> {
   // Sign-in saves the key to .env.local, so it is held back where sign-in
   // would refuse to save it.
   const problem = await envLocalProblem(dir);
   return new MachineTranslateError(
     [
-      "Machine translation needs a General Translation API key.",
+      lead,
       "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
       `- CI: set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}.`,
       problem

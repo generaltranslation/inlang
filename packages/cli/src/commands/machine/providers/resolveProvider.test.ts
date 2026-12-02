@@ -342,6 +342,56 @@ test.each([undefined, "  "])(
   },
 );
 
+test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
+  "an unconfigured run under a coding agent (%s) fails with the choices for the user, sending nothing",
+  async (agentEnv) => {
+    const { dir, projectPath } = projectIn();
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const error = await resolve({
+      projectPath,
+      env: { [agentEnv]: "1", CI: "1" },
+    }).catch((error) => error);
+    expect(error).toBeInstanceOf(MachineTranslateError);
+    expect(error.message.split("\n")).toEqual([
+      "No translation provider configured, so nothing was translated. Ask the user which to use:",
+      "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
+      "- CI: set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com.",
+      "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
+      "- Or use the community-operated service: set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
+      `- Or bring your own key: ${BYOK_URL}`,
+    ]);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(fs.readdirSync(dir)).toEqual([]);
+  },
+);
+
+test("plain CI, with no coding agent, still uses the community service", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const provider = await resolve({ env: { CI: "1", CLAUDECODE: " " } });
+  expect((await firstRequest(provider)).url).toMatch(
+    /^https:\/\/translate\.demosjarco\.dev\//,
+  );
+  expect(info.mock.calls[0]![0]).toMatch(
+    /^No translation provider configured\. Using the community service\./,
+  );
+});
+
+test.each([
+  [{ INLANG_DEEPL_API_KEY: "deepl-key" }, "api.deepl.com"],
+  [
+    { INLANG_MACHINE_TRANSLATE_PROVIDER: "demosjarco" },
+    "translate.demosjarco.dev",
+  ],
+  [{ GT_API_KEY: "gt-env-key", GT_PROJECT_ID: "prj_env" }, "api.gtx.dev"],
+])(
+  "a coding agent with a provider or key set uses it as before (%j)",
+  async (env, host) => {
+    vi.spyOn(log, "info").mockImplementation(() => undefined);
+    const provider = await resolve({ env: { CLAUDECODE: "1", ...env } });
+    expect(new URL((await firstRequest(provider)).url).hostname).toBe(host);
+  },
+);
+
 // A missing CI secret, as in a pull request from a fork, must not send the
 // text of a project that chose General Translation to another service.
 test("a project with a GT project ID fails without a key outside an interactive terminal", async () => {

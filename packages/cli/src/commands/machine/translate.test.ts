@@ -6,7 +6,10 @@ import {
   translateCommandAction,
 } from "./translate.js";
 import { log } from "../../utilities/log.js";
-import { MachineTranslateError } from "./providers/resolveProvider.js";
+import {
+  CODING_AGENT_ENV,
+  MachineTranslateError,
+} from "./providers/resolveProvider.js";
 import type {
   BatchMachineTranslateProvider,
   TranslateBatchArgs,
@@ -1353,13 +1356,15 @@ test("rejected translations are reported by bundle and locale, the others are sa
 /**
  * Unsets every variable that selects a provider, including GT keys such as
  * `VITE_GT_DEV_API_KEY` from the developer's shell, which would otherwise
- * reach General Translation's API.
+ * reach General Translation's API, and those of a coding agent running the
+ * tests, which would otherwise fail unconfigured runs.
  */
 function clearProviderEnv() {
   for (const name of Object.keys(process.env)) {
     if (/^INLANG_|GT_(DEV_)?API_KEY$|GT_PROJECT_ID$/.test(name))
       vi.stubEnv(name, "");
   }
+  for (const name of CODING_AGENT_ENV) vi.stubEnv(name, "");
 }
 
 test.each([
