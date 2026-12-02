@@ -974,6 +974,49 @@ test("--provider gt fails without a key outside an interactive terminal instead 
   expect(info).not.toHaveBeenCalled();
 });
 
+// --provider beats a provider setting in .env files and keys, so setting one
+// of those wouldn't get past the flag.
+test("without a key, --provider gt says to remove the flag to use another provider", async () => {
+  const error = await resolve({ provider: "gt" }).catch((error) => error);
+  const lines = error.message.split("\n");
+  expect(lines.at(-1)).toBe(
+    `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco or bring your own key: ${BYOK_URL}`,
+  );
+  expect(error.message).not.toContain(
+    "- Or use the community-operated service",
+  );
+});
+
+test.each([
+  [
+    "gt.config.json",
+    { files: { "gt.config.json": '{"projectId":"prj_shared"}' } },
+  ],
+  [
+    "the shell, over --provider",
+    { env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt" }, provider: "gt" },
+  ],
+])(
+  "without a key, GT chosen in %s keeps the community and bring-your-own-key steps",
+  async (
+    _,
+    {
+      files,
+      ...args
+    }: { files?: Record<string, string> } & Partial<ResolveArgs>,
+  ) => {
+    const { projectPath } = projectIn(files);
+    const error = await resolve({ projectPath, ...args }).catch(
+      (error) => error,
+    );
+    expect(error.message.split("\n").slice(-2)).toEqual([
+      "- Or use the community-operated service: set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
+      `- Or bring your own key: ${BYOK_URL}`,
+    ]);
+    expect(error.message).not.toContain("--provider gt");
+  },
+);
+
 test("--provider gt signs in in a terminal without asking which provider to use", async () => {
   const prompt = vi.spyOn(log, "prompt");
   const info = vi.spyOn(log, "info").mockImplementation(() => undefined);

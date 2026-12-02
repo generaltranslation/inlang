@@ -212,10 +212,9 @@ export async function resolveMachineTranslateProvider(args: {
       // An agent acts on steps in an error but not on a link in a notice, so
       // it gets the choice a person gets in a terminal, through the user.
       if (isCodingAgent(args.env)) {
-        throw await missingGtKeyError(
-          dir,
-          "No translation provider configured, so nothing was translated. Ask the user which to use:",
-        );
+        throw await missingGtKeyError(dir, {
+          lead: "No translation provider configured, so nothing was translated. Ask the user which to use:",
+        });
       }
       // Keyless automation keeps the community service it used before GT was
       // the default.
@@ -279,7 +278,13 @@ export async function resolveMachineTranslateProvider(args: {
       noBrowser: args.noBrowser,
     }).catch(userError);
     if (!signedIn) {
-      throw args.interactive ? noProviderError() : await missingGtKeyError(dir);
+      throw args.interactive
+        ? noProviderError()
+        : await missingGtKeyError(dir, {
+            // The flag beats a provider setting in .env files and keys, so
+            // only removing it lets another provider be chosen.
+            fromFlag: providerFromFlag === "gt" && !providerFromShell,
+          });
     }
     credentials = signedIn;
   }
@@ -322,7 +327,10 @@ function noProviderError(): MachineTranslateError {
 /** CI and agents that chose GT, without a `gt` sign-in, are told how to get a key. */
 async function missingGtKeyError(
   dir: string,
-  lead = "Machine translation needs a General Translation API key.",
+  {
+    lead = "Machine translation needs a General Translation API key.",
+    fromFlag = false,
+  }: { lead?: string; fromFlag?: boolean } = {},
 ): Promise<MachineTranslateError> {
   // Sign-in saves the key to .env.local, so it is held back where sign-in
   // would refuse to save it.
@@ -335,8 +343,14 @@ async function missingGtKeyError(
       problem
         ? `- Agents: a development key can't be saved: ${problem}, then run this command again.`
         : "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
-      `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
-      `- Or bring your own key: ${BYOK_URL}`,
+      ...(fromFlag
+        ? [
+            `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
+          ]
+        : [
+            `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
+            `- Or bring your own key: ${BYOK_URL}`,
+          ]),
     ].join("\n"),
   );
 }
