@@ -159,6 +159,20 @@ describe("analytics", () => {
     expect(posthogMock.stopSessionRecording).toHaveBeenCalledTimes(1);
   });
 
+  it("re-reads shared cookie consent when the tab regains focus", async () => {
+    setHostname("inlang.com");
+    document.cookie = `${COOKIE_CONSENT_NAME}=yes; path=/`;
+    await initAnalytics();
+
+    document.cookie = `${COOKIE_CONSENT_NAME}=no; path=/`;
+    window.dispatchEvent(new Event("focus"));
+
+    expect(posthogMock.set_config).toHaveBeenCalledWith({
+      persistence: "memory",
+    });
+    expect(posthogMock.stopSessionRecording).toHaveBeenCalledTimes(1);
+  });
+
   it("flushes events captured before PostHog finishes loading", async () => {
     setHostname("inlang.com");
     captureEvent("cookie_banner_shown");

@@ -67,13 +67,13 @@ describe("CookieBanner", () => {
     expect(screen.queryByText("We value your privacy")).toBeNull();
   });
 
-  it("allows customizing analytics cookies via CookieSettingsDialog", () => {
+  it("allows customizing analytics cookies via CookieSettingsDialog and manages focus", () => {
     render(<CookieBanner />);
     fireEvent.click(screen.getByRole("button", { name: "Customize" }));
 
-    expect(
-      screen.getByRole("dialog", { name: "Cookie Settings" }),
-    ).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Cookie Settings" });
+    expect(dialog).toBeTruthy();
+    expect(dialog.contains(document.activeElement)).toBe(true);
 
     fireEvent.click(
       screen.getByRole("switch", { name: "Toggle analytics cookies" }),

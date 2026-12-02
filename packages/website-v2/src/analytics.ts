@@ -9,6 +9,7 @@ type PostHogClient = typeof import("posthog-js").default;
 
 let initPromise: Promise<PostHogClient | null> | null = null;
 let client: PostHogClient | null = null;
+let appliedConsent: CookieConsent | undefined;
 const pendingEvents: Array<{
   event: string;
   properties?: Record<string, unknown>;
@@ -31,13 +32,26 @@ function handleGtLinkClick(event: MouseEvent) {
   captureEvent("gt_link_clicked", { href: link.href });
 }
 
+function syncConsentFromCookie() {
+  const latest = cookieConsentGiven();
+  if (!latest || latest === appliedConsent) return;
+  applyAnalyticsConsent(latest);
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === "visible") {
+    syncConsentFromCookie();
+  }
+}
+
 export function initAnalytics(): Promise<PostHogClient | null> {
   if (initPromise) return initPromise;
   if (!isProductionHost()) return Promise.resolve(null);
 
   initPromise = (async () => {
     const { default: posthog } = await import("posthog-js");
-    const consented = (pendingConsent ?? cookieConsentGiven()) === "yes";
+    const initialConsent = pendingConsent ?? cookieConsentGiven();
+    const consented = initialConsent === "yes";
 
     posthog.init(POSTHOG_KEY, {
       api_host: POSTHOG_PROXY_PATH,
@@ -53,6 +67,7 @@ export function initAnalytics(): Promise<PostHogClient | null> {
     });
 
     client = posthog;
+    appliedConsent = initialConsent;
 
     if (pendingConsent) {
       applyConsentToClient(posthog, pendingConsent);
@@ -65,6 +80,8 @@ export function initAnalytics(): Promise<PostHogClient | null> {
 
     document.addEventListener("click", handleGtLinkClick, { capture: true });
     document.addEventListener("auxclick", handleGtLinkClick, { capture: true });
+    window.addEventListener("focus", syncConsentFromCookie);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return posthog;
   })();
@@ -73,6 +90,7 @@ export function initAnalytics(): Promise<PostHogClient | null> {
 }
 
 function applyConsentToClient(posthog: PostHogClient, consent: CookieConsent) {
+  appliedConsent = consent;
   posthog.set_config({
     persistence: consent === "yes" ? "cookie" : "memory",
   });
@@ -111,9 +129,14 @@ export function __resetAnalyticsForTest(): void {
     document.removeEventListener("auxclick", handleGtLinkClick, {
       capture: true,
     });
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }
+  if (typeof window !== "undefined") {
+    window.removeEventListener("focus", syncConsentFromCookie);
   }
   initPromise = null;
   client = null;
+  appliedConsent = undefined;
   pendingEvents.length = 0;
   pendingConsent = null;
 }

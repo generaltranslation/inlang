@@ -66,34 +66,64 @@ function GoogleAnalytics() {
   const [consented, setConsented] = React.useState(false);
 
   React.useEffect(() => {
-    setConsented(cookieConsentGiven() === "yes");
+    const syncConsent = () => setConsented(cookieConsentGiven() === "yes");
+    syncConsent();
+
     const onConsentChange = (event: Event) => {
       const detail = (event as CustomEvent<CookieConsent>).detail;
       setConsented(detail === "yes");
     };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncConsent();
+    };
     window.addEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
-    return () =>
+    window.addEventListener("focus", syncConsent);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
       window.removeEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+      window.removeEventListener("focus", syncConsent);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   React.useEffect(() => {
-    if (!import.meta.env.PROD || !consented) return;
-    if ((window as any).__gaInitialized) return;
-    (window as any).__gaInitialized = true;
+    if (!import.meta.env.PROD) return;
 
-    (window as any).dataLayer = (window as any).dataLayer || [];
-    function gtag(...args: unknown[]) {
-      (window as any).dataLayer.push(args);
+    const disableKey = `ga-disable-${GA_MEASUREMENT_ID}`;
+    const win = window as unknown as Record<string, unknown>;
+    win[disableKey] = !consented;
+
+    const existingGtag = win.gtag as ((...args: unknown[]) => void) | undefined;
+    if (!consented) {
+      existingGtag?.("consent", "update", { analytics_storage: "denied" });
+      return;
     }
-    (window as any).gtag = gtag;
 
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-    document.head.appendChild(script);
+    if (!win.__gaInitialized) {
+      win.__gaInitialized = true;
 
-    gtag("js", new Date());
-    gtag("config", GA_MEASUREMENT_ID);
+      const dataLayer = (win.dataLayer as unknown[]) || [];
+      win.dataLayer = dataLayer;
+      function gtag(...args: unknown[]) {
+        dataLayer.push(args);
+      }
+      win.gtag = gtag;
+
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+      document.head.appendChild(script);
+
+      gtag("js", new Date());
+      gtag("config", GA_MEASUREMENT_ID);
+    } else {
+      existingGtag?.("consent", "update", { analytics_storage: "granted" });
+      existingGtag?.("config", GA_MEASUREMENT_ID, {
+        page_location: window.location.href,
+        page_path: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+        page_title: document.title,
+      });
+    }
 
     const sendPageView = (location: {
       href: string;
@@ -101,6 +131,8 @@ function GoogleAnalytics() {
       search: string;
       hash: string;
     }) => {
+      const gtag = win.gtag as ((...args: unknown[]) => void) | undefined;
+      if (!gtag || win[disableKey]) return;
       const pageLocation = new URL(location.href, window.location.origin).href;
       gtag("config", GA_MEASUREMENT_ID, {
         page_location: pageLocation,

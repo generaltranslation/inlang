@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { applyAnalyticsConsent, captureEvent } from "../analytics";
 import {
   COOKIE_CONSENT_EVENT,
@@ -14,6 +14,7 @@ export default function CookieBanner() {
     "undecided",
   );
   const [showCookieSettings, setShowCookieSettings] = useState(false);
+  const customizeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     // Reading the consent cookie during render causes a hydration mismatch.
@@ -24,6 +25,13 @@ export default function CookieBanner() {
       captureEvent("cookie_banner_shown");
     }
 
+    const syncFromCookie = () => {
+      const latest = cookieConsentGiven();
+      if (latest) setConsentGiven(latest);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncFromCookie();
+    };
     const onConsentChange = (event: Event) => {
       const detail = (event as CustomEvent<CookieConsent>).detail;
       if (detail === "yes" || detail === "no") {
@@ -31,8 +39,13 @@ export default function CookieBanner() {
       }
     };
     window.addEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
-    return () =>
+    window.addEventListener("focus", syncFromCookie);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
       window.removeEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+      window.removeEventListener("focus", syncFromCookie);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   const handleAcceptCookies = () => {
@@ -91,6 +104,7 @@ export default function CookieBanner() {
                 </button>
               </div>
               <button
+                ref={customizeButtonRef}
                 type="button"
                 onClick={() => setShowCookieSettings(true)}
                 className="w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto"
@@ -104,8 +118,12 @@ export default function CookieBanner() {
       {showCookieSettings && (
         <CookieSettingsDialog
           onClose={() => {
+            const latest = cookieConsentGiven() ?? "undecided";
             setShowCookieSettings(false);
-            setConsentGiven(cookieConsentGiven() ?? "undecided");
+            setConsentGiven(latest);
+            if (latest === "undecided") {
+              requestAnimationFrame(() => customizeButtonRef.current?.focus());
+            }
           }}
         />
       )}
