@@ -24,7 +24,8 @@ name, so its website trigger must only deploy the website. Non-production branch
 `INLANG_WEBSITE_GITHUB_TOKEN` is an optional **build-time** credential for GitHub
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
-Google Analytics is the website's only visitor tracking integration.
+Pageviews go to Google Analytics and, through the `/relay` proxy, to General
+Translation's "Cloud" PostHog project (cookieless, `src/analytics.ts`).
 
 Welcome to your new TanStack app!
 
