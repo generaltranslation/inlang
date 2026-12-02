@@ -35,4 +35,16 @@ export async function initAnalytics() {
     capture_heatmaps: false,
     capture_performance: false,
   });
+
+  document.addEventListener("click", handleGtLinkClick, { capture: true });
+  document.addEventListener("auxclick", handleGtLinkClick, { capture: true });
+
+  function handleGtLinkClick(event: MouseEvent) {
+    if (event.type === "auxclick" && event.button !== 1) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[href]");
+    if (!link || !/(^|\.)generaltranslation\.com$/.test(link.hostname)) return;
+
+    posthog.capture("gt_link_clicked", { href: link.href });
+  }
 }
