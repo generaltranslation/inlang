@@ -212,9 +212,7 @@ export async function resolveMachineTranslateProvider(args: {
       // An agent acts on steps in an error but not on a link in a notice, so
       // it gets the choice a person gets in a terminal, through the user.
       if (isCodingAgent(args.env)) {
-        throw await missingGtKeyError(dir, {
-          lead: "No translation provider configured, so nothing was translated. Ask the user which to use:",
-        });
+        throw await missingGtKeyError(dir, { agent: true });
       }
       // Keyless automation keeps the community service it used before GT was
       // the default.
@@ -328,16 +326,22 @@ function noProviderError(): MachineTranslateError {
 async function missingGtKeyError(
   dir: string,
   {
-    lead = "Machine translation needs a General Translation API key.",
+    agent = false,
     fromFlag = false,
-  }: { lead?: string; fromFlag?: boolean } = {},
+  }: {
+    /** An agent ran a project that chose no provider: it asks the user. */
+    agent?: boolean;
+    fromFlag?: boolean;
+  } = {},
 ): Promise<MachineTranslateError> {
   // Sign-in saves the key to .env.local, so it is held back where sign-in
   // would refuse to save it.
   const problem = await envLocalProblem(dir);
   return new MachineTranslateError(
     [
-      lead,
+      agent
+        ? "No translation provider configured, so nothing was translated. Ask the user which to use:"
+        : "Machine translation needs a General Translation API key.",
       "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
       `- CI: set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}.`,
       problem
@@ -348,7 +352,10 @@ async function missingGtKeyError(
             `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
           ]
         : [
-            `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
+            agent
+              ? // A variable set for one command would fail the next run.
+                `- Or use the community-operated service: add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`
+              : `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
             `- Or bring your own key: ${BYOK_URL}`,
           ]),
     ].join("\n"),

@@ -357,7 +357,7 @@ test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
       "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
       "- CI: set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com.",
       "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
-      "- Or use the community-operated service: set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
+      "- Or use the community-operated service: add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
       `- Or bring your own key: ${BYOK_URL}`,
     ]);
     expect(fetch).not.toHaveBeenCalled();
