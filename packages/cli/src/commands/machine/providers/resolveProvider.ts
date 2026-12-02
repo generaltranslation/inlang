@@ -174,19 +174,7 @@ export async function resolveMachineTranslateProvider(args: {
   env[PROVIDER_ENV] =
     providerFromShell || providerFromFlag || fileEnv[PROVIDER_ENV];
   const providerName = resolveMachineTranslateProviderName(env);
-  if (providerName !== "gt") {
-    const provider = resolveNamedProvider(providerName, env);
-    if (
-      providerName === "demosjarco" &&
-      !providerFromShell &&
-      !providerFromFlag
-    ) {
-      log.info(
-        `You chose this service in .env or .env.local. To be asked about General Translation again, remove ${PROVIDER_ENV} from it.`,
-      );
-    }
-    return provider;
-  }
+  if (providerName !== "gt") return resolveNamedProvider(providerName, env);
 
   // Keep GT keys paired with project IDs from the same source.
   const found = await readGtCredentials({ env: args.env, dir });

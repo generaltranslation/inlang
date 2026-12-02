@@ -582,7 +582,7 @@ test("choosing other links to the provider setup, and saves nothing", async () =
   expect(fs.readdirSync(dir)).toEqual([]);
 });
 
-test("uses the choice saved in .env.local without asking, and says where it is", async () => {
+test("uses the choice saved in .env.local without asking, and only names the service", async () => {
   const prompt = vi.spyOn(log, "prompt");
   vi.spyOn(log, "warn").mockImplementation(() => undefined);
   const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
@@ -595,12 +595,7 @@ test("uses the choice saved in .env.local without asking, and says where it is",
     interactive: true,
   });
   expect(prompt).not.toHaveBeenCalled();
-  expect(info.mock.calls).toEqual([
-    [COMMUNITY_NOTICE],
-    [
-      "You chose this service in .env or .env.local. To be asked about General Translation again, remove INLANG_MACHINE_TRANSLATE_PROVIDER from it.",
-    ],
-  ]);
+  expect(info.mock.calls).toEqual([[COMMUNITY_NOTICE]]);
   expect((await firstRequest(provider)).url).toMatch(
     /^https:\/\/translate\.demosjarco\.dev\//,
   );
