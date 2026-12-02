@@ -349,12 +349,12 @@ async function missingGtKeyError(
         : "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
       ...(fromFlag
         ? [
-            `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
+            `- To use another provider, change \`--provider gt\` in the command (for example the machine-translate script in package.json): \`--provider demosjarco\` uses the community-operated service for everyone, including CI. Or remove it, then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
           ]
         : [
             agent
               ? // A variable set for one command would fail the next run.
-                `- Or use the community-operated service: add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`
+                `- Or use the community-operated service: add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too, or add \`--provider demosjarco\` to the machine-translate script in package.json to choose it for everyone, including CI.`
               : `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
             `- Or bring your own key: ${BYOK_URL}`,
           ]),
