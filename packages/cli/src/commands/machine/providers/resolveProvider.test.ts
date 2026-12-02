@@ -342,6 +342,154 @@ test.each([undefined, "  "])(
   },
 );
 
+const AGENT_CHOICE = [
+  "No translation provider configured, so nothing was translated. Ask the user which to use:",
+  "1. General Translation (recommended): run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+  "2. Community service (no account needed): add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
+  `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
+];
+
+test.each(["CLAUDECODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_THREAD_ID"])(
+  "an unconfigured run under a coding agent (%s) fails with the choices for the user, sending nothing",
+  async (agentEnv) => {
+    const { dir, projectPath } = projectIn();
+    const fetch = vi.spyOn(globalThis, "fetch");
+    const error = await resolve({
+      projectPath,
+      env: { [agentEnv]: "1", CI: "1" },
+    }).catch((error) => error);
+    expect(error).toBeInstanceOf(MachineTranslateError);
+    expect(error.message.split("\n")).toEqual(AGENT_CHOICE);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(fs.readdirSync(dir)).toEqual([]);
+  },
+);
+
+// --no-browser would sign in to GT and a terminal would show the menu, which
+// an agent can't answer: the user hasn't chosen either way.
+test.each([
+  ["with --no-browser", { noBrowser: true, noBrowserRequested: true }],
+  ["in a terminal", { interactive: true }],
+])(
+  "an unconfigured coding agent %s gets the choices too, without signing in or asking",
+  async (_, args) => {
+    const prompt = vi.spyOn(log, "prompt");
+    const error = await resolve({
+      env: { CLAUDECODE: "1" },
+      signIn: unexpectedSignIn,
+      ...args,
+    }).catch((error) => error);
+    expect(error).toBeInstanceOf(MachineTranslateError);
+    expect(error.message.split("\n")).toEqual(AGENT_CHOICE);
+    expect(prompt).not.toHaveBeenCalled();
+  },
+);
+
+// Some agents run commands in a terminal, where a sign-in would ask which
+// project to use and wait for an answer that never comes.
+test.each([false, true])(
+  "a coding agent with --provider gt --no-browser signs in with a code, without asking (terminal: %s)",
+  async (interactive) => {
+    vi.spyOn(log, "info").mockImplementation(() => undefined);
+    const signIn = vi.fn<NonNullable<ResolveArgs["signIn"]>>(async () => ({
+      apiKey: "gtx-dev",
+      projectId: "prj_new",
+    }));
+    const provider = await resolve({
+      env: { CLAUDECODE: "1" },
+      provider: "gt",
+      interactive,
+      noBrowser: true,
+      noBrowserRequested: true,
+      signIn,
+    });
+    expect(signIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        interactive: false,
+        login: true,
+        noBrowser: true,
+      }),
+    );
+    expect((await firstRequest(provider)).headers.Authorization).toBe(
+      "Bearer gtx-dev",
+    );
+  },
+);
+
+test("a coding agent in a terminal that can't sign in gets the steps, not the terminal's error", async () => {
+  const prompt = vi.spyOn(log, "prompt");
+  const error = await resolve({
+    env: { CLAUDECODE: "1" },
+    provider: "gt",
+    interactive: true,
+    signIn: signedOut,
+  }).catch((error) => error);
+  expect(error).toBeInstanceOf(MachineTranslateError);
+  expect(error.message).toMatch(
+    /^Machine translation needs a General Translation API key\./,
+  );
+  expect(error.message).toContain("remove `--provider gt` from the command");
+  expect(prompt).not.toHaveBeenCalled();
+});
+
+test("an agent hears why no key can be saved before choosing General Translation", async () => {
+  vi.stubEnv("GIT_CONFIG_GLOBAL", nodePath.join(os.tmpdir(), "none"));
+  const { dir, projectPath } = projectIn({ ".env.local": "PUBLIC=1\n" });
+  execFileSync("git", ["init", "-q"], { cwd: dir });
+  execFileSync("git", ["add", "-f", ".env.local"], { cwd: dir });
+  const error = await resolve({
+    projectPath,
+    env: { CLAUDECODE: "1" },
+  }).catch((error) => error);
+  expect(error.message.split("\n")[1]).toBe(
+    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+  );
+});
+
+// Agents set these in the shell they run commands in; a project's env files
+// don't make every run of it an agent's.
+test("a coding agent variable in .env or .env.local doesn't count", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const { projectPath } = projectIn({
+    ".env": "CLAUDECODE=1\n",
+    ".env.local": "CURSOR_AGENT=1\n",
+  });
+  const provider = await resolve({ projectPath, env: { CI: "1" } });
+  expect((await firstRequest(provider)).url).toMatch(
+    /^https:\/\/translate\.demosjarco\.dev\//,
+  );
+  expect(info.mock.calls[0]![0]).toMatch(
+    /^No translation provider configured\. Using the community service\./,
+  );
+});
+
+test("plain CI, with no coding agent, still uses the community service", async () => {
+  const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
+  const provider = await resolve({ env: { CI: "1", CLAUDECODE: " " } });
+  expect((await firstRequest(provider)).url).toMatch(
+    /^https:\/\/translate\.demosjarco\.dev\//,
+  );
+  expect(info.mock.calls[0]![0]).toMatch(
+    /^No translation provider configured\. Using the community service\./,
+  );
+});
+
+test.each([
+  [{ INLANG_DEEPL_API_KEY: "deepl-key" }, "api.deepl.com"],
+  [
+    { INLANG_MACHINE_TRANSLATE_PROVIDER: "demosjarco" },
+    "translate.demosjarco.dev",
+  ],
+  [{ GT_API_KEY: "gt-env-key", GT_PROJECT_ID: "prj_env" }, "api.gtx.dev"],
+])(
+  "a coding agent with a provider or key set uses it as before (%j)",
+  async (env, host) => {
+    vi.spyOn(log, "info").mockImplementation(() => undefined);
+    const provider = await resolve({ env: { CLAUDECODE: "1", ...env } });
+    expect(new URL((await firstRequest(provider)).url).hostname).toBe(host);
+  },
+);
+
 // A missing CI secret, as in a pull request from a fork, must not send the
 // text of a project that chose General Translation to another service.
 test("a project with a GT project ID fails without a key outside an interactive terminal", async () => {
@@ -487,7 +635,7 @@ test("choosing other links to the provider setup, and saves nothing", async () =
   expect(fs.readdirSync(dir)).toEqual([]);
 });
 
-test("uses the choice saved in .env.local without asking, and says where it is", async () => {
+test("uses the choice saved in .env.local without asking, and only names the service", async () => {
   const prompt = vi.spyOn(log, "prompt");
   vi.spyOn(log, "warn").mockImplementation(() => undefined);
   const info = vi.spyOn(log, "info").mockImplementation(() => undefined);
@@ -500,12 +648,7 @@ test("uses the choice saved in .env.local without asking, and says where it is",
     interactive: true,
   });
   expect(prompt).not.toHaveBeenCalled();
-  expect(info.mock.calls).toEqual([
-    [COMMUNITY_NOTICE],
-    [
-      "You chose this service in .env or .env.local. To be asked about General Translation again, remove INLANG_MACHINE_TRANSLATE_PROVIDER from it.",
-    ],
-  ]);
+  expect(info.mock.calls).toEqual([[COMMUNITY_NOTICE]]);
   expect((await firstRequest(provider)).url).toMatch(
     /^https:\/\/translate\.demosjarco\.dev\//,
   );
@@ -923,6 +1066,49 @@ test("--provider gt fails without a key outside an interactive terminal instead 
   );
   expect(info).not.toHaveBeenCalled();
 });
+
+// --provider beats a provider setting in .env files and keys, so setting one
+// of those wouldn't get past the flag.
+test("without a key, --provider gt says to remove the flag to use another provider", async () => {
+  const error = await resolve({ provider: "gt" }).catch((error) => error);
+  const lines = error.message.split("\n");
+  expect(lines.at(-1)).toBe(
+    `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco or bring your own key: ${BYOK_URL}`,
+  );
+  expect(error.message).not.toContain(
+    "- Or use the community-operated service",
+  );
+});
+
+test.each([
+  [
+    "gt.config.json",
+    { files: { "gt.config.json": '{"projectId":"prj_shared"}' } },
+  ],
+  [
+    "the shell, over --provider",
+    { env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt" }, provider: "gt" },
+  ],
+])(
+  "without a key, GT chosen in %s keeps the community and bring-your-own-key steps",
+  async (
+    _,
+    {
+      files,
+      ...args
+    }: { files?: Record<string, string> } & Partial<ResolveArgs>,
+  ) => {
+    const { projectPath } = projectIn(files);
+    const error = await resolve({ projectPath, ...args }).catch(
+      (error) => error,
+    );
+    expect(error.message.split("\n").slice(-2)).toEqual([
+      "- Or use the community-operated service: set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
+      `- Or bring your own key: ${BYOK_URL}`,
+    ]);
+    expect(error.message).not.toContain("--provider gt");
+  },
+);
 
 test("--provider gt signs in in a terminal without asking which provider to use", async () => {
   const prompt = vi.spyOn(log, "prompt");

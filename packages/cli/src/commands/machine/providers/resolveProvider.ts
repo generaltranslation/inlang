@@ -62,6 +62,22 @@ export class MachineTranslateError extends Error {
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Variables coding agents set in the shells they run commands in: Claude
+ * Code, Cursor, Gemini CLI and Codex.
+ */
+export const CODING_AGENT_ENV = [
+  "CLAUDECODE",
+  "CURSOR_AGENT",
+  "GEMINI_CLI",
+  "CODEX_THREAD_ID",
+];
+
+/** Whether a coding agent runs this command, as opposed to a person or CI. */
+export function isCodingAgent(env: Env): boolean {
+  return CODING_AGENT_ENV.some((name) => env[name]?.trim());
+}
+
 const PROVIDER_NAMES: readonly MachineTranslateProviderName[] = [
   "google",
   "deepl",
@@ -158,19 +174,7 @@ export async function resolveMachineTranslateProvider(args: {
   env[PROVIDER_ENV] =
     providerFromShell || providerFromFlag || fileEnv[PROVIDER_ENV];
   const providerName = resolveMachineTranslateProviderName(env);
-  if (providerName !== "gt") {
-    const provider = resolveNamedProvider(providerName, env);
-    if (
-      providerName === "demosjarco" &&
-      !providerFromShell &&
-      !providerFromFlag
-    ) {
-      log.info(
-        `You chose this service in .env or .env.local. To be asked about General Translation again, remove ${PROVIDER_ENV} from it.`,
-      );
-    }
-    return provider;
-  }
+  if (providerName !== "gt") return resolveNamedProvider(providerName, env);
 
   // Keep GT keys paired with project IDs from the same source.
   const found = await readGtCredentials({ env: args.env, dir });
@@ -192,7 +196,16 @@ export async function resolveMachineTranslateProvider(args: {
     const projectChoseGt =
       Boolean(env[PROVIDER_ENV]?.trim()) ||
       Boolean(await findGtProjectId(dir, env).catch(configError));
-    if (!projectChoseGt && !args.interactive && !args.noBrowserRequested) {
+    // An agent acts on steps in an error but not on a link in a notice or a
+    // menu, so it gets the choice a person gets in a terminal, through the
+    // user: also with a terminal, and with --no-browser, which would sign in.
+    if (!projectChoseGt && isCodingAgent(args.env)) {
+      throw await agentChoiceError(dir);
+    }
+    // An agent in a terminal can't answer a menu either, so after it chose
+    // GT it gets the steps a run without a terminal gets.
+    const interactive = args.interactive && !isCodingAgent(args.env);
+    if (!projectChoseGt && !interactive && !args.noBrowserRequested) {
       // Keyless automation keeps the community service it used before GT was
       // the default.
       log.info(
@@ -200,7 +213,7 @@ export async function resolveMachineTranslateProvider(args: {
       );
       return createCommunityProvider(env);
     }
-    if (!projectChoseGt && args.interactive) {
+    if (!projectChoseGt && interactive) {
       // consola otherwise resolves a cancelled prompt with `initial`, a sign-in.
       const choice = await log.prompt(
         "Which translation provider should this project use?",
@@ -240,7 +253,7 @@ export async function resolveMachineTranslateProvider(args: {
         return provider;
       }
       if (choice !== "gt") throw noProviderError();
-    } else if (args.interactive) {
+    } else if (interactive) {
       log.info("This project uses General Translation. Sign in to translate.");
     }
     // Outside a terminal, a `gt` sign-in on this machine still makes a key,
@@ -250,12 +263,18 @@ export async function resolveMachineTranslateProvider(args: {
       dir,
       settings: args.settings,
       env,
-      interactive: args.interactive,
-      login: args.interactive || Boolean(args.noBrowserRequested),
+      interactive,
+      login: interactive || Boolean(args.noBrowserRequested),
       noBrowser: args.noBrowser,
     }).catch(userError);
     if (!signedIn) {
-      throw args.interactive ? noProviderError() : await missingGtKeyError(dir);
+      throw interactive
+        ? noProviderError()
+        : await missingGtKeyError(dir, {
+            // The flag beats a provider setting in .env files and keys, so
+            // only removing it lets another provider be chosen.
+            fromFlag: providerFromFlag === "gt" && !providerFromShell,
+          });
     }
     credentials = signedIn;
   }
@@ -296,7 +315,10 @@ function noProviderError(): MachineTranslateError {
 }
 
 /** CI and agents that chose GT, without a `gt` sign-in, are told how to get a key. */
-async function missingGtKeyError(dir: string): Promise<MachineTranslateError> {
+async function missingGtKeyError(
+  dir: string,
+  { fromFlag = false }: { fromFlag?: boolean } = {},
+): Promise<MachineTranslateError> {
   // Sign-in saves the key to .env.local, so it is held back where sign-in
   // would refuse to save it.
   const problem = await envLocalProblem(dir);
@@ -308,8 +330,28 @@ async function missingGtKeyError(dir: string): Promise<MachineTranslateError> {
       problem
         ? `- Agents: a development key can't be saved: ${problem}, then run this command again.`
         : "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
-      `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
-      `- Or bring your own key: ${BYOK_URL}`,
+      ...(fromFlag
+        ? [
+            `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
+          ]
+        : [
+            `- Or use the community-operated service: set ${PROVIDER_ENV}=demosjarco.`,
+            `- Or bring your own key: ${BYOK_URL}`,
+          ]),
+    ].join("\n"),
+  );
+}
+
+/** Agents in a project that chose no provider are told to ask the user. */
+async function agentChoiceError(dir: string): Promise<MachineTranslateError> {
+  const problem = await envLocalProblem(dir);
+  return new MachineTranslateError(
+    [
+      "No translation provider configured, so nothing was translated. Ask the user which to use:",
+      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.`,
+      // A variable set for one command would fail the next run.
+      `2. Community service (no account needed): add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`,
+      `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
     ].join("\n"),
   );
 }
