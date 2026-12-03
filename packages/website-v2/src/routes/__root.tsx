@@ -104,18 +104,21 @@ function GoogleAnalytics() {
 
       const dataLayer = (win.dataLayer as unknown[]) || [];
       win.dataLayer = dataLayer;
-      function gtag(...args: unknown[]) {
-        dataLayer.push(args);
+      function gtag() {
+        // gtag.js requires the Arguments object rather than a plain Array.
+        // eslint-disable-next-line prefer-rest-params
+        dataLayer.push(arguments);
       }
-      win.gtag = gtag;
+      win.gtag = gtag as (...args: unknown[]) => void;
 
       const script = document.createElement("script");
       script.async = true;
       script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
       document.head.appendChild(script);
 
-      gtag("js", new Date());
-      gtag("config", GA_MEASUREMENT_ID);
+      const pushGtag = win.gtag as (...args: unknown[]) => void;
+      pushGtag("js", new Date());
+      pushGtag("config", GA_MEASUREMENT_ID);
     } else {
       existingGtag?.("consent", "update", { analytics_storage: "granted" });
       existingGtag?.("config", GA_MEASUREMENT_ID, {

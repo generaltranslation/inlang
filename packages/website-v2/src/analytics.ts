@@ -1,7 +1,7 @@
 import { cookieConsentGiven, type CookieConsent } from "./cookies";
 import { POSTHOG_PROXY_PATH } from "./posthogProxy";
 
-/** General Translation's "Cloud" PostHog project (shared with generaltranslation.com, paraglidejs.com, and fink.inlang.com). */
+/** General Translation's "Cloud" PostHog project (shared with generaltranslation.com and paraglidejs.com). */
 const POSTHOG_KEY = "phc_rH1nuPeAuDviJYOBl36xX5g5o6j41VMK8xp12bChT2i";
 const PRODUCTION_HOSTNAME = "inlang.com";
 
