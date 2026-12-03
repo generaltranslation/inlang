@@ -211,6 +211,12 @@ export async function resolveMachineTranslateProvider(args: {
       log.info(
         `No translation provider configured. Using the community service. General Translation setup for CI and coding agents: ${GT_SETUP_URL}. To use this service without this message, set ${PROVIDER_ENV}=demosjarco.`,
       );
+      // An annotation shows on the run's summary page, where the log line isn't seen.
+      if (args.env.GITHUB_ACTIONS === "true") {
+        process.stdout.write(
+          `::notice title=Machine translation::No translation provider configured, so the community service is used. To use General Translation, set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}/?utm_source=inlang&utm_medium=cli&utm_content=ci_notice. To use the community service without this notice, set ${PROVIDER_ENV}=demosjarco.\n`,
+        );
+      }
       return createCommunityProvider(env);
     }
     if (!projectChoseGt && interactive) {
