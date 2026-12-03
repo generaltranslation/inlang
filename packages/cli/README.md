@@ -194,7 +194,7 @@ The translate command has the following options:
 - `--locale <source>`: Has no effect. The source locale is always the project's `baseLocale` in `settings.json`.
 - `--targetLocales <targets...>`: Specifies the target locales as comma seperated list (e.g. sk,zh,pt-BR).
 - `--no-browser`: Signs in to General Translation with a code you enter in any browser, instead of opening a browser on this machine. Works outside a terminal too, as for coding agents.
-- `--no-update-changed`: Only adds missing translations, and doesn't translate again the translations whose source message changed. See [Changed source messages](#changed-source-messages).
+- `--no-update-changed`: Only adds missing translations, and doesn't translate again the translations whose source message changed. See "Changed source messages" below.
 
 **General Translation**
 

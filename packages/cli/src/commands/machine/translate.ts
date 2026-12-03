@@ -235,7 +235,13 @@ export async function translateCommandAction(args: {
     let lockWritten = false;
     const saveLock = async () => {
       if (!lockChanged) return;
-      await writeLock(args.lockFile!.path, lock!);
+      try {
+        await writeLock(args.lockFile!.path, lock!);
+      } catch (error) {
+        throw new MachineTranslateError(
+          `Couldn't write ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
       lockChanged = false;
       lockWritten = true;
     };
@@ -244,23 +250,34 @@ export async function translateCommandAction(args: {
       locale: string;
       message: { bundle_id: string };
     }> = [];
-    /** Writes the lock, and says what it did, once the run is done. */
-    const finishLock = async () => {
-      await saveLock();
+    /**
+     * Says what the run did to the lock, also when it failed partway: the
+     * translations saved again, and the lock created, which a later run
+     * doesn't say.
+     */
+    const reportLock = (saved?: string[]) => {
       if (read === "missing" && lockWritten) {
         log.info(
           `Created ${lockName}; commit it. From now on, translations whose source message changed are translated again, and translations edited by hand are kept.`,
         );
       }
-      if (retranslated.length > 0) {
+      const again = saved
+        ? retranslated.filter(({ locale }) => saved.includes(locale))
+        : retranslated;
+      if (again.length > 0) {
         log.info(
-          `Translated ${retranslated.length} ${retranslated.length === 1 ? "message" : "messages"} again whose source changed: ${byLocale(
-            retranslated,
+          `Translated ${again.length} ${again.length === 1 ? "message" : "messages"} again whose source changed: ${byLocale(
+            again,
           )
             .map(([locale, ids]) => `${locale} (${shortList(ids)})`)
             .join(", ")}.`,
         );
       }
+    };
+    /** Writes the lock, and says what it did, once the run is done. */
+    const finishLock = async () => {
+      await saveLock();
+      reportLock();
     };
     /** the variants of each message translated again, by message id */
     const replaced = new Map<string, string[]>();
@@ -394,9 +411,9 @@ export async function translateCommandAction(args: {
     // A lock that can't be written stops the run before it translates.
     if (lock) {
       lockChanged = true;
-      await saveLock().catch((error: unknown) => {
+      await saveLock().catch((error: Error) => {
         throw new MachineTranslateError(
-          `Couldn't write ${lockName}, so nothing was translated: ${error instanceof Error ? error.message : String(error)}`,
+          `${error.message}\nNothing was translated.`,
         );
       });
     }
@@ -508,7 +525,12 @@ export async function translateCommandAction(args: {
               .execute();
           }
           // a translation edited by a person stays edited
-          if (lock && !compared!.edited.has(message.id)) {
+          // and only if a form of it was written, not all rejected
+          if (
+            lock &&
+            !compared!.edited.has(message.id) &&
+            returned.length > bundle.rejected.length
+          ) {
             const original = bundles.find((b: BundleNested) => b.id === id)!;
             const before = compared!.hashes.get(lockKey(locale, id));
             const entry = lock[locale]?.[id];
@@ -628,7 +650,9 @@ export async function translateCommandAction(args: {
     }
     await reconcile().catch((error: unknown) =>
       errors.add(
-        `Couldn't record the translations in ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
+        error instanceof MachineTranslateError
+          ? error.message
+          : `Couldn't record the translations in ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
       ),
     );
     if (saveError) {
@@ -638,8 +662,10 @@ export async function translateCommandAction(args: {
         saved.length > 0
           ? `Saved before that: ${shortList(saved)}. Run again to translate the rest.`
           : undefined;
-      const lines = [...failureLines(), saveError.message];
+      // a lock that failed to write fails again in `reconcile`
+      const lines = [...new Set([...failureLines(), saveError.message])];
       if (savedLine) lines.push(savedLine);
+      reportLock(saved);
       throw lines.length > 1
         ? new MachineTranslateError(lines.join("\n"))
         : saveError;
@@ -653,6 +679,7 @@ export async function translateCommandAction(args: {
           `Saved the ${translated} ${translated === 1 ? "translation" : "translations"} that came back${rejected.size > 0 ? " intact" : ""}. Run again to translate the rest.`,
         );
       }
+      reportLock(saved);
       throw new MachineTranslateError(lines.join("\n"), translated);
     }
     await finishLock();

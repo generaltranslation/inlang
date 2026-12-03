@@ -34,7 +34,7 @@ export function lockPath(projectPath: string): string {
 }
 
 /**
- * The lock, or `"missing"`, or `"unreadable"` for one that isn't JSON, as
+ * The lock, or `"missing"`, or `"unreadable"` for one that isn't a JSON object, as
  * after a merge conflict. A broken entry is unknown, never an error.
  */
 export async function readLock(
@@ -47,6 +47,9 @@ export async function readLock(
     return (error as NodeJS.ErrnoException).code === "ENOENT"
       ? "missing"
       : "unreadable";
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return "unreadable";
   }
   const lock: TranslationLock = Object.create(null);
   for (const [locale, entries] of Object.entries(Object(parsed))) {
@@ -77,7 +80,10 @@ export async function writeLock(
         );
       return `  ${JSON.stringify(locale)}: {\n${lines.join(",\n")}\n  }`;
     });
-  await fs.writeFile(path, `{\n${locales.join(",\n")}\n}\n`);
+  await fs.writeFile(
+    path,
+    locales.length > 0 ? `{\n${locales.join(",\n")}\n}\n` : "{}\n",
+  );
 }
 
 /** A translation's place in the lock, as `lockKey(locale, bundleId)`. */
@@ -252,12 +258,6 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
 }
 
 /**
- * A translation's hash covers its message, in the project's variant order,
- * and the declarations it uses, so that an edit to a local only it uses is an
- * edit. It is taken from the project as loaded from disk, as the plugin wrote
- * it (see `translateCommandAction`).
- */
-/**
  * The hash of a translation's texts alone, without its forms, their order or
  * its selectors, which a plugin or another locale's save can change: the
  * texts show that a translation was written.
@@ -270,6 +270,12 @@ export function textsHash(message: Message): string {
   );
 }
 
+/**
+ * A translation's hash covers its message, in the project's variant order,
+ * and the declarations it uses, so that an edit to a local only it uses is an
+ * edit. It is taken from the project as loaded from disk, as the plugin wrote
+ * it (see `translateCommandAction`).
+ */
 export function targetHash(bundle: BundleNested, message: Message): string {
   return hash({
     declarations: declarationsOf(bundle, message),

@@ -1229,24 +1229,99 @@ test("a translation edited by hand is kept and listed once, and a deleted one is
   }
 });
 
-test("an unreadable lock is reported and left as it is", async () => {
+test.each(["<<<<<<< HEAD", "null", "[]", '"lock"', "1"])(
+  "an unreadable lock (%s) is reported and left as it is",
+  async (content) => {
+    vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+    const { path, cleanup } = await projectOnDisk({
+      en: `{"greeting": "Hello"}`,
+      de: `{"greeting": "Hallo"}`,
+    });
+    const lockFile = nodePath.join(
+      nodePath.dirname(path),
+      "project.translations.lock.json",
+    );
+    fs.writeFileSync(lockFile, content);
+    const warn = vi.spyOn(log, "warn");
+    try {
+      await translateFromDisk(path);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Couldn't read project.translations.lock.json"),
+      );
+      expect(fs.readFileSync(lockFile, "utf8")).toBe(content);
+    } finally {
+      await cleanup();
+    }
+  },
+);
+
+test("a lock that can't be written fails a run with nothing to translate, by name", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   const { path, cleanup } = await projectOnDisk({
     en: `{"greeting": "Hello"}`,
-    de: `{"greeting": "Hallo"}`,
+    de: `{}`,
   });
-  const lockFile = nodePath.join(
-    nodePath.dirname(path),
-    "project.translations.lock.json",
-  );
-  fs.writeFileSync(lockFile, "<<<<<<< HEAD");
-  const warn = vi.spyOn(log, "warn");
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  stubEchoTranslation();
   try {
     await translateFromDisk(path);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("Couldn't read project.translations.lock.json"),
+    // a translation added by hand gets an entry
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hello", "bye": "Bye"}`,
     );
-    expect(fs.readFileSync(lockFile, "utf8")).toBe("<<<<<<< HEAD");
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"greeting": "Hello (de)", "bye": "Tschüss"}`,
+    );
+    fs.chmodSync(lockFile, 0o444);
+    const error = await translateFromDisk(path).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(MachineTranslateError);
+    expect((error as Error).message).toMatch(
+      /^Couldn't write project\.translations\.lock\.json: /,
+    );
+  } finally {
+    fs.chmodSync(lockFile, 0o644);
+    await cleanup();
+  }
+});
+
+test("a run that fails partway still says it created the lock and what it translated again", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello", "bye": "Bye"}`,
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  // "Bye" comes back empty, so it is rejected
+  stubTranslationFetch(async (url: string) => {
+    const q = new URL(url).searchParams.get("q")!;
+    return Response.json({
+      data: { translations: [{ translatedText: q === "Bye" ? "" : `${q} *` }] },
+    });
+  });
+  const info = vi.spyOn(log, "info");
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    expect(info).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Created project.translations.lock.json; commit it.",
+      ),
+    );
+
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hi", "bye": "Bye"}`,
+    );
+    info.mockClear();
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    expect(JSON.parse(read("de")).greeting).toBe("Hi *");
+    expect(info).toHaveBeenCalledWith(
+      "Translated 1 message again whose source changed: de (greeting).",
+    );
+    expect(fs.existsSync(lockFile)).toBe(true);
   } finally {
     await cleanup();
   }
