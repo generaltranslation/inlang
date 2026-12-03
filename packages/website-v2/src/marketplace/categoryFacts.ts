@@ -1,3 +1,5 @@
+import { m } from "../paraglide/messages";
+
 /**
  * Facts the Plugins and Tools pages show next to each marketplace item, so
  * people and AI agents can pick and configure an item without opening it.
@@ -60,26 +62,28 @@ export type ToolFacts = {
   use: string;
 };
 
-/** Tools by marketplace id. */
-export const toolFacts: Record<string, ToolFacts> = {
-  "library.inlang.paraglideJs": {
-    audience: "your app",
-    use: "i18n library for new JavaScript and TypeScript apps. It compiles messages into typed functions.",
-  },
-  "app.inlang.cli": {
-    audience: "coding agents and CI",
-    use: "Run npx @inlang/cli check to find missing, empty and unused translations. It exits with code 1 on findings. Machine translate adds translations. No inlang account.",
-  },
-  "app.inlang.ideExtension": {
-    audience: "developers",
-    use: "VS Code extension. See translations inline, edit them and extract new strings.",
-  },
-  "app.parrot.figmaPlugin": {
-    audience: "designers",
-    use: "Translate designs with your project's messages.",
-  },
-  "app.inlang.finkLocalizationEditor": {
-    audience: "translators",
-    use: "Web editor. Translators sign in with GitHub and edit side by side. Fink pushes only what changed to a branch for review.",
-  },
-};
+/** Localized tool facts by marketplace id. */
+export function getToolFacts(): Record<string, ToolFacts> {
+  return {
+    "library.inlang.paraglideJs": {
+      audience: m.tool_fact_paraglide_audience(),
+      use: m.tool_fact_paraglide_use(),
+    },
+    "app.inlang.cli": {
+      audience: m.tool_fact_cli_audience(),
+      use: m.tool_fact_cli_use(),
+    },
+    "app.inlang.ideExtension": {
+      audience: m.tool_fact_ide_audience(),
+      use: m.tool_fact_ide_use(),
+    },
+    "app.parrot.figmaPlugin": {
+      audience: m.tool_fact_parrot_audience(),
+      use: m.tool_fact_parrot_use(),
+    },
+    "app.inlang.finkLocalizationEditor": {
+      audience: m.tool_fact_fink_audience(),
+      use: m.tool_fact_fink_use(),
+    },
+  };
+}

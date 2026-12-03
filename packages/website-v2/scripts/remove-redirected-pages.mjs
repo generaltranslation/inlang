@@ -2,63 +2,105 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const clientDist = path.resolve(process.cwd(), "dist/client");
+const siteUrl = "https://inlang.com";
+const supportedLocales = ["en", "zh"];
+const defaultLocale = "en";
+const localePrefixRe = new RegExp(`^/(${supportedLocales.join("|")})(?=/|$)`);
 
 // Marketplace pages that redirect to a standalone website.
 // Keep in sync with `standaloneSites` in src/marketplace/legacyRedirects.ts.
 const standaloneSitePaths = [
-	"/m/gerre34r/library-inlang-paraglideJs",
-	"/m/tdozzpar/app-inlang-finkLocalizationEditor",
+  "/m/gerre34r/library-inlang-paraglideJs",
+  "/m/tdozzpar/app-inlang-finkLocalizationEditor",
 ];
 
+function stripLocale(pathname) {
+  const stripped = pathname.replace(localePrefixRe, "");
+  return stripped || "/";
+}
+
+function withLocale(canonicalPath, locale) {
+  const clean = stripLocale(canonicalPath);
+  return clean === "/" ? `/${locale}` : `/${locale}${clean}`;
+}
+
 function isRedirectedPath(pathname) {
-	if (
-		standaloneSitePaths.some(
-			(basePath) =>
-				pathname === basePath ||
-				pathname === `${basePath}/` ||
-				pathname.startsWith(`${basePath}/`)
-		)
-	) {
-		return true;
-	}
+  const unprefixed = stripLocale(pathname);
 
-	if (
-		pathname.startsWith("/m/dxnzrydw/") ||
-		pathname.startsWith("/m/osslbuzt/") ||
-		pathname.startsWith("/m/iljlwzfs/")
-	) {
-		return true;
-	}
+  if (
+    standaloneSitePaths.some(
+      (basePath) =>
+        unprefixed === basePath ||
+        unprefixed === `${basePath}/` ||
+        unprefixed.startsWith(`${basePath}/`),
+    )
+  ) {
+    return true;
+  }
 
-	return (
-		pathname === "/blog/tanstack-ci" ||
-		pathname === "/blog/tanstack-ci/" ||
-		pathname === "/blog/dont-lazy-load" ||
-		pathname === "/blog/dont-lazy-load/"
-	);
+  if (
+    unprefixed.startsWith("/m/dxnzrydw/") ||
+    unprefixed.startsWith("/m/osslbuzt/") ||
+    unprefixed.startsWith("/m/iljlwzfs/")
+  ) {
+    return true;
+  }
+
+  return (
+    unprefixed === "/blog/tanstack-ci" ||
+    unprefixed === "/blog/tanstack-ci/" ||
+    unprefixed === "/blog/dont-lazy-load" ||
+    unprefixed === "/blog/dont-lazy-load/" ||
+    unprefixed === "/c/apps" ||
+    unprefixed === "/docs" ||
+    unprefixed === "/docs/" ||
+    unprefixed === "/documentation" ||
+    unprefixed.startsWith("/documentation/")
+  );
 }
 
 const pagesPath = path.join(clientDist, "pages.json");
 if (existsSync(pagesPath)) {
-	const pagesData = JSON.parse(readFileSync(pagesPath, "utf8"));
-	pagesData.pages = pagesData.pages?.filter(
-		(page) => !isRedirectedPath(page.path)
-	);
-	writeFileSync(pagesPath, `${JSON.stringify(pagesData, null, 2)}\n`);
+  const pagesData = JSON.parse(readFileSync(pagesPath, "utf8"));
+  pagesData.pages = pagesData.pages?.filter(
+    (page) => !isRedirectedPath(page.path),
+  );
+  writeFileSync(pagesPath, `${JSON.stringify(pagesData, null, 2)}\n`);
 }
 
 const sitemapPath = path.join(clientDist, "sitemap.xml");
 if (existsSync(sitemapPath)) {
-	const sitemap = readFileSync(sitemapPath, "utf8");
-	const cleaned = sitemap.replace(
-		/\s*<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g,
-		(entry, loc) => {
-			try {
-				return isRedirectedPath(new URL(loc).pathname) ? "" : entry;
-			} catch {
-				return entry;
-			}
-		}
-	);
-	writeFileSync(sitemapPath, cleaned);
+  let sitemap = readFileSync(sitemapPath, "utf8");
+  if (!sitemap.includes("xmlns:xhtml=")) {
+    sitemap = sitemap.replace(
+      "<urlset ",
+      '<urlset xmlns:xhtml="http://www.w3.org/1999/xhtml" ',
+    );
+  }
+  const cleaned = sitemap.replace(
+    /\s*<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g,
+    (entry, loc, rest) => {
+      try {
+        const parsed = new URL(loc);
+        if (parsed.hash) return "";
+        const pathname = parsed.pathname;
+        if (isRedirectedPath(pathname)) return "";
+        if (!localePrefixRe.test(pathname)) return "";
+        if (rest.includes("xhtml:link")) return entry;
+
+        const canonicalPath = stripLocale(pathname);
+        const alternates = [
+          ...supportedLocales.map(
+            (locale) =>
+              `    <xhtml:link rel="alternate" hreflang="${locale}" href="${siteUrl}${withLocale(canonicalPath, locale)}" />`,
+          ),
+          `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${withLocale(canonicalPath, defaultLocale)}" />`,
+        ].join("\n");
+        return `\n  <url>\n    <loc>${loc}</loc>${rest.trimEnd()}\n${alternates}\n  </url>`;
+      } catch {
+        return entry;
+      }
+    },
+  );
+  writeFileSync(sitemapPath, cleaned);
 }

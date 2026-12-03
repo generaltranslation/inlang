@@ -3,6 +3,22 @@ import { createServerFn } from "@tanstack/react-start";
 import { parse } from "@opral/markdown-wc";
 import { getBlogDescription, getBlogTitle } from "../../blog/blogMetadata";
 import { getParaglideBlogRedirect } from "../../blog/paraglideBlogRedirects";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import {
+  DEFAULT_LOCALE,
+  INTL_LOCALE_MAP,
+  OG_LOCALE_MAP,
+  SITE_URL,
+  buildLocalizedLinks,
+  isSupportedLocale,
+  withLocalePrefix,
+  type SupportedLocale,
+} from "../../i18n/config";
+import {
+  getLocalizedBlogJson,
+  getLocalizedBlogMarkdown,
+} from "../../i18n/contentLoader";
 
 type Author = {
   name: string;
@@ -12,29 +28,22 @@ type Author = {
 const ogImage =
   "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
 
-const blogMarkdownFiles = import.meta.glob<string>(
-  "../../../../../blog/**/*.md",
-  {
-    query: "?raw",
-    import: "default",
-  },
-);
-const blogJsonFiles = import.meta.glob<string>("../../../../../blog/*.json", {
-  query: "?raw",
-  import: "default",
-});
-const blogRootPrefix = "../../../../../blog/";
+const loadBlogIndex = createServerFn({ method: "GET" }).handler(async (ctx) => {
+  const data = ctx.data as { locale?: string } | undefined;
+  const locale: SupportedLocale =
+    data?.locale && isSupportedLocale(data.locale)
+      ? data.locale
+      : DEFAULT_LOCALE;
 
-const loadBlogIndex = createServerFn({ method: "GET" }).handler(async () => {
   // Load authors
-  const authorsContent = await getBlogJson("authors.json");
+  const authorsContent = await getLocalizedBlogJson("authors.json");
   const authorsMap = JSON.parse(authorsContent) as Record<
     string,
     { name: string; avatar?: string | null }
   >;
 
   // Load table of contents
-  const tocContent = await getBlogJson("table_of_contents.json");
+  const tocContent = await getLocalizedBlogJson("table_of_contents.json");
   const toc = JSON.parse(tocContent) as Array<{
     path: string;
     slug: string;
@@ -43,44 +52,49 @@ const loadBlogIndex = createServerFn({ method: "GET" }).handler(async () => {
   }>;
 
   const posts = await Promise.all(
-    toc.filter((item) => getParaglideBlogRedirect(item.slug) === undefined).map(async (item) => {
-      const relativePath = item.path.startsWith("./")
-        ? item.path.slice(2)
-        : item.path;
-      const rawMarkdown = await getBlogMarkdown(relativePath);
-      const parsed = await parse(rawMarkdown);
-      const title = getBlogTitle({
-        rawMarkdown,
-        frontmatter: parsed.frontmatter,
-      });
-      const description = getBlogDescription({
-        rawMarkdown,
-        frontmatter: parsed.frontmatter,
-      });
+    toc
+      .filter((item) => getParaglideBlogRedirect(item.slug) === undefined)
+      .map(async (item) => {
+        const relativePath = item.path.startsWith("./")
+          ? item.path.slice(2)
+          : item.path;
+        const rawMarkdown = await getLocalizedBlogMarkdown(
+          relativePath,
+          locale,
+        );
+        const parsed = await parse(rawMarkdown);
+        const title = getBlogTitle({
+          rawMarkdown,
+          frontmatter: parsed.frontmatter,
+        });
+        const description = getBlogDescription({
+          rawMarkdown,
+          frontmatter: parsed.frontmatter,
+        });
 
-      // Resolve author IDs to author objects
-      const authors = item.authors
-        ?.map((authorId) => authorsMap[authorId])
-        .filter(Boolean) as Author[] | undefined;
+        // Resolve author IDs to author objects
+        const authors = item.authors
+          ?.map((authorId) => authorsMap[authorId])
+          .filter(Boolean) as Author[] | undefined;
 
-      // Extract og:image from frontmatter - use relative paths for local assets
-      const ogImageRaw =
-        typeof parsed.frontmatter?.["og:image"] === "string"
-          ? parsed.frontmatter["og:image"]
+        // Extract og:image from frontmatter - use relative paths for local assets
+        const ogImageRaw =
+          typeof parsed.frontmatter?.["og:image"] === "string"
+            ? parsed.frontmatter["og:image"]
+            : undefined;
+        const postOgImage = ogImageRaw
+          ? resolveLocalBlogAsset(ogImageRaw, item.slug)
           : undefined;
-      const ogImage = ogImageRaw
-        ? resolveLocalBlogAsset(ogImageRaw, item.slug)
-        : undefined;
 
-      return {
-        slug: item.slug,
-        title,
-        description,
-        date: item.date,
-        authors,
-        ogImage,
-      };
-    }),
+        return {
+          slug: item.slug,
+          title,
+          description,
+          date: item.date,
+          authors,
+          ogImage: postOgImage,
+        };
+      }),
   );
 
   posts.sort((a, b) => {
@@ -90,72 +104,70 @@ const loadBlogIndex = createServerFn({ method: "GET" }).handler(async () => {
     return new Date(b.date).getTime() - new Date(a.date).getTime();
   });
 
-  return { posts };
+  return { locale, posts };
 });
 
 export const Route = createFileRoute("/blog/")({
   loader: async () => {
-    return await loadBlogIndex();
+    const rawLocale = getLocale();
+    const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+    // @ts-expect-error - TanStack Start server function type inference
+    return await loadBlogIndex({ data: { locale } });
   },
-  head: () => ({
-    links: [{ rel: "canonical", href: "https://inlang.com/blog" }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Blog",
-          name: "Blog | inlang",
-          description:
-            "Insights on localization (i18n) and building on the inlang open format.",
-          url: "https://inlang.com/blog",
-        }),
-      },
-    ],
-    meta: [
-      { title: "Blog | inlang" },
-      {
-        name: "description",
-        content:
-          "Insights on localization (i18n) and building on the inlang open format.",
-      },
-      { property: "og:title", content: "Blog | inlang" },
-      {
-        property: "og:description",
-        content:
-          "Insights on localization (i18n) and building on the inlang open format.",
-      },
-      { property: "og:url", content: "https://inlang.com/blog" },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "inlang" },
-      { property: "og:locale", content: "en_US" },
-      { property: "og:image", content: ogImage },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: ogImage },
-      { name: "twitter:image:alt", content: "inlang blog" },
-      { name: "twitter:title", content: "Blog | inlang" },
-      {
-        name: "twitter:description",
-        content:
-          "Insights on localization (i18n) and building on the inlang open format.",
-      },
-      { name: "twitter:site", content: "@inlanghq" },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const locale: SupportedLocale = loaderData?.locale ?? DEFAULT_LOCALE;
+    const canonicalUrl = `${SITE_URL}${withLocalePrefix("/blog", locale)}`;
+    const blogTitle = m.blog_meta_title();
+    const blogDescription = m.blog_meta_description();
+
+    return {
+      links: buildLocalizedLinks("/blog", locale),
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Blog",
+            name: blogTitle,
+            description: blogDescription,
+            url: canonicalUrl,
+          }),
+        },
+      ],
+      meta: [
+        { title: blogTitle },
+        { name: "description", content: blogDescription },
+        { property: "og:title", content: blogTitle },
+        { property: "og:description", content: blogDescription },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "inlang" },
+        { property: "og:locale", content: OG_LOCALE_MAP[locale] },
+        { property: "og:image", content: ogImage },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: ogImage },
+        { name: "twitter:image:alt", content: "inlang blog" },
+        { name: "twitter:title", content: blogTitle },
+        { name: "twitter:description", content: blogDescription },
+        { name: "twitter:site", content: "@inlanghq" },
+      ],
+    };
+  },
   component: BlogIndexPage,
 });
 
 function BlogIndexPage() {
-  const { posts } = Route.useLoaderData();
+  const { locale, posts } = Route.useLoaderData();
+  const intlLocale = INTL_LOCALE_MAP[locale];
 
   return (
     <main className="bg-white text-slate-900">
       <div className="mx-auto max-w-3xl px-6 py-16">
         {/* Header */}
         <h1 className="text-4xl font-bold tracking-tight text-slate-900 mb-6">
-          Blog
+          {m.blog_heading()}
         </h1>
 
         {/* Subscribe CTA */}
@@ -166,13 +178,13 @@ function BlogIndexPage() {
           className="mb-12"
         >
           <p className="text-sm text-slate-500 mb-3">
-            Get notified about new blog posts
+            {m.blog_subscribe_prompt()}
           </p>
           <div className="flex gap-2">
             <input
               type="email"
               name="email"
-              placeholder="your@email.com"
+              placeholder={m.blog_subscribe_placeholder()}
               required
               className="flex-1 px-4 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
             />
@@ -180,7 +192,7 @@ function BlogIndexPage() {
               type="submit"
               className="px-4 py-2 text-sm font-medium text-slate-900 border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
             >
-              Subscribe
+              {m.blog_subscribe_button()}
             </button>
           </div>
         </form>
@@ -231,7 +243,9 @@ function BlogIndexPage() {
                         {post.date && <span className="text-slate-300">·</span>}
                       </>
                     )}
-                    {post.date && <time>{formatDate(post.date)}</time>}
+                    {post.date && (
+                      <time>{formatDate(post.date, intlLocale)}</time>
+                    )}
                   </div>
                 </div>
               </article>
@@ -243,10 +257,10 @@ function BlogIndexPage() {
   );
 }
 
-function formatDate(dateString: string): string {
+function formatDate(dateString: string, intlLocale: string): string {
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(intlLocale, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -254,23 +268,6 @@ function formatDate(dateString: string): string {
   } catch {
     return dateString;
   }
-}
-
-function getBlogJson(filename: string): Promise<string> {
-  const loader = blogJsonFiles[`${blogRootPrefix}${filename}`];
-  if (!loader) {
-    throw new Error(`Missing blog file: ${filename}`);
-  }
-  return loader();
-}
-
-function getBlogMarkdown(relativePath: string): Promise<string> {
-  const normalized = relativePath.replace(/^[./]+/, "");
-  const loader = blogMarkdownFiles[`${blogRootPrefix}${normalized}`];
-  if (!loader) {
-    throw new Error(`Missing blog markdown: ${relativePath}`);
-  }
-  return loader();
 }
 
 function resolveLocalBlogAsset(value: string, slug: string): string {

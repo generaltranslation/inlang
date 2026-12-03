@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import CookieSettingsDialog from "./CookieSettingsDialog";
+import { m } from "../paraglide/messages";
 
 const socialMediaLinks = [
   {
@@ -56,22 +57,22 @@ const socialMediaLinks = [
   },
 ];
 
-const resourceLinks = [
-  { name: "Documentation", href: "/docs" },
-  { name: "Blog", href: "/blog" },
-];
-
-const categoriesLinks = [
-  { name: "Tools", href: "/c/tools" },
-  { name: "Plugins", href: "/c/plugins" },
-];
-
-const contactLinks = [
-  { name: "Get in Touch", href: "mailto:hello@inlang.com" },
-];
-
 export default function Footer() {
   const [showCookieSettings, setShowCookieSettings] = useState(false);
+
+  const resourceLinks = [
+    { name: m.footer_documentation(), href: "/docs" as const },
+    { name: m.footer_blog(), href: "/blog" as const },
+  ];
+
+  const categoriesLinks = [
+    { name: m.footer_tools(), href: "/c/tools" as const },
+    { name: m.footer_plugins(), href: "/c/plugins" as const },
+  ];
+
+  const contactLinks = [
+    { name: m.footer_get_in_touch(), href: "mailto:hello@inlang.com" },
+  ];
 
   return (
     <footer className="w-full border-t border-slate-200 bg-slate-50">
@@ -88,9 +89,7 @@ export default function Footer() {
               inlang
             </span>
           </Link>
-          <p className="pt-0.5 text-sm text-slate-600">
-            The open format TMS for software products.
-          </p>
+          <p className="pt-0.5 text-sm text-slate-600">{m.footer_tagline()}</p>
           <div className="flex flex-wrap gap-6 pt-1">
             {socialMediaLinks.map((link) => (
               <a
@@ -109,69 +108,49 @@ export default function Footer() {
 
         {/* Resources column */}
         <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">Resources</p>
-          {resourceLinks.map((link) =>
-            link.href.startsWith("/") ? (
-              <div key={link.name} className="w-fit opacity-80">
-                <Link
-                  to={link.href}
-                  className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-                >
-                  {link.name}
-                </Link>
-              </div>
-            ) : (
-              <div key={link.name} className="w-fit opacity-80">
-                <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-                >
-                  {link.name}
-                </a>
-              </div>
-            ),
-          )}
+          <p className="pb-3 font-semibold text-slate-900">
+            {m.footer_resources()}
+          </p>
+          {resourceLinks.map((link) => (
+            <div key={link.href} className="w-fit opacity-80">
+              <Link
+                to={link.href}
+                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
+              >
+                {link.name}
+              </Link>
+            </div>
+          ))}
         </div>
 
         {/* Ecosystem column */}
         <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">Ecosystem</p>
-          {categoriesLinks.map((link) =>
-            link.href.startsWith("/") ? (
-              <div key={link.name} className="w-fit opacity-80">
-                <Link
-                  to={link.href}
-                  className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-                >
-                  {link.name}
-                </Link>
-              </div>
-            ) : (
-              <div key={link.name} className="w-fit opacity-80">
-                <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-                >
-                  {link.name}
-                </a>
-              </div>
-            ),
-          )}
+          <p className="pb-3 font-semibold text-slate-900">
+            {m.footer_ecosystem()}
+          </p>
+          {categoriesLinks.map((link) => (
+            <div key={link.href} className="w-fit opacity-80">
+              <Link
+                to={link.href}
+                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
+              >
+                {link.name}
+              </Link>
+            </div>
+          ))}
         </div>
 
         {/* Contact column */}
         <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">Let's talk</p>
+          <p className="pb-3 font-semibold text-slate-900">
+            {m.footer_lets_talk()}
+          </p>
           {contactLinks.map((link) => (
-            <div key={link.name} className="w-fit opacity-80">
+            <div key={link.href} className="w-fit opacity-80">
               <a
                 href={link.href}
-                target={link.href.startsWith("/") ? undefined : "_blank"}
-                rel={link.href.startsWith("/") ? undefined : "noreferrer"}
+                target="_blank"
+                rel="noreferrer"
                 className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
               >
                 {link.name}
@@ -188,15 +167,15 @@ export default function Footer() {
           onClick={() => setShowCookieSettings(true)}
           className="cursor-pointer text-sm text-slate-500 transition-colors hover:text-slate-700"
         >
-          Cookie Settings
+          {m.footer_cookie_settings()}
         </button>
         <a
           href="https://opral.com"
           target="_blank"
           rel="noreferrer"
-          className="text-sm text-slate-500 hover:text-slate-700 transition-colors"
+          className="text-sm text-slate-500 transition-colors hover:text-slate-700"
         >
-          Copyright 2026 Opral
+          {m.footer_copyright()}
         </a>
       </div>
       {showCookieSettings && (

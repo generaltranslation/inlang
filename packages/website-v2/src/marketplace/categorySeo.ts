@@ -1,17 +1,34 @@
-const siteUrl = "https://inlang.com";
+import {
+  OG_LOCALE_MAP,
+  SITE_URL,
+  buildLocalizedLinks,
+  withLocalePrefix,
+  type SupportedLocale,
+} from "../i18n/config";
+
+const siteUrl = SITE_URL;
 
 const ogImage =
   "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
 
-/** English text of a registry field that is a string or a translation map. */
-export const textOf = (value: unknown) =>
-  typeof value === "object" && value !== null
-    ? String((value as { en?: string }).en ?? "")
-    : String(value ?? "");
+/** Text of a registry field that is a string or a translation map (with locale fallback to English). */
+export const textOf = (value: unknown, locale?: SupportedLocale) => {
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, string | undefined>;
+    if (locale && record[locale]) return String(record[locale]);
+    return String(record.en ?? "");
+  }
+  return String(value ?? "");
+};
 
 /** Absolute URL of a marketplace item page, as the category cards link to it. */
-export const marketplaceItemUrl = (item: { uniqueID: string; id: string }) =>
-  `${siteUrl}/m/${item.uniqueID}/${item.id.replaceAll(".", "-")}`;
+export const marketplaceItemUrl = (
+  item: { uniqueID: string; id: string },
+  locale?: SupportedLocale,
+) => {
+  const path = `/m/${item.uniqueID}/${item.id.replaceAll(".", "-")}`;
+  return `${siteUrl}${locale ? withLocalePrefix(path, locale) : path}`;
+};
 
 export type CategoryItem = {
   name: string;
@@ -26,16 +43,20 @@ type CategoryHeadInput = {
   title: string;
   description: string;
   items: CategoryItem[];
+  locale?: SupportedLocale;
 };
 
 /** CollectionPage with an ItemList of the cards on a category page. */
 export function buildCategoryJsonLd(input: CategoryHeadInput) {
+  const localizedPath = input.locale
+    ? withLocalePrefix(input.path, input.locale)
+    : input.path;
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: input.title,
     description: input.description,
-    url: `${siteUrl}${input.path}`,
+    url: `${siteUrl}${localizedPath}`,
     isPartOf: { "@type": "WebSite", name: "inlang", url: siteUrl },
     mainEntity: {
       "@type": "ItemList",
@@ -55,9 +76,16 @@ export function buildCategoryJsonLd(input: CategoryHeadInput) {
   };
 }
 
-/** Head tags for a category page: meta, canonical link and JSON-LD. */
+/** Head tags for a category page: meta, canonical link, hreflang alternates, and JSON-LD. */
 export function buildCategoryHead(input: CategoryHeadInput) {
-  const url = `${siteUrl}${input.path}`;
+  const localizedPath = input.locale
+    ? withLocalePrefix(input.path, input.locale)
+    : input.path;
+  const url = `${siteUrl}${localizedPath}`;
+  const links = input.locale
+    ? buildLocalizedLinks(input.path, input.locale)
+    : [{ rel: "canonical", href: url }];
+
   return {
     meta: [
       { title: input.title },
@@ -66,6 +94,9 @@ export function buildCategoryHead(input: CategoryHeadInput) {
       { property: "og:description", content: input.description },
       { property: "og:url", content: url },
       { property: "og:type", content: "website" },
+      ...(input.locale
+        ? [{ property: "og:locale", content: OG_LOCALE_MAP[input.locale] }]
+        : []),
       { property: "og:image", content: ogImage },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: input.title },
@@ -74,7 +105,7 @@ export function buildCategoryHead(input: CategoryHeadInput) {
       { name: "twitter:site", content: "@inlanghq" },
       { name: "twitter:creator", content: "@inlanghq" },
     ],
-    links: [{ rel: "canonical", href: url }],
+    links,
     scripts: [
       {
         type: "application/ld+json",

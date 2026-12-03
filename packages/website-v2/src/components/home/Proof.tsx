@@ -1,4 +1,5 @@
 import npmDownloads from "../../npm-downloads.json";
+import { m } from "../../paraglide/messages";
 
 const logos = [
   {
@@ -50,8 +51,8 @@ export function Proof() {
           </li>
         </ul>
         <p className="text-[14px] text-ink-muted">
-          <span className="font-bold text-ink">{yearlyDownloads()}</span> npm
-          downloads of @inlang/sdk in 12 months
+          <span className="font-bold text-ink">{yearlyDownloads()}</span>{" "}
+          {m.home_proof_downloads_suffix()}
         </p>
       </div>
     </section>

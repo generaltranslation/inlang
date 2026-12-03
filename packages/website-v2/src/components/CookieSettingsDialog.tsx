@@ -5,6 +5,7 @@ import {
   setCookieConsent,
   type CookieConsent,
 } from "../cookies";
+import { m } from "../paraglide/messages";
 
 const DEFAULT_COOKIE_POLICY_HREF =
   "https://generaltranslation.com/legal/cookie-policy";
@@ -117,14 +118,13 @@ export default function CookieSettingsDialog({
       >
         <div className="space-y-2">
           <h2 id="cookie-settings-title" className="text-lg font-semibold">
-            Cookie Settings
+            {m.cookie_dialog_title()}
           </h2>
           <p
             id="cookie-settings-description"
             className="text-sm text-slate-600"
           >
-            We use cookies to improve your browsing experience and to understand
-            how you use our website. See our{" "}
+            {m.cookie_dialog_description_prefix()}{" "}
             <a
               href={cookiePolicyHref}
               target="_blank"
@@ -132,9 +132,9 @@ export default function CookieSettingsDialog({
               className="font-medium text-cyan-700 underline underline-offset-2 hover:text-cyan-800"
               onClick={onClose}
             >
-              Cookie Policy
+              {m.cookie_dialog_policy_link()}
             </a>{" "}
-            for more information.
+            {m.cookie_dialog_description_suffix()}
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export default function CookieSettingsDialog({
                 onClick={() => setTrackingOpen((open) => !open)}
                 className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-900 hover:underline"
               >
-                <span>Analytics Cookies</span>
+                <span>{m.cookie_dialog_analytics_title()}</span>
                 <svg
                   width="16"
                   height="16"
@@ -167,7 +167,7 @@ export default function CookieSettingsDialog({
                 type="button"
                 role="switch"
                 aria-checked={consentValue === "yes"}
-                aria-label="Toggle analytics cookies"
+                aria-label={m.cookie_dialog_analytics_toggle_aria()}
                 onClick={() =>
                   setConsentValue((prev) => (prev === "yes" ? "no" : "yes"))
                 }
@@ -184,8 +184,7 @@ export default function CookieSettingsDialog({
             </div>
             {trackingOpen && (
               <p className="pt-2 text-sm text-slate-600">
-                These cookies help us understand how you use our website. We use
-                this data to improve our services and enhance your experience.
+                {m.cookie_dialog_analytics_description()}
               </p>
             )}
           </div>
@@ -198,7 +197,7 @@ export default function CookieSettingsDialog({
                 onClick={() => setEssentialOpen((open) => !open)}
                 className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-900 hover:underline"
               >
-                <span>Essential Cookies</span>
+                <span>{m.cookie_dialog_essential_title()}</span>
                 <svg
                   width="16"
                   height="16"
@@ -219,7 +218,7 @@ export default function CookieSettingsDialog({
                 role="switch"
                 aria-checked={true}
                 disabled={true}
-                aria-label="Essential cookies always enabled"
+                aria-label={m.cookie_dialog_essential_aria()}
                 className="relative inline-flex h-6 w-11 shrink-0 cursor-not-allowed items-center rounded-full bg-cyan-700/60 opacity-60"
               >
                 <span className="inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow" />
@@ -227,9 +226,7 @@ export default function CookieSettingsDialog({
             </div>
             {essentialOpen && (
               <p className="pt-2 text-sm text-slate-600">
-                These cookies are necessary for the website to function
-                properly. They enable core functionality such as page navigation
-                and preferences. These cookies cannot be disabled.
+                {m.cookie_dialog_essential_description()}
               </p>
             )}
           </div>
@@ -241,14 +238,14 @@ export default function CookieSettingsDialog({
             onClick={onClose}
             className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
-            Cancel
+            {m.cookie_dialog_cancel()}
           </button>
           <button
             type="button"
             onClick={handleSave}
             className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
           >
-            Save
+            {m.cookie_dialog_save()}
           </button>
         </div>
       </div>

@@ -1,42 +1,47 @@
 import type { ReactNode } from "react";
 import { ClaudeAppIcon, CodexAppIcon } from "./icons";
 import { Section, SectionHeading } from "./Section";
+import { m } from "../../paraglide/messages";
 
 type Person = { initial: string; label: string; color: string };
 
-const hostedTeam: Person[] = [
-  { initial: "D", label: "Developer", color: "bg-sky-200" },
-  { initial: "T", label: "Translator", color: "bg-amber-200" },
-  { initial: "R", label: "Reviewer", color: "bg-pink-200" },
-];
-
 export function TmsSection() {
+  const hostedTeam: Person[] = [
+    { initial: "D", label: m.home_tms_role_developer(), color: "bg-sky-200" },
+    {
+      initial: "T",
+      label: m.home_tms_role_translator(),
+      color: "bg-amber-200",
+    },
+    { initial: "R", label: m.home_tms_role_reviewer(), color: "bg-pink-200" },
+  ];
+
   return (
     <Section>
-      <SectionHeading>What is a translation management system?</SectionHeading>
+      <SectionHeading>{m.home_tms_heading()}</SectionHeading>
       <p className="mt-4 max-w-[680px] text-[19px] leading-[1.6]">
-        A translation management system (TMS) stores an app&apos;s translations
-        and manages how they are edited and reviewed.
+        {m.home_tms_lead_1()}
       </p>
       <p className="mt-4 max-w-[680px] text-[17px] leading-[1.7] text-ink-faint">
-        Most TMSs are hosted web apps. inlang keeps translations as files in
-        your repo, where AI agents can read, edit and check them.
+        {m.home_tms_lead_2()}
       </p>
 
       <div className="mt-6 overflow-hidden rounded-[20px] border border-line bg-white">
         <div className="hidden text-[14px] font-semibold md:grid md:grid-cols-[190px_1fr_1fr]">
           <div />
-          <div className="px-6 py-5 text-ink-faint">Hosted TMS</div>
+          <div className="px-6 py-5 text-ink-faint">
+            {m.home_tms_col_hosted()}
+          </div>
           <div className="bg-panel-soft px-6 py-5 text-cyan-700">inlang</div>
         </div>
 
         <Row
-          label="Who does the work"
+          label={m.home_tms_row_who_label()}
           hosted={
             <>
               <div className="mb-3.5 grid max-w-[300px] grid-cols-3 gap-2">
-                {hostedTeam.map((person) => (
-                  <div key={person.label} className="flex flex-col gap-2">
+                {hostedTeam.map((person, index) => (
+                  <div key={index} className="flex flex-col gap-2">
                     <span
                       className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-[12px] font-bold ${person.color}`}
                     >
@@ -46,8 +51,7 @@ export function TmsSection() {
                   </div>
                 ))}
               </div>
-              People work in the vendor&apos;s app. Agents use the vendor&apos;s
-              API.
+              {m.home_tms_who_hosted()}
             </>
           }
           inlang={
@@ -65,57 +69,58 @@ export function TmsSection() {
                   <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-pink-200 text-[12px] font-bold">
                     R
                   </span>
-                  <Tag>You review</Tag>
+                  <Tag>{m.home_tms_role_you_review()}</Tag>
                 </div>
               </div>
-              AI agents do the work. You review it.
+              {m.home_tms_who_inlang()}
             </>
           }
         />
         <Row
-          label="Where translations live"
+          label={m.home_tms_row_where_label()}
           hosted={
             <>
-              <Big>In a vendor&apos;s database</Big>
-              The vendor keeps the main copy and syncs it to your repo.
+              <Big>{m.home_tms_where_hosted_title()}</Big>
+              {m.home_tms_where_hosted_body()}
             </>
           }
           inlang={
             <>
-              <Big>In your Git repo</Big>
-              Plain files. Nothing to host.
+              <Big>{m.home_tms_where_inlang_title()}</Big>
+              {m.home_tms_where_inlang_body()}
             </>
           }
         />
         <Row
-          label="How mistakes are caught"
+          label={m.home_tms_row_mistakes_label()}
           hosted={
             <>
-              <Big>Reviewers proofread</Big>
-              In the vendor app.
+              <Big>{m.home_tms_mistakes_hosted_title()}</Big>
+              {m.home_tms_mistakes_hosted_body()}
             </>
           }
           inlang={
             <>
               <Big>
-                <code className="text-[15px]">inlang check</code> finds errors
+                <code className="text-[15px]">inlang check</code>{" "}
+                {m.home_tms_mistakes_inlang_suffix()}
               </Big>
-              AI agents fix the errors.
+              {m.home_tms_mistakes_inlang_body()}
             </>
           }
         />
         <Row
-          label="How changes are reviewed"
+          label={m.home_tms_row_review_label()}
           hosted={
             <>
-              <Big>In a separate vendor app</Big>
-              Separate from code review.
+              <Big>{m.home_tms_review_hosted_title()}</Big>
+              {m.home_tms_review_hosted_body()}
             </>
           }
           inlang={
             <>
-              <Big>In a pull request</Big>
-              Your existing Git workflow.
+              <Big>{m.home_tms_review_inlang_title()}</Big>
+              {m.home_tms_review_inlang_body()}
             </>
           }
         />
@@ -140,7 +145,7 @@ function Row({
       </div>
       <div className="px-6 py-4 text-[14.5px] leading-[1.55] text-ink-faint md:border-t md:border-line-soft md:py-[22px]">
         <span className="mb-2 block text-[12px] font-semibold md:hidden">
-          Hosted TMS
+          {m.home_tms_col_hosted()}
         </span>
         {hosted}
       </div>

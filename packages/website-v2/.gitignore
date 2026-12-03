@@ -13,3 +13,9 @@ count.txt
 todos.json
 routeTree.gen.ts
 public/blog
+src/paraglide
+content-i18n
+gt-lock.json
+messages/*.json
+!messages/en.json
+messages/*.metadata.json

@@ -7,24 +7,28 @@ import markdownCss from "../../markdown.css?url";
 import { getBlogDescription, getBlogTitle } from "../../blog/blogMetadata";
 import { resolveOgImageUrl } from "../../blog/og-image";
 import { getParaglideBlogRedirect } from "../../blog/paraglideBlogRedirects";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import {
+  DEFAULT_LOCALE,
+  INTL_LOCALE_MAP,
+  OG_LOCALE_MAP,
+  SITE_URL,
+  buildLocalizedLinks,
+  isSupportedLocale,
+  withLocalePrefix,
+  type SupportedLocale,
+} from "../../i18n/config";
+import {
+  getLocalizedBlogJson,
+  getLocalizedBlogMarkdown,
+  localizeInternalHtmlLinks,
+} from "../../i18n/contentLoader";
 
 const ogImage =
   "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
 const ogImageWidth = 1200;
 const ogImageHeight = 630;
-
-const blogMarkdownFiles = import.meta.glob<string>(
-  "../../../../../blog/**/*.md",
-  {
-    query: "?raw",
-    import: "default",
-  },
-);
-const blogJsonFiles = import.meta.glob<string>("../../../../../blog/*.json", {
-  query: "?raw",
-  import: "default",
-});
-const blogRootPrefix = "../../../../../blog/";
 
 type Author = {
   name: string;
@@ -41,18 +45,22 @@ function calculateReadingTime(text: string): number {
 }
 
 const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {
-  const data = ctx.data as { slug?: string } | undefined;
+  const data = ctx.data as { slug?: string; locale?: string } | undefined;
   const slug = data?.slug;
   if (!slug) {
     throw new Error("Missing blog slug");
   }
+  const locale: SupportedLocale =
+    data?.locale && isSupportedLocale(data.locale)
+      ? data.locale
+      : DEFAULT_LOCALE;
 
   // Load authors
-  const authorsContent = await getBlogJson("authors.json");
+  const authorsContent = await getLocalizedBlogJson("authors.json");
   const authorsMap = JSON.parse(authorsContent) as Record<string, Author>;
 
   // Load table of contents
-  const tocContent = await getBlogJson("table_of_contents.json");
+  const tocContent = await getLocalizedBlogJson("table_of_contents.json");
   const toc = JSON.parse(tocContent) as Array<{
     path: string;
     slug: string;
@@ -86,7 +94,7 @@ const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {
     const relPath = postEntry.path.startsWith("./")
       ? postEntry.path.slice(2)
       : postEntry.path;
-    const md = await getBlogMarkdown(relPath);
+    const md = await getLocalizedBlogMarkdown(relPath, locale);
     const parsedMd = await parse(md);
     return (
       getBlogTitle({ rawMarkdown: md, frontmatter: parsedMd.frontmatter }) ??
@@ -110,7 +118,7 @@ const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {
   const relativePath = entry.path.startsWith("./")
     ? entry.path.slice(2)
     : entry.path;
-  const rawMarkdown = await getBlogMarkdown(relativePath);
+  const rawMarkdown = await getLocalizedBlogMarkdown(relativePath, locale);
   const parsed = await parse(rawMarkdown, {
     assetBaseUrl: `/blog/${slug}/`,
   });
@@ -139,6 +147,7 @@ const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {
   const imports = parsed.frontmatter?.imports as string[] | undefined;
 
   return {
+    locale,
     post: {
       slug: entry.slug,
       title,
@@ -150,7 +159,7 @@ const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {
       ogImageAlt,
       imports,
     },
-    html: parsed.html,
+    html: localizeInternalHtmlLinks(parsed.html, locale),
     rawMarkdown,
     prevPost,
     nextPost,
@@ -166,14 +175,17 @@ export const Route = createFileRoute("/blog/$slug")({
         statusCode: paraglideRedirect.statusCode,
       });
     }
+    const rawLocale = getLocale();
+    const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
     try {
       // @ts-expect-error - TanStack Start server function type inference
-      return await loadBlogPost({ data: { slug: params.slug } });
+      return await loadBlogPost({ data: { slug: params.slug, locale } });
     } catch {
       throw redirect({ to: "/blog" });
     }
   },
   head: ({ loaderData }) => {
+    const locale: SupportedLocale = loaderData?.locale ?? DEFAULT_LOCALE;
     const title = loaderData?.post.title;
     const description = loaderData?.post.description;
     const slug = loaderData?.post.slug;
@@ -181,19 +193,21 @@ export const Route = createFileRoute("/blog/$slug")({
     const ogImageAlt =
       loaderData?.post.ogImageAlt ??
       (title ? `${title} cover` : "inlang blog post");
-    const canonicalUrl = slug
-      ? `https://inlang.com/blog/${slug}`
-      : "https://inlang.com/blog";
+    const canonicalPath = slug ? `/blog/${slug}` : "/blog";
+    const canonicalUrl = `${SITE_URL}${withLocalePrefix(canonicalPath, locale)}`;
+    const fullTitle = title
+      ? m.blog_meta_title_post({ title })
+      : m.blog_meta_title();
     const meta: Array<
       | { title: string }
       | { name: string; content: string }
       | { property: string; content: string }
     > = [
-      { title: title ? `${title} | inlang Blog` : "Blog | inlang" },
+      { title: fullTitle },
       { property: "og:url", content: canonicalUrl },
       { property: "og:type", content: "article" },
       { property: "og:site_name", content: "inlang" },
-      { property: "og:locale", content: "en_US" },
+      { property: "og:locale", content: OG_LOCALE_MAP[locale] },
       { property: "og:image", content: ogImageUrl },
       { property: "og:image:width", content: String(ogImageWidth) },
       { property: "og:image:height", content: String(ogImageHeight) },
@@ -213,8 +227,8 @@ export const Route = createFileRoute("/blog/$slug")({
 
     if (title) {
       meta.push(
-        { property: "og:title", content: `${title} | inlang Blog` },
-        { name: "twitter:title", content: `${title} | inlang Blog` },
+        { property: "og:title", content: fullTitle },
+        { name: "twitter:title", content: fullTitle },
       );
     }
 
@@ -236,18 +250,18 @@ export const Route = createFileRoute("/blog/$slug")({
 
     const links = [
       { rel: "stylesheet", href: markdownCss },
-      { rel: "canonical", href: canonicalUrl },
+      ...buildLocalizedLinks(canonicalPath, locale),
     ];
     if (loaderData?.prevPost?.slug) {
       links.push({
         rel: "prev",
-        href: `https://inlang.com/blog/${loaderData.prevPost.slug}`,
+        href: `${SITE_URL}${withLocalePrefix(`/blog/${loaderData.prevPost.slug}`, locale)}`,
       });
     }
     if (loaderData?.nextPost?.slug) {
       links.push({
         rel: "next",
-        href: `https://inlang.com/blog/${loaderData.nextPost.slug}`,
+        href: `${SITE_URL}${withLocalePrefix(`/blog/${loaderData.nextPost.slug}`, locale)}`,
       });
     }
 
@@ -312,7 +326,8 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function BlogPostPage() {
-  const { post, html, prevPost, nextPost } = Route.useLoaderData();
+  const { locale, post, html, prevPost, nextPost } = Route.useLoaderData();
+  const intlLocale = INTL_LOCALE_MAP[locale];
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -360,7 +375,7 @@ function BlogPostPage() {
               >
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              Blog
+              {m.blog_heading()}
             </Link>
           </nav>
 
@@ -444,7 +459,7 @@ function BlogPostPage() {
                   <circle cx="12" cy="12" r="10" />
                   <polyline points="12 6 12 12 16 14" />
                 </svg>
-                {post.readingTime} min read
+                {m.blog_min_read({ minutes: String(post.readingTime) })}
               </span>
 
               {/* Copy URL */}
@@ -464,13 +479,15 @@ function BlogPostPage() {
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
-                {copied ? "Copied!" : "Copy URL"}
+                {copied ? m.docs_copied() : m.blog_copy_url()}
               </button>
             </div>
 
             {/* Date on the right */}
             {post.date && (
-              <time className="text-slate-500">{formatDate(post.date)}</time>
+              <time className="text-slate-500">
+                {formatDate(post.date, intlLocale)}
+              </time>
             )}
           </div>
         </div>
@@ -491,13 +508,13 @@ function BlogPostPage() {
           className="mt-16 border-t border-slate-200 pt-8"
         >
           <p className="text-sm text-slate-500 mb-3">
-            Get notified about new blog posts
+            {m.blog_subscribe_prompt()}
           </p>
           <div className="flex gap-2">
             <input
               type="email"
               name="email"
-              placeholder="your@email.com"
+              placeholder={m.blog_subscribe_placeholder()}
               required
               className="flex-1 px-4 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
             />
@@ -505,7 +522,7 @@ function BlogPostPage() {
               type="submit"
               className="px-4 py-2 text-sm font-medium text-slate-900 border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
             >
-              Subscribe
+              {m.blog_subscribe_button()}
             </button>
           </div>
         </form>
@@ -521,7 +538,9 @@ function BlogPostPage() {
                   params={{ slug: prevPost.slug }}
                   className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
                 >
-                  <span className="text-sm text-slate-400">Previous post</span>
+                  <span className="text-sm text-slate-400">
+                    {m.blog_previous_post()}
+                  </span>
                   <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
                     {prevPost.title}
                   </span>
@@ -537,7 +556,9 @@ function BlogPostPage() {
                   params={{ slug: nextPost.slug }}
                   className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
                 >
-                  <span className="text-sm text-slate-400">Next post</span>
+                  <span className="text-sm text-slate-400">
+                    {m.blog_next_post()}
+                  </span>
                   <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
                     {nextPost.title}
                   </span>
@@ -551,27 +572,10 @@ function BlogPostPage() {
   );
 }
 
-function getBlogJson(filename: string): Promise<string> {
-  const loader = blogJsonFiles[`${blogRootPrefix}${filename}`];
-  if (!loader) {
-    throw new Error(`Missing blog file: ${filename}`);
-  }
-  return loader();
-}
-
-function getBlogMarkdown(relativePath: string): Promise<string> {
-  const normalized = relativePath.replace(/^[./]+/, "");
-  const loader = blogMarkdownFiles[`${blogRootPrefix}${normalized}`];
-  if (!loader) {
-    throw new Error(`Missing blog markdown: ${relativePath}`);
-  }
-  return loader();
-}
-
-function formatDate(dateString: string): string {
+function formatDate(dateString: string, intlLocale: string): string {
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(intlLocale, {
       year: "numeric",
       month: "long",
       day: "numeric",

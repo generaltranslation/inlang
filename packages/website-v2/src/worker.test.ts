@@ -16,6 +16,7 @@ async function get(
   path: string,
   userAgent = CHROME,
   send = async () => new Response("ok"),
+  extraHeaders: Record<string, string> = {},
 ) {
   const events: unknown[] = [];
   vi.stubGlobal("fetch", (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -33,7 +34,7 @@ async function get(
   };
   const response = await worker.fetch(
     new Request(`https://inlang.com${path}`, {
-      headers: { "user-agent": userAgent },
+      headers: { "user-agent": userAgent, ...extraHeaders },
     }),
     env,
     { waitUntil: (promise) => pending.push(promise) },
@@ -52,8 +53,38 @@ describe("worker", () => {
     expect(await response.text()).toBe("# inlang");
   });
 
-  it("renders on the server when there is no static asset", async () => {
-    const { response } = await get("/m/abc/plugin-foo");
+  it("redirects unprefixed pages to the preferred locale prefix", async () => {
+    const { response: enRes } = await get("/docs/introduction");
+    expect(enRes.status).toBe(307);
+    expect(enRes.headers.get("location")).toBe(
+      "https://inlang.com/en/docs/introduction",
+    );
+
+    const { response: zhRes } = await get("/docs/introduction", CHROME, undefined, {
+      "accept-language": "zh-CN,zh;q=0.9,en;q=0.8",
+    });
+    expect(zhRes.status).toBe(307);
+    expect(zhRes.headers.get("location")).toBe(
+      "https://inlang.com/zh/docs/introduction",
+    );
+  });
+
+  it("redirects regional locale prefixes to the supported locale", async () => {
+    const { response } = await get("/zh-CN/docs/introduction");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://inlang.com/zh/docs/introduction",
+    );
+  });
+
+  it("keeps schema endpoints unprefixed", async () => {
+    const { response } = await get("/schema/project-settings");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("ssr");
+  });
+
+  it("renders localized routes on the server when there is no static asset", async () => {
+    const { response } = await get("/en/m/abc/plugin-foo");
     expect(await response.text()).toBe("ssr");
   });
 
@@ -108,6 +139,8 @@ describe("worker", () => {
   it.each([
     ["/", 1],
     ["/blog/inlang-check", 1],
+    ["/en/blog/inlang-check", 1],
+    ["/zh/blog/inlang-check", 1],
     ["/robots.txt", 1],
     ["/sitemap.xml", 1],
     ["/blog/inlang-check/cover.png", 0],

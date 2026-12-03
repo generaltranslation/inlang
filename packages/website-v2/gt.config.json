@@ -1,0 +1,32 @@
+{
+  "$schema": "https://assets.gtx.dev/config-schema.json",
+  "projectId": "prj_vkpo7i4quxoxvi30168eveiv",
+  "defaultLocale": "en",
+  "locales": ["zh"],
+  "omitConfigIds": true,
+  "files": {
+    "json": {
+      "include": [
+        "messages/[locale].json",
+        "content-i18n/[locale]/docs/table_of_contents.json"
+      ]
+    },
+    "md": {
+      "include": [
+        "content-i18n/[locale]/docs/**/*.md",
+        "content-i18n/[locale]/blog/**/*.md"
+      ]
+    }
+  },
+  "options": {
+    "jsonSchema": {
+      "messages/*.json": {
+        "include": ["$.*"],
+        "exclude": ["$.$schema"]
+      },
+      "content-i18n/*/docs/table_of_contents.json": {
+        "include": ["$[*].title"]
+      }
+    }
+  }
+}

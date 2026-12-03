@@ -2,6 +2,13 @@ import { useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import npmDownloads from "../../npm-downloads.json";
 import { Section, SectionHeading } from "./Section";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import {
+  DEFAULT_LOCALE,
+  INTL_LOCALE_MAP,
+  isSupportedLocale,
+} from "../../i18n/config";
 
 const VW = 1000;
 const VH = 220;
@@ -19,15 +26,28 @@ type Week = { weekEnding: string; downloads: number };
 
 const allWeeks: Week[] = npmDownloads.weeks;
 
-const dateFormat = (options: Intl.DateTimeFormatOptions) => (value: Date) =>
-  value.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+function getIntlLocale(): string {
+  const rawLocale = getLocale();
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  return INTL_LOCALE_MAP[locale];
+}
 
-const formatDay = dateFormat({
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
-const formatMonth = dateFormat({ month: "long", year: "numeric" });
+function formatDay(value: Date, intlLocale: string): string {
+  return value.toLocaleDateString(intlLocale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatMonth(value: Date, intlLocale: string): string {
+  return value.toLocaleDateString(intlLocale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 /** Short count for labels: 667k, 1M, 1.4M. */
 function formatCount(value: number): string {
@@ -48,6 +68,7 @@ function weekStart(weekEnding: string): Date {
  * the statically generated npm-downloads.json.
  */
 export function DownloadsChart() {
+  const intlLocale = getIntlLocale();
   const [range, setRange] = useState<RangeKey>("12m");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -117,13 +138,21 @@ export function DownloadsChart() {
     <Section id="adoption">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-col gap-2.5">
-          <SectionHeading>Adoption</SectionHeading>
+          <SectionHeading>{m.home_adoption_heading()}</SectionHeading>
           <p className="text-[15px] text-ink-faint">
-            Weekly npm downloads of{" "}
+            {m.home_adoption_subtitle_prefix()}{" "}
             <code className="text-[13.5px] text-ink-secondary">
               @inlang/sdk
             </code>
-            {latest && <> · {formatCount(latest.downloads)} last week</>}
+            {latest && (
+              <>
+                {" "}
+                ·{" "}
+                {m.home_adoption_last_week({
+                  count: formatCount(latest.downloads),
+                })}
+              </>
+            )}
           </p>
         </div>
         <div className="inline-flex overflow-hidden rounded-lg border border-[#d9d5cc] bg-white">
@@ -159,7 +188,7 @@ export function DownloadsChart() {
             viewBox={`0 0 ${VW} ${VH}`}
             className="block h-auto w-full overflow-visible"
             role="img"
-            aria-label="Weekly npm downloads of @inlang/sdk"
+            aria-label={m.home_adoption_chart_aria()}
           >
             {ticks.map((tick) => (
               <line
@@ -232,10 +261,14 @@ export function DownloadsChart() {
               }}
             >
               <span className="text-[13.5px] font-bold tracking-[-0.01em]">
-                {hovered.downloads.toLocaleString("en-US")} downloads
+                {m.home_adoption_tooltip_downloads({
+                  count: hovered.downloads.toLocaleString(intlLocale),
+                })}
               </span>
               <span className="text-xs text-[#b8bdc4]">
-                Week of {formatDay(weekStart(hovered.weekEnding))}
+                {m.home_adoption_tooltip_week_of({
+                  date: formatDay(weekStart(hovered.weekEnding), intlLocale),
+                })}
               </span>
             </div>
           )}
@@ -243,11 +276,16 @@ export function DownloadsChart() {
         <div className="mt-2 flex items-baseline justify-between border-t border-line-soft pt-2.5 font-mono text-xs text-ink-faint">
           <span>
             {data[0] &&
-              formatMonth(weekStart(data[0].weekEnding)).toLowerCase()}
+              formatMonth(weekStart(data[0].weekEnding), intlLocale).toLowerCase()}
           </span>
           <span>
             {latest &&
-              `through ${formatDay(new Date(`${latest.weekEnding}T00:00:00Z`))}`}
+              m.home_adoption_through({
+                date: formatDay(
+                  new Date(`${latest.weekEnding}T00:00:00Z`),
+                  intlLocale,
+                ),
+              })}
           </span>
         </div>
       </div>

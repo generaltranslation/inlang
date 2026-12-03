@@ -9,6 +9,7 @@ import type {
 import { getStandaloneSiteRedirectForPath } from "./legacyRedirects";
 import { initMarkdownInteractive } from "../components/markdown-interactive";
 import { getGithubRepoMetrics } from "../github-stars-cache";
+import { m } from "../paraglide/messages";
 
 const loadedImports = new Set<string>();
 
@@ -127,7 +128,7 @@ export default function MarketplacePage({
               d="M4 6h16M4 12h16M4 18h16"
             />
           </svg>
-          Menu
+          {m.docs_menu()}
         </button>
         <button
           type="button"
@@ -137,7 +138,7 @@ export default function MarketplacePage({
           }}
           className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
-          On this page
+          {m.docs_on_this_page()}
           <svg
             className={`h-4 w-4 transition-transform ${
               mobileOnThisPageOpen ? "rotate-180" : ""
@@ -214,7 +215,7 @@ export default function MarketplacePage({
                             d="M5 13l4 4L19 7"
                           />
                         </svg>
-                        Copied!
+                        {m.docs_copied()}
                       </>
                     ) : (
                       <>
@@ -231,7 +232,7 @@ export default function MarketplacePage({
                             d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
                           />
                         </svg>
-                        Copy markdown
+                        {m.docs_copy_markdown()}
                       </>
                     )}
                   </button>
@@ -306,7 +307,7 @@ export default function MarketplacePage({
               data.recommends.length > 0 ? (
                 <div className="mt-16">
                   <h3 className="text-lg font-semibold text-slate-900">
-                    Recommended complementary solutions
+                    {m.marketplace_recommended_heading()}
                   </h3>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     {data.recommends.map((item) => (
@@ -341,7 +342,7 @@ export default function MarketplacePage({
                           d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                         />
                       </svg>
-                      Edit this page on GitHub
+                      {m.docs_edit_github()}
                     </a>
                   </div>
                 );
@@ -381,13 +382,13 @@ function ProductHeader({ manifest }: { manifest: MarketplaceManifest }) {
   // Determine category badge based on product type
   const getCategoryBadge = () => {
     if (manifest.id.includes("plugin.")) {
-      return "Plugin";
+      return m.marketplace_badge_plugin();
     }
     if (manifest.id.includes("messageLintRule.")) {
-      return "Validation Rule";
+      return m.marketplace_badge_lint_rule();
     }
     // Libraries and apps both show as "Tool"
-    return "Tool";
+    return m.marketplace_badge_tool();
   };
   const badge = getCategoryBadge();
 
@@ -423,7 +424,9 @@ function ProductHeader({ manifest }: { manifest: MarketplaceManifest }) {
             href={manifest.website}
             className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
           >
-            {isInstallable ? "Install" : "Open"}
+            {isInstallable
+              ? m.marketplace_action_install()
+              : m.marketplace_action_open()}
           </a>
         )}
       </div>
@@ -664,7 +667,7 @@ function DocMeta({
       {headings.length > 0 ? (
         <>
           <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            On this page
+            {m.docs_on_this_page()}
           </p>
           <div className="flex flex-col">
             {headings.map((heading) => {
@@ -699,7 +702,7 @@ function DocMeta({
       {repository && (
         <>
           <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Repository
+            {m.marketplace_repository()}
           </p>
 
           {/* Stats */}
@@ -710,7 +713,7 @@ function DocMeta({
               target="_blank"
               rel="noreferrer"
               className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
-              title="View repository on GitHub"
+              title={m.marketplace_view_github()}
             >
               <svg
                 className="h-4 w-4"
@@ -725,7 +728,7 @@ function DocMeta({
                   const match = repository.match(/github\.com\/([^/]+\/[^/]+)/);
                   return match
                     ? match[1].replace(/\.git$/, "")
-                    : "View on GitHub";
+                    : m.marketplace_view_github();
                 })()}
               </span>
             </a>
@@ -738,7 +741,9 @@ function DocMeta({
                   target="_blank"
                   rel="noreferrer"
                   className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
-                  title={`${repoMetrics.stars.toLocaleString()} GitHub stars`}
+                  title={m.marketplace_stars({
+                    count: repoMetrics.stars.toLocaleString(),
+                  })}
                 >
                   <svg
                     className="h-4 w-4 text-yellow-500"
@@ -749,9 +754,13 @@ function DocMeta({
                     <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25z" />
                   </svg>
                   <span
-                    aria-label={`${repoMetrics.stars.toLocaleString()} stars`}
+                    aria-label={m.marketplace_stars({
+                      count: repoMetrics.stars.toLocaleString(),
+                    })}
                   >
-                    {formatNumber(repoMetrics.stars)} stars
+                    {m.marketplace_stars({
+                      count: formatNumber(repoMetrics.stars),
+                    })}
                   </span>
                 </a>
 
@@ -761,7 +770,10 @@ function DocMeta({
                   target="_blank"
                   rel="noreferrer"
                   className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
-                  title={`${repoMetrics.closedIssues.toLocaleString()} closed issues, ${repoMetrics.openIssues.toLocaleString()} open issues`}
+                  title={m.marketplace_issues_summary({
+                    closed: repoMetrics.closedIssues.toLocaleString(),
+                    open: repoMetrics.openIssues.toLocaleString(),
+                  })}
                 >
                   <svg
                     className="h-4 w-4 text-slate-400"
@@ -773,8 +785,10 @@ function DocMeta({
                     <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z" />
                   </svg>
                   <span>
-                    {formatNumber(repoMetrics.closedIssues)} closed /{" "}
-                    {formatNumber(repoMetrics.openIssues)} open issues
+                    {m.marketplace_issues_summary({
+                      closed: formatNumber(repoMetrics.closedIssues),
+                      open: formatNumber(repoMetrics.openIssues),
+                    })}
                   </span>
                 </a>
 
@@ -785,7 +799,9 @@ function DocMeta({
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
-                    title={`${repoMetrics.contributorCount} contributors`}
+                    title={m.marketplace_contributors({
+                      count: String(repoMetrics.contributorCount),
+                    })}
                   >
                     <svg
                       className="h-4 w-4 text-slate-400"
@@ -796,9 +812,13 @@ function DocMeta({
                       <path d="M2 5.5a3.5 3.5 0 1 1 5.898 2.549 5.508 5.508 0 0 1 3.034 4.084.75.75 0 1 1-1.482.235 4 4 0 0 0-7.9 0 .75.75 0 0 1-1.482-.236A5.507 5.507 0 0 1 3.102 8.05 3.493 3.493 0 0 1 2 5.5ZM11 4a3.001 3.001 0 0 1 2.22 5.018 5.01 5.01 0 0 1 2.56 3.012.749.749 0 0 1-.885.954.752.752 0 0 1-.549-.514 3.507 3.507 0 0 0-2.522-2.372.75.75 0 0 1-.574-.73v-.352a.75.75 0 0 1 .416-.672A1.5 1.5 0 0 0 11 5.5.75.75 0 0 1 11 4Zm-5.5-.5a2 2 0 1 0-.001 3.999A2 2 0 0 0 5.5 3.5Z" />
                     </svg>
                     <span
-                      aria-label={`${repoMetrics.contributorCount} contributors`}
+                      aria-label={m.marketplace_contributors({
+                        count: String(repoMetrics.contributorCount),
+                      })}
                     >
-                      {repoMetrics.contributorCount} contributors
+                      {m.marketplace_contributors({
+                        count: String(repoMetrics.contributorCount),
+                      })}
                     </span>
                   </a>
                 )}
@@ -812,7 +832,7 @@ function DocMeta({
 
       {/* AUTHOR */}
       <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        Author
+        {m.marketplace_author()}
       </p>
       {manifest.publisherLink ? (
         <a
@@ -833,7 +853,7 @@ function DocMeta({
 
       {/* LICENSE */}
       <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        License
+        {m.marketplace_license()}
       </p>
       <span className="text-sm text-slate-600">{manifest.license}</span>
 
@@ -842,7 +862,7 @@ function DocMeta({
         <>
           <div className="my-4 h-px w-full bg-slate-200" />
           <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Pricing
+            {m.marketplace_pricing()}
           </p>
           <span className="text-sm text-slate-600">{manifest.pricing}</span>
         </>
@@ -852,7 +872,7 @@ function DocMeta({
       {manifest.keywords && manifest.keywords.length > 0 ? (
         <>
           <div className="my-4 h-px w-full bg-slate-200" />
-          <CollapsibleSection title="Keywords">
+          <CollapsibleSection title={m.marketplace_keywords()}>
             <div className="flex flex-wrap gap-2">
               {manifest.keywords.map((keyword) => (
                 <span
@@ -1108,7 +1128,7 @@ function PageNavigation({
             to={basePath + prevPage.route}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
           >
-            <span className="text-sm text-slate-400">Previous</span>
+            <span className="text-sm text-slate-400">{m.docs_previous()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {prevPage.title}
             </span>
@@ -1123,7 +1143,7 @@ function PageNavigation({
             to={basePath + nextPage.route}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
           >
-            <span className="text-sm text-slate-400">Next</span>
+            <span className="text-sm text-slate-400">{m.docs_next()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {nextPage.title}
             </span>
