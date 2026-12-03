@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import CookieSettingsDialog from "./CookieSettingsDialog";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { m } from "../paraglide/messages";
 
 const socialMediaLinks = [
@@ -161,22 +162,25 @@ export default function Footer() {
       </div>
 
       {/* Bottom section */}
-      <div className="mx-auto flex max-w-7xl items-center justify-end gap-6 px-6 pb-16">
-        <button
-          type="button"
-          onClick={() => setShowCookieSettings(true)}
-          className="cursor-pointer text-sm text-slate-500 transition-colors hover:text-slate-700"
-        >
-          {m.footer_cookie_settings()}
-        </button>
-        <a
-          href="https://opral.com"
-          target="_blank"
-          rel="noreferrer"
-          className="text-sm text-slate-500 transition-colors hover:text-slate-700"
-        >
-          {m.footer_copyright()}
-        </a>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 pb-16">
+        <LanguageSwitcher dropdownPosition="above" align="start" />
+        <div className="flex items-center gap-6">
+          <button
+            type="button"
+            onClick={() => setShowCookieSettings(true)}
+            className="cursor-pointer text-sm text-slate-500 transition-colors hover:text-slate-700"
+          >
+            {m.footer_cookie_settings()}
+          </button>
+          <a
+            href="https://opral.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm text-slate-500 transition-colors hover:text-slate-700"
+          >
+            {m.footer_copyright()}
+          </a>
+        </div>
       </div>
       {showCookieSettings && (
         <CookieSettingsDialog onClose={() => setShowCookieSettings(false)} />
