@@ -1,5 +1,12 @@
 # @inlang/plugin-next-intl
 
+## 2.4.10
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 2.4.9
 
 ### Patch Changes

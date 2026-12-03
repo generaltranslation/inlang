@@ -1,5 +1,12 @@
 # @inlang/plugin-icu1
 
+## 1.3.11
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 1.3.10
 
 ### Patch Changes

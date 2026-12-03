@@ -1,5 +1,12 @@
 # @inlang/plugin-message-format
 
+## 4.6.3
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 4.6.2
 
 ### Patch Changes

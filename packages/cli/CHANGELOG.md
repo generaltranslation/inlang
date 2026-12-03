@@ -1,5 +1,25 @@
 # @inlang/cli
 
+## 3.9.0
+
+### Minor Changes
+
+- 324e183: `inlang machine translate` run by a coding agent (Claude Code, Cursor, Codex or Gemini CLI, detected from `CLAUDECODE`, `CURSOR_AGENT`, `CODEX_THREAD_ID` or `GEMINI_CLI`) without a translation provider or key no longer falls back to the community service. It fails, sends nothing, and prints the choices for the agent to put to the user: General Translation, by running again with `--provider gt --no-browser`; the community service, by adding `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` to `.env.local`; or a bring-your-own key. This holds in a terminal too, where the agent can't answer the menu, and with `--no-browser`, which no longer signs in before the user has chosen. Once the project chose General Translation, an agent's sign-in also never asks which project or organization to use, even in a terminal; it fails with the steps instead of waiting for an answer. CI without an agent keeps using the community service as before.
+
+  When `--provider gt` has no key, the error now says to remove `--provider gt` from the command before setting `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` or a bring-your-own key, since the flag overrides both.
+
+  A community-service choice saved in `.env` or `.env.local` no longer prints "You chose this service in .env or .env.local…" on every run; the run only names the service.
+
+- a45f59d: `inlang machine translate` translates messages again whose source changed since they were translated. Translations edited by hand since are kept and listed once. The command records what each translation was made from in `project.translations.lock.json` next to `project.inlang`; commit it. The first run records the existing translations as they are. `--no-update-changed` only adds missing translations, as before.
+
+### Patch Changes
+
+- 96acb39: The README and BYOK docs describe what `inlang machine translate` does under a coding agent in a project that chose no provider: it stops and lists the choices to ask the user about, instead of using `--no-browser` to sign in or falling back to the community service. The README also says that a signed-in run without a project ID lists your projects, or your organizations, to pick from, and asks you to run it again with `GT_PROJECT_ID`.
+- 1c80816: In GitHub Actions, a run of `inlang machine translate` without a translation provider that falls back to the community service adds a notice to the run's summary with a link to General Translation's CI setup and how to turn the notice off.
+- 1f28970: Outside a terminal, as for coding agents, `inlang machine translate` signed in to a General Translation account with projects now lists them (name, organization, ID) and says to ask the user which one to use, then run again with `GT_PROJECT_ID=<ID>` in the shell, without signing in again. For a new project, it points to the dashboard. An account with no projects and several organizations lists the organizations and says to ask the user to create a project in one of them on the dashboard and share its ID, in one step.
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 3.8.0
 
 ### Minor Changes

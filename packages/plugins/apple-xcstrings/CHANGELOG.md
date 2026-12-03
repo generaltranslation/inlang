@@ -1,5 +1,12 @@
 # @inlang/plugin-apple-xcstrings
 
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 0.3.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @inlang/plugin-json
 
+## 5.1.69
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 5.1.68
 
 ### Patch Changes
