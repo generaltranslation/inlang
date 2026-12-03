@@ -738,6 +738,64 @@ test("an i18next Arabic plural, whose zero form the plugin reads back as =0, isn
   }
 });
 
+test("an i18next zero form added to the source doesn't make the other locales look edited", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk(
+    {
+      en: `{"items_one": "One item", "items_other": "{{count}} items"}`,
+      de: `{}`,
+    },
+    "i18next",
+  );
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    // every locale now reads back with a `count` selector, de.json untouched
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/en.json"),
+      `{"items_zero": "No products", "items_one": "One product", "items_other": "{{count}} products"}`,
+    );
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(texts).toContain("One product");
+    expect(JSON.parse(read("de")).items_one).toBe("One product (de)");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("an i18next context form added to a translation doesn't make the source look changed", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk(
+    { en: `{"friend": "A friend"}`, de: `{}`, fr: `{}` },
+    "i18next",
+  );
+  const texts = stubEchoTranslation();
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    // every locale now reads back with a `context` selector, en.json untouched
+    fs.writeFileSync(
+      nodePath.join(nodePath.dirname(path), "messages/de.json"),
+      `{"friend": "A friend (de)", "friend_male": "Ein Freund"}`,
+    );
+    texts.length = 0;
+    await translateFromDisk(path);
+    expect(texts).toEqual([]);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(JSON.parse(read("fr")).friend).toBe("A friend (fr)");
+    expect(JSON.parse(read("de")).friend_male).toBe("Ein Freund");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a translation that fails keeps its entry, so the next run translates it again", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   const { path, read, cleanup } = await projectOnDisk({

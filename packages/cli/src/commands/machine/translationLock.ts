@@ -243,17 +243,15 @@ export function reconcileLock(args: {
 }
 
 /**
- * The source's hash covers its message, in the project's variant order
- * (runtimes select the first variant that matches, and the message-format
- * plugin keeps that order), and the declarations it uses.
+ * The source's hash covers what decides the text it shows (see `content`)
+ * and the declarations that uses.
  */
 export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
   const message = bundle.messages.find((m) => m.locale === sourceLocale)!;
   // the same message is another source in another locale
   return hash({
     sourceLocale,
-    declarations: declarationsOf(bundle, message),
-    message: content(message),
+    ...content(bundle, message),
   });
 }
 
@@ -264,32 +262,51 @@ export function sourceHash(bundle: BundleNested, sourceLocale: string): string {
  */
 export function textsHash(message: Message): string {
   return hash(
-    content(message)
-      .variants.map(({ pattern }) => stableJson(pattern))
+    variantsOf(message)
+      .map(({ pattern }) => stableJson(pattern))
       .sort(),
   );
 }
 
 /**
- * A translation's hash covers its message, in the project's variant order,
- * and the declarations it uses, so that an edit to a local only it uses is an
- * edit. It is taken from the project as loaded from disk, as the plugin wrote
+ * A translation's hash covers what decides the text it shows (see `content`)
+ * and the declarations that uses, so that an edit to a local only it uses is
+ * an edit. It is taken from the project as loaded from disk, as the plugin wrote
  * it (see `translateCommandAction`).
  */
 export function targetHash(bundle: BundleNested, message: Message): string {
-  return hash({
-    declarations: declarationsOf(bundle, message),
-    message: content(message),
-  });
+  return hash(content(bundle, message));
 }
 
 /**
- * The declarations `message` uses, in a stable order. A plugin infers a
+ * What decides the text a message shows: its variants in the project's
+ * order, by id (see `orderLikeSource`), as runtimes show the first that
+ * matches, with their literal matches and patterns, and the declarations
+ * those use.
+ *
+ * Not its selectors, nor catch-all matches, which match any value: a plugin
+ * infers them from the bundle's other locales, as i18next adds a `count`
+ * selector to every locale when one has a `_zero` form, so they change when
+ * another locale does.
+ */
+function content(bundle: BundleNested, message: Message) {
+  const variants = variantsOf(message);
+  return { declarations: declarationsOf(bundle, variants), variants };
+}
+
+/**
+ * The declarations `variants` use, in a stable order. A plugin infers a
  * bundle's declarations from all its locales, in the order it read them, so
  * a variable only another locale uses is one too.
  */
-function declarationsOf(bundle: BundleNested, message: Message): string[] {
-  const used = variableNames(message);
+function declarationsOf(
+  bundle: BundleNested,
+  variants: ReturnType<typeof variantsOf>,
+): string[] {
+  const used = variableNames(variants.map(({ pattern }) => pattern));
+  for (const { matches } of variants) {
+    for (const { key } of matches) used.add(key);
+  }
   for (let size = -1; size !== used.size; ) {
     size = used.size;
     for (const declaration of bundle.declarations) {
@@ -316,37 +333,30 @@ function variableNames(value: unknown, names = new Set<string>()) {
 }
 
 /**
- * The text of a message without its ids, as a plugin writes and reads it
- * back: adjacent text parts are joined, empty values left out, and selectors
- * and matches in a stable order, as the message-format plugin writes
- * selectors alphabetically. Variants are in the project's order, by id (see
- * `orderLikeSource`).
+ * A message's variants without their ids, in the project's order, as a
+ * plugin writes and reads them back: literal matches only (see `content`), in
+ * a stable order, as the message-format plugin writes selectors
+ * alphabetically; adjacent text parts joined and empty values left out.
  */
-function content(message: Message) {
-  return {
-    selectors: message.selectors.map(({ name }) => name).sort(),
-    variants: message.variants
-      .slice()
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map((variant) => ({
-        matches: variant.matches
-          .slice()
-          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
-        pattern: variant.pattern.reduce<typeof variant.pattern>(
-          (parts, part) => {
-            const last = parts.at(-1);
-            if (part.type === "text" && last?.type === "text") {
-              parts[parts.length - 1] = {
-                ...last,
-                value: last.value + part.value,
-              };
-            } else if (part.type !== "text" || part.value) parts.push(part);
-            return parts;
-          },
-          [],
-        ),
-      })),
-  };
+function variantsOf(message: Message) {
+  return message.variants
+    .slice()
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((variant) => ({
+      matches: variant.matches
+        .filter((match) => match.type === "literal-match")
+        .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+      pattern: variant.pattern.reduce<typeof variant.pattern>((parts, part) => {
+        const last = parts.at(-1);
+        if (part.type === "text" && last?.type === "text") {
+          parts[parts.length - 1] = {
+            ...last,
+            value: last.value + part.value,
+          };
+        } else if (part.type !== "text" || part.value) parts.push(part);
+        return parts;
+      }, []),
+    }));
 }
 
 function hash(value: unknown): string {
