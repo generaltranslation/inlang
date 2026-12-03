@@ -6,12 +6,14 @@ import {
   saveProjectToDirectory,
   selectBundleNested,
   upsertBundleNested,
+  type BundleNested,
   type InlangProject,
   type VariantRow,
 } from "@inlang/sdk";
 import { projectOption } from "../../utilities/globalFlags.js";
 import progessBar from "cli-progress";
 import fs from "node:fs/promises";
+import nodePath from "node:path";
 import {
   planBundleTranslation,
   translateMissing,
@@ -26,6 +28,18 @@ import {
   resolveMachineTranslateProvider,
 } from "./providers/resolveProvider.js";
 import type { AnyMachineTranslateProvider } from "./providers/types.js";
+import {
+  compareWithLock,
+  hashesOf,
+  lockKey,
+  reconcileLock,
+  textsHash,
+  lockPath,
+  readLock,
+  sourceHash,
+  targetHash,
+  writeLock,
+} from "./translationLock.js";
 import { isInteractive } from "../cloud/index.js";
 
 export const translate = new Command()
@@ -41,6 +55,10 @@ export const translate = new Command()
     "Comma separated list of target locales for translation.",
   )
   .option("-n, --nobar", "disable progress bar", false)
+  .option(
+    "--no-update-changed",
+    "Only add missing translations: don't translate again the translations whose source message changed.",
+  )
   .option(
     "--no-browser",
     "Sign in to General Translation with a code instead of a browser on this machine, also outside a terminal, as for coding agents.",
@@ -90,9 +108,13 @@ export async function translateAndSave(args: {
     ...args,
     save,
     stopOnInterrupt: true,
+    lockFile: {
+      path: lockPath(args.path),
+      reload: () => getInlangProject({ projectPath: args.path }),
+    },
   });
   if (translated === 0 && bundles > 0) {
-    log.info("No translations were added, so no files were changed.");
+    log.info("No translations were added, so no translation files changed.");
   }
   if (bundles > 0) log.success("Machine translate complete.");
 }
@@ -143,6 +165,14 @@ export async function translateCommandAction(args: {
   signal?: AbortSignal;
   /** Stops the run as `signal` does on Ctrl+C (SIGINT) or SIGTERM while it translates. */
   stopOnInterrupt?: boolean;
+  /**
+   * The lock of what each translation was made from (see `TranslationLock`),
+   * and how to load the project as it was saved: a translation is recorded
+   * as its plugin wrote it, which can differ from what it was given, such as
+   * a form moved or an Arabic `zero` read back as `=0`. Without it, no
+   * translation is translated again.
+   */
+  lockFile?: { path: string; reload: () => Promise<InlangProject> };
 }): Promise<{ translated: number; bundles: number }> {
   const options = translate.opts();
 
@@ -174,6 +204,111 @@ export async function translateCommandAction(args: {
         "No message bundles found to translate. Check your project setup with `inlang check`",
       );
       return { translated: 0, bundles: 0 };
+    }
+
+    const read = args.lockFile && (await readLock(args.lockFile.path));
+    const lockName = args.lockFile && nodePath.basename(args.lockFile.path);
+    // not overwritten: a merge conflict in it is resolved by hand
+    if (read === "unreadable") {
+      log.warn(
+        `Couldn't read ${lockName}, so translations whose source message changed weren't translated again. Fix the file, or delete it to start over.`,
+      );
+    }
+    const lock =
+      read === "missing"
+        ? Object.create(null)
+        : read === "unreadable"
+          ? undefined
+          : read;
+    // every locale: writing one can change how another reads back (see
+    // `reconcileLock`)
+    const lockLocales = [...new Set([...settings.locales, ...targetLocales])];
+    const compared = lock
+      ? compareWithLock({
+          lock,
+          bundles,
+          sourceLocale: settings.baseLocale,
+          locales: lockLocales,
+        })
+      : undefined;
+    let lockChanged = compared?.changed ?? false;
+    let lockWritten = false;
+    const saveLock = async () => {
+      if (!lockChanged) return;
+      try {
+        await writeLock(args.lockFile!.path, lock!);
+      } catch (error) {
+        throw new MachineTranslateError(
+          `Couldn't write ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      lockChanged = false;
+      lockWritten = true;
+    };
+    /** the messages translated again because their source changed */
+    const retranslated: Array<{
+      locale: string;
+      message: { bundle_id: string };
+    }> = [];
+    /**
+     * Says what the run did to the lock, also when it failed partway: the
+     * translations saved again, and the lock created, which a later run
+     * doesn't say.
+     */
+    const reportLock = (saved?: string[]) => {
+      if (read === "missing" && lockWritten) {
+        log.info(
+          `Created ${lockName}; commit it. From now on, translations whose source message changed are translated again, and translations edited by hand are kept.`,
+        );
+      }
+      const again = saved
+        ? retranslated.filter(({ locale }) => saved.includes(locale))
+        : retranslated;
+      if (again.length > 0) {
+        log.info(
+          `Translated ${again.length} ${again.length === 1 ? "message" : "messages"} again whose source changed: ${byLocale(
+            again,
+          )
+            .map(([locale, ids]) => `${locale} (${shortList(ids)})`)
+            .join(", ")}.`,
+        );
+      }
+    };
+    /** Writes the lock, and says what it did, once the run is done. */
+    const finishLock = async () => {
+      await saveLock();
+      reportLock();
+    };
+    /** the variants of each message translated again, by message id */
+    const replaced = new Map<string, string[]>();
+    if (options.updateChanged && compared) {
+      const edited = [];
+      for (const item of compared.outdated) {
+        if (!targetLocales.includes(item.locale)) continue;
+        if (item.edited) {
+          edited.push(item);
+          // reported once per change of the source
+          lock![item.locale]![item.message.bundle_id]!.source = item.source;
+          lockChanged = true;
+          continue;
+        }
+        // planned as a new message, see `newLocales`
+        replaced.set(
+          item.message.id,
+          item.message.variants.map((variant) => variant.id),
+        );
+        item.message.variants = [];
+      }
+      if (edited.length > 0) {
+        log.warn(
+          [
+            "Kept these translations although their source message changed, because they were edited by hand. Check them, or delete them to translate them again:",
+            ...byLocale(edited).map(
+              ([locale, ids]) => `  ${locale}: ${shortList(ids)}`,
+            ),
+          ].join("\n"),
+        );
+      }
     }
 
     const planBundles = (supportsContext: boolean) => {
@@ -246,6 +381,7 @@ export async function translateCommandAction(args: {
     // can't add are missing.
     if (!provider || missing.length === 0) {
       warnPlurals();
+      await finishLock();
       return { translated: 0, bundles: bundles.length };
     }
     if (
@@ -259,6 +395,28 @@ export async function translateCommandAction(args: {
       );
     }
 
+    /** the translations this run wrote, by `lockKey` */
+    const written = new Map<
+      string,
+      {
+        saved: boolean;
+        fromCurrentSource: boolean;
+        /** the hash of the source it was translated from */
+        source: string;
+        /** the hash of its texts (see `textsHash`) */
+        texts: string;
+      }
+    >();
+    let saveAttempted = false;
+    // A lock that can't be written stops the run before it translates.
+    if (lock) {
+      lockChanged = true;
+      await saveLock().catch((error: Error) => {
+        throw new MachineTranslateError(
+          `${error.message}\nNothing was translated.`,
+        );
+      });
+    }
     bar?.start(missing.length, 0);
     /** why translations were rejected, by bundle id, by locale */
     const rejected = new Map<string, Map<string, Set<string>>>();
@@ -280,13 +438,42 @@ export async function translateCommandAction(args: {
           ]
         : []),
     ];
+    /**
+     * Carries the lock over the run's save (see `reconcileLock`), loading
+     * the project as it was saved.
+     */
+    const reconcile = async () => {
+      // a save can change how any message reads back, also one that filled
+      // an edited translation, which isn't in `written`, or that failed
+      // partway
+      if (!lock || !saveAttempted) return;
+      const reloaded = await args.lockFile!.reload();
+      try {
+        reconcileLock({
+          lock,
+          before: compared!.hashes,
+          after: hashesOf({
+            bundles: await selectBundleNested(reloaded.db)
+              .selectAll()
+              .execute(),
+            sourceLocale: settings.baseLocale,
+            locales: lockLocales,
+          }),
+          written,
+        });
+      } finally {
+        await reloaded.close();
+      }
+      lockChanged = true;
+      await saveLock();
+    };
     /** Adds a locale's translations to the project; returns how many. */
     const applyLocale = async (
       locale: string,
       translations: Map<MissingTranslation, VariantRow["pattern"]>,
     ) => {
       let translatedInLocale = 0;
-      for (const { plan } of plans) {
+      for (const { id, plan } of plans) {
         const ofLocale = plan.missing.filter((t) => t.targetLocale === locale);
         const returned = ofLocale.filter((t) => translations.has(t));
         // a new message gets the locale only with all its translations
@@ -321,6 +508,44 @@ export async function translateCommandAction(args: {
             .deleteFrom("inlang_variant")
             .where("id", "in", bundle.replacedVariantIds)
             .execute();
+        }
+        // a whole BundleNested, as `apply` copies it
+        const message = bundle.data.messages.find(
+          (m) => m.locale === locale,
+        ) as BundleNested["messages"][number] | undefined;
+        if (message?.variants.length) {
+          // the old translation of a message translated again; kept, like
+          // the message, if a translation was rejected
+          const old = replaced.get(message.id);
+          if (old) retranslated.push({ locale, message });
+          if (old?.length) {
+            await args.project.db
+              .deleteFrom("inlang_variant")
+              .where("id", "in", old)
+              .execute();
+          }
+          // a translation edited by a person stays edited
+          // and only if a form of it was written, not all rejected
+          if (
+            lock &&
+            !compared!.edited.has(message.id) &&
+            returned.length > bundle.rejected.length
+          ) {
+            const original = bundles.find((b: BundleNested) => b.id === id)!;
+            const before = compared!.hashes.get(lockKey(locale, id));
+            const entry = lock[locale]?.[id];
+            // unless it filled an outdated translation
+            const fromCurrentSource =
+              !entry || Boolean(old) || entry.source === before?.source;
+            written.set(lockKey(locale, id), {
+              saved: false,
+              fromCurrentSource,
+              source: fromCurrentSource
+                ? sourceHash(original, settings.baseLocale)
+                : entry.source,
+              texts: textsHash(message),
+            });
+          }
         }
         for (const { reasons } of bundle.rejected) {
           const byId = rejected.get(locale) ?? new Map<string, Set<string>>();
@@ -377,8 +602,24 @@ export async function translateCommandAction(args: {
           const translatedInLocale = await applyLocale(locale, translations);
           translated += translatedInLocale;
           if (translatedInLocale > 0) {
+            saveAttempted = true;
             await args.save?.();
             saved.push(locale);
+            // Until `reconcile` hashes them as saved, the translations get
+            // their source and no hash of their own: a run that is killed
+            // before leaves them up to date, not edited (see
+            // `compareWithLock`).
+            for (const [key, translation] of written) {
+              const [keyLocale, id] = key.split("\0") as [string, string];
+              if (keyLocale !== locale) continue;
+              translation.saved = true;
+              (lock![locale] ??= Object.create(null))[id] = {
+                source: translation.source,
+                target: "",
+              };
+              lockChanged = true;
+            }
+            await saveLock();
           }
         } catch (error) {
           saveError = error as Error;
@@ -407,6 +648,13 @@ export async function translateCommandAction(args: {
       // However the run ends, so that a failed write doesn't lose them.
       warnPlurals();
     }
+    await reconcile().catch((error: unknown) =>
+      errors.add(
+        error instanceof MachineTranslateError
+          ? error.message
+          : `Couldn't record the translations in ${lockName}: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
     if (saveError) {
       // a failed save mustn't hide why translation stopped, nor what is on
       // disk already
@@ -414,8 +662,10 @@ export async function translateCommandAction(args: {
         saved.length > 0
           ? `Saved before that: ${shortList(saved)}. Run again to translate the rest.`
           : undefined;
-      const lines = [...failureLines(), saveError.message];
+      // a lock that failed to write fails again in `reconcile`
+      const lines = [...new Set([...failureLines(), saveError.message])];
       if (savedLine) lines.push(savedLine);
+      reportLock(saved);
       throw lines.length > 1
         ? new MachineTranslateError(lines.join("\n"))
         : saveError;
@@ -429,8 +679,10 @@ export async function translateCommandAction(args: {
           `Saved the ${translated} ${translated === 1 ? "translation" : "translations"} that came back${rejected.size > 0 ? " intact" : ""}. Run again to translate the rest.`,
         );
       }
+      reportLock(saved);
       throw new MachineTranslateError(lines.join("\n"), translated);
     }
+    await finishLock();
     return { translated, bundles: bundles.length };
   } catch (error) {
     bar?.stop();
@@ -513,6 +765,17 @@ function warnAboutPlurals(
       `Plural rules unknown for ${[...unknownPluralRules].join(", ")}; copied the source's forms.`,
     );
   }
+}
+
+/** The bundle ids of `translations`, by locale. */
+function byLocale(
+  translations: Array<{ locale: string; message: { bundle_id: string } }>,
+): Array<[string, string[]]> {
+  const result = new Map<string, string[]>();
+  for (const { locale, message } of translations) {
+    result.set(locale, [...(result.get(locale) ?? []), message.bundle_id]);
+  }
+  return [...result];
 }
 
 /** The first ids, and how many more there are: a project can have thousands. */

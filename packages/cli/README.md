@@ -194,6 +194,7 @@ The translate command has the following options:
 - `--locale <source>`: Has no effect. The source locale is always the project's `baseLocale` in `settings.json`.
 - `--targetLocales <targets...>`: Specifies the target locales as comma seperated list (e.g. sk,zh,pt-BR).
 - `--no-browser`: Signs in to General Translation with a code you enter in any browser, instead of opening a browser on this machine. Works outside a terminal too, as for coding agents.
+- `--no-update-changed`: Only adds missing translations, and doesn't translate again the translations whose source message changed. See "Changed source messages" below.
 
 **General Translation**
 
@@ -232,6 +233,12 @@ With a provider that supports context, a plural gets every form the target langu
 The requests of all locales share the provider's request slots, and the command writes the translation files as each locale finishes, so a run that is stopped or times out keeps the locales it finished. If one translation fails, the command continues with unrelated messages and other locales. A rate-limited request (HTTP 429, or Google's per-minute quota error) is sent again up to 3 times, after the provider's `Retry-After` or 2, 4 and 8 seconds, waiting at most a minute in total; other failures aren't retried. If the provider is unavailable, rejects the key or keeps throttling requests, the command starts no more requests. In either case, it saves successful translations and exits with code 1; run it again to translate the rest. Ctrl+C or SIGTERM also stops new requests: the command waits for the requests in flight, saves what came back and exits with code 1. Press Ctrl+C again to quit at once without saving them. A new message, or one without forms, gets a language only when all its forms succeed, and then gets the source's selectors.
 
 A translation that comes back empty, drops, adds or changes a variable or markup tag, or breaks markup nesting isn't saved. Fixed-count plural forms can spell out the count instead of repeating its variable, as in “one item” or “two items”; other variables and formatting still have to match. The command lists rejected translations, saves the other messages and exits with code 1. General Translation requests time out after 5 minutes.
+
+**Changed source messages**
+
+When a source message changes, the command translates it again in every locale. To tell which translations are outdated, it records what each translation was made from in `project.translations.lock.json` next to `project.inlang`: a hash of the source message and of the translation. Commit that file. The first run records the existing translations as they are, so an existing project needs no setup step, and translations that were already outdated then aren't detected: delete them to have them translated again.
+
+A translation edited by hand after it was translated is never overwritten. When its source message changes, the command lists it once and keeps it; delete it to have it translated again. Translations that existed before the first run count as translated, so they are translated again when their source changes. To only add missing translations, run with `--no-update-changed`. If the lock file can't be read, for example after a merge conflict, the command says so, leaves it as it is and translates nothing again.
 
 ## `check`
 
