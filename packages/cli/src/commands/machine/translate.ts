@@ -22,6 +22,7 @@ import {
 } from "./machineTranslateBundle.js";
 import {
   GT_SETUP_URL,
+  isCodingAgent,
   MachineTranslateError,
   parseMachineTranslateProviderName,
   PROVIDER_ENV,
@@ -41,6 +42,9 @@ import {
   writeLock,
 } from "./translationLock.js";
 import { isInteractive } from "../cloud/index.js";
+import { setupCi } from "./setupCi.js";
+
+type TranslateOptions = { project: string; browser: boolean; setupCi?: true };
 
 export const translate = new Command()
   .command("translate")
@@ -64,15 +68,34 @@ export const translate = new Command()
     "Sign in to General Translation with a code instead of a browser on this machine, also outside a terminal, as for coding agents.",
   )
   .option(
+    "--setup-ci",
+    "Set up General Translation in GitHub Actions instead of translating: create a key for CI, set it as a repository secret, and offer a workflow.",
+  )
+  .option(
     "--provider <name>",
     `Translation provider for this project: google, deepl, openai, gt or demosjarco. Commit it in a package.json script; ${PROVIDER_ENV} in the shell overrides it, and it overrides .env.local and .env.`,
   )
   .description("Machine translate bundles.")
-  .action(async (args: { force: boolean; project: string }) => {
+  .action(async (args: TranslateOptions) => {
     let exitCode = 0;
     try {
       const project = await getInlangProject({ projectPath: args.project });
-      await translateAndSave({ project, path: args.project });
+      if (args.setupCi) {
+        const isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+        await setupCi({
+          projectPath: args.project,
+          settings: await project.settings.get(),
+          env: process.env,
+          // An agent in a terminal can't answer a question.
+          interactive: isTTY && !process.env.CI && !isCodingAgent(process.env),
+          noBrowser: signInWithCode({
+            browser: args.browser,
+            isTTY,
+            env: process.env,
+          }),
+          noBrowserRequested: !args.browser,
+        });
+      } else await translateAndSave({ project, path: args.project });
     } catch (error) {
       if (error instanceof MachineTranslateError) log.error(error.message);
       else logError(error);

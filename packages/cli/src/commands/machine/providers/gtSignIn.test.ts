@@ -7,6 +7,7 @@ import { UserAuthError } from "@generaltranslation/auth";
 import type { ProjectSettings } from "@inlang/sdk";
 import { log } from "../../../utilities/log.js";
 import {
+  createGtCiKey,
   findGtProjectId,
   readGtCredentials,
   shareGtProjectId,
@@ -1204,5 +1205,33 @@ describe("signInToGt", () => {
       "Which General Translation organization should the project belong to?",
       expect.objectContaining({ type: "select" }),
     );
+  });
+});
+
+describe("createGtCiKey", () => {
+  test("makes a separate, named key that may only translate, and saves nothing", async () => {
+    const output = captureLog();
+    const dir = tree({ "gt.config.json": '{"projectId":"prj_1"}' });
+    const gt = fakeAccount(fakeApi(), { signedIn: true });
+    expect(
+      await createGtCiKey({
+        dir,
+        settings,
+        env: {},
+        name: "inlang machine translate CI (acme/web)",
+        account: gt.account,
+      }),
+    ).toEqual({ apiKey: API_KEY, projectId: "prj_1" });
+    expect(gt.requests.map(({ path, body }) => ({ path, body }))).toEqual([
+      {
+        path: "/v2/projects/prj_1/api-keys",
+        body: {
+          name: "inlang machine translate CI (acme/web)",
+          permissions: ["project:translations:generate"],
+        },
+      },
+    ]);
+    expect(fs.existsSync(nodePath.join(dir, ".env.local"))).toBe(false);
+    expect(output()).not.toContain(API_KEY);
   });
 });

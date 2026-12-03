@@ -151,9 +151,42 @@ const defaultAccount: GtAccount = {
  * tracked or symlinked `.env.local` fails before the sign-in.
  */
 export function signInToGt(
-  args: Parameters<typeof signInAndSaveKey>[0],
+  args: SignInArgs,
 ): Promise<GtCredentials | undefined> {
-  return signInAndSaveKey(args).catch((error: unknown) => {
+  return withInlangSignInErrors(signInAndSaveKey(args));
+}
+
+/**
+ * Signs in and picks or creates the project as `signInToGt` does, and
+ * creates another key named `name` that may only translate, for CI. The key
+ * is returned, never saved or printed. A created project's ID is saved to
+ * `dir/.env.local`, as by `signInToGt`.
+ */
+export function createGtCiKey(
+  args: SignInArgs & { name: string },
+): Promise<(GtCredentials & { projectId: string }) | undefined> {
+  return withInlangSignInErrors(
+    (async () => {
+      const project = await signInForProject(args);
+      if (!project) return undefined;
+      if (project.createdProject) {
+        log.success(
+          [
+            "Created the General Translation project and saved its ID to .env.local.",
+            ...(project.addedIgnoreRule
+              ? ["Added .env.local to .gitignore."]
+              : []),
+          ].join("\n"),
+        );
+      }
+      const key = await createKey(project, args.name);
+      return { apiKey: key.key, projectId: project.projectId };
+    })(),
+  );
+}
+
+function withInlangSignInErrors<T>(signIn: Promise<T>): Promise<T> {
+  return signIn.catch((error: unknown) => {
     // The auth package's errors say to run `gt login`, which inlang users may
     // not have installed.
     if (error instanceof Error && error.message.includes("`gt login`")) {
@@ -171,7 +204,7 @@ export function signInToGt(
   });
 }
 
-async function signInAndSaveKey(args: {
+type SignInArgs = {
   dir: string;
   settings: ProjectSettings;
   env: Record<string, string | undefined>;
@@ -182,7 +215,61 @@ async function signInAndSaveKey(args: {
   noBrowser?: boolean;
   prompt?: Prompt;
   account?: GtAccount;
-}): Promise<GtCredentials | undefined> {
+};
+
+async function signInAndSaveKey(
+  args: SignInArgs,
+): Promise<GtCredentials | undefined> {
+  const project = await signInForProject(args);
+  if (!project) return undefined;
+  const { dir, projectId } = project;
+  const key = await createKey(project, KEY_NAME);
+
+  // The key's project ID is kept next to it in .env.local, which names this
+  // project already after a failed key. One in .env alone doesn't count: the
+  // project ID is shared from .env.local, and .env may change.
+  const savedProjectId =
+    parseEnvFile(
+      await fs
+        .readFile(nodePath.join(dir, ".env.local"), "utf8")
+        .catch(() => ""),
+    ).GT_PROJECT_ID === projectId;
+  const addedIgnoreRuleWithKey = await appendToEnvLocal({
+    dir,
+    text: `${savedProjectId ? "" : `GT_PROJECT_ID=${projectId}\n`}GT_DEV_API_KEY=${key.key}\n`,
+  });
+  log.success(
+    [
+      ...(project.createdProject
+        ? ["Created the General Translation project."]
+        : []),
+      "Saved the API key to .env.local.",
+      ...(project.addedIgnoreRule || addedIgnoreRuleWithKey
+        ? ["Added .env.local to .gitignore."]
+        : []),
+    ].join("\n"),
+  );
+  return { apiKey: key.key, projectId };
+}
+
+type GtProject = {
+  dir: string;
+  projectId: string;
+  client: ReturnType<typeof createApiClient>;
+  createdProject: boolean;
+  /** Whether saving a created project's ID added .env.local to .gitignore. */
+  addedIgnoreRule: boolean;
+};
+
+/**
+ * Signs in unless gt's sign-in is valid, and resolves the project `dir`'s
+ * .env files, gt.config.json or `env` name, else the one the user picks or
+ * creates; a created project's ID is saved to `dir/.env.local`. Resolves
+ * `undefined` without a sign-in (see `signInToGt`) or if the user cancels.
+ */
+async function signInForProject(
+  args: SignInArgs,
+): Promise<GtProject | undefined> {
   const {
     dir,
     settings,
@@ -333,12 +420,20 @@ async function signInAndSaveKey(args: {
       text: `GT_PROJECT_ID=${projectId}\n`,
     });
   }
+  return { dir, projectId, client, createdProject, addedIgnoreRule };
+}
+
+/** Creates a key named `name` for `project` that may only translate. */
+async function createKey(
+  { client, projectId, createdProject }: GtProject,
+  name: string,
+): Promise<{ key: string }> {
   log.start("Creating a General Translation API key...");
   const { data: key } = await createProjectApiKey({
     client,
     path: { projectId },
     body: {
-      name: KEY_NAME,
+      name,
       permissions: [ProjectApiKeyPermission["PROJECT:TRANSLATIONS:GENERATE"]],
     },
     throwOnError: true,
@@ -362,30 +457,7 @@ async function signInAndSaveKey(args: {
       { cause: error },
     );
   });
-
-  // The key's project ID is kept next to it in .env.local, which names this
-  // project already after a failed key. One in .env alone doesn't count: the
-  // project ID is shared from .env.local, and .env may change.
-  const savedProjectId =
-    parseEnvFile(
-      await fs
-        .readFile(nodePath.join(dir, ".env.local"), "utf8")
-        .catch(() => ""),
-    ).GT_PROJECT_ID === projectId;
-  const addedIgnoreRuleWithKey = await appendToEnvLocal({
-    dir,
-    text: `${savedProjectId ? "" : `GT_PROJECT_ID=${projectId}\n`}GT_DEV_API_KEY=${key.key}\n`,
-  });
-  log.success(
-    [
-      ...(createdProject ? ["Created the General Translation project."] : []),
-      "Saved the API key to .env.local.",
-      ...(addedIgnoreRule || addedIgnoreRuleWithKey
-        ? ["Added .env.local to .gitignore."]
-        : []),
-    ].join("\n"),
-  );
-  return { apiKey: key.key, projectId };
+  return key;
 }
 
 /**

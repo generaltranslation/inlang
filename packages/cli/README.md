@@ -220,6 +220,14 @@ To commit the project's provider choice, pass `--provider` in the script that ru
 
 `--provider` takes the same values as `INLANG_MACHINE_TRANSLATE_PROVIDER` (`gt`, `google`, `deepl`, `openai` or `demosjarco`) and works the same in every shell, including Windows. `INLANG_MACHINE_TRANSLATE_PROVIDER` in the shell overrides it for one machine, and it overrides the setting in `.env.local` and `.env`. With `--provider gt`, a run in CI without a General Translation key fails instead of using the community service.
 
+**Set up CI**
+
+```bash
+npx @inlang/cli machine translate --setup-ci --project ./project.inlang
+```
+
+This signs you in to General Translation if needed, creates an API key for CI that can only translate (separate from your `.env.local` development key, and never saved to disk), and sets it and the project ID as the `GT_API_KEY` and `GT_PROJECT_ID` repository secrets with the [GitHub CLI](https://cli.github.com). Without `gh`, it prints both values once, with a link to the repository's secrets page. Then it asks whether to add `.github/workflows/translate.yml`: on pushes to the default branch that change the base locale's messages, the workflow translates, runs `check` and opens or updates a pull request with the translations. It never overwrites an existing workflow. For the pull request, allow GitHub Actions to create pull requests in the repository's Settings > Actions > General. Each run creates another key; revoke old ones in the project's API keys page on the dashboard. Without a terminal, add `--no-browser` to sign in with a code; the workflow is then printed instead of written.
+
 **Bring your own key**
 
 To use your own translation API key instead, see the [BYOK setup guide](https://inlang.com/m/2qj2w8pu/app-inlang-cli/byok).
