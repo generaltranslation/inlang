@@ -1,5 +1,12 @@
 # @inlang/plugin-t-function-matcher
 
+## 2.0.43
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 2.0.42
 
 ### Patch Changes

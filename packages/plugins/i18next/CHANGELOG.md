@@ -1,5 +1,12 @@
 # @inlang/plugin-i18next
 
+## 6.5.6
+
+### Patch Changes
+
+- Updated dependencies [324e183]
+  - @inlang/sdk@4.3.1
+
 ## 6.5.5
 
 ### Patch Changes
