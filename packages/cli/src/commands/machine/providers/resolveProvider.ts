@@ -213,8 +213,8 @@ export async function resolveMachineTranslateProvider(args: {
       );
       // An annotation shows on the run's summary page, where the log line isn't seen.
       if (args.env.GITHUB_ACTIONS === "true") {
-        console.log(
-          `::notice title=Machine translation::No translation provider configured, so the community service is used. To use General Translation, set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}/?utm_source=inlang&utm_medium=cli&utm_content=ci_notice. To use the community service without this notice, set ${PROVIDER_ENV}=demosjarco.`,
+        process.stdout.write(
+          `::notice title=Machine translation::No translation provider configured, so the community service is used. To use General Translation, set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}/?utm_source=inlang&utm_medium=cli&utm_content=ci_notice. To use the community service without this notice, set ${PROVIDER_ENV}=demosjarco.\n`,
         );
       }
       return createCommunityProvider(env);

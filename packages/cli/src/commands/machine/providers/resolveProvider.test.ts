@@ -481,7 +481,9 @@ test.each([
   "GitHub Actions gets a notice for the community service without a provider (%j)",
   async (env, notices) => {
     vi.spyOn(log, "info").mockImplementation(() => undefined);
-    const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
+    const stdout = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
     await resolve({ env: { CI: "true", GITHUB_ACTIONS: "true", ...env } });
     const lines = stdout.mock.calls.filter(([line]) =>
       String(line).startsWith("::notice"),
@@ -490,7 +492,7 @@ test.each([
       notices
         ? [
             [
-              "::notice title=Machine translation::No translation provider configured, so the community service is used. To use General Translation, set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=cli&utm_content=ci_notice. To use the community service without this notice, set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
+              "::notice title=Machine translation::No translation provider configured, so the community service is used. To use General Translation, set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=cli&utm_content=ci_notice. To use the community service without this notice, set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.\n",
             ],
           ]
         : [],
