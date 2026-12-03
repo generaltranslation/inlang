@@ -152,7 +152,11 @@ export type LocaleRedirect = {
  *
  * Mirrors the locale redirect behavior in generaltranslation.com's proxy.
  */
-const REGION_LOCALE_PREFIX_RE = /^\/([a-zA-Z]{2,3}-[a-zA-Z0-9]{2,8})(\/.*)?$/;
+// Match valid BCP-47 language + script/region subtags (e.g. zh-CN, zh-Hans,
+// zh-Hans-CN, es-419, fr-FR) without colliding with hyphenated page slugs like
+// `/not-found`.
+const REGION_LOCALE_PREFIX_RE =
+  /^\/([a-zA-Z]{2,3}(?:-[a-zA-Z]{4})?-(?:[a-zA-Z]{2}|\d{3})|[a-zA-Z]{2,3}-[a-zA-Z]{4})(\/.*)?$/;
 const CASED_LOCALE_PREFIX_RE = /^\/([a-zA-Z]{2,3})(\/.*)?$/;
 
 export function resolveLocaleVariantRedirect(

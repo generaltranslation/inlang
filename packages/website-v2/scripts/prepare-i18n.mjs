@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -65,7 +66,10 @@ export function prepareI18n() {
 
   // 2. Stage English source Markdown & docs TOC under content-i18n/<baseLocale>/
   // so `gt translate` can read [locale] paths without polluting root docs/blog.
+  // Recreate the staged base-locale tree so deleted/renamed docs don't linger,
+  // without clearing target locale translations.
   const baseI18nDir = path.join(i18nDir, baseLocale);
+  rmSync(baseI18nDir, { recursive: true, force: true });
   const docsSrc = path.join(repoRoot, "docs");
   const blogSrc = path.join(repoRoot, "blog");
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_LOCALE,
+  SITE_URL,
   extractLocaleFromPathname,
   isNonLocalizedPath,
   isSupportedLocale,
@@ -132,22 +133,46 @@ export async function getLocalizedBlogMarkdown(
   return loader();
 }
 
+const SITE_HOST = new URL(SITE_URL).host;
+
 /**
- * Rewrites internal site-root links in rendered Markdown HTML so navigation
- * inside docs and blog posts preserves the active locale prefix.
+ * Rewrites internal site links (both root-relative `/...` and same-site
+ * `https://inlang.com/...` URLs) in rendered Markdown HTML so navigation
+ * inside docs, blog posts, and marketplace pages preserves the active locale.
  */
 export function localizeInternalHtmlLinks(
   html: string,
   locale: SupportedLocale,
 ): string {
-  return html.replace(/href=(["'])(\/[^"']*)\1/gi, (match, quote, rawHref) => {
+  return html.replace(/href=(["'])([^"']+)\1/gi, (match, quote, rawHref) => {
     const href = String(rawHref);
-    if (href.startsWith("//")) return match;
-    const pathMatch = href.match(/^([^?#]*)([?#].*)?$/);
-    const pathname = pathMatch?.[1] ?? "";
-    const suffix = pathMatch?.[2] ?? "";
-    if (!pathname || isNonLocalizedPath(pathname)) return match;
-    if (extractLocaleFromPathname(pathname).locale) return match;
-    return `href=${quote}${withLocalePrefix(pathname, locale)}${suffix}${quote}`;
+    if (href.startsWith("//") || href.startsWith("#")) return match;
+
+    // Root-relative internal links
+    if (href.startsWith("/")) {
+      const pathMatch = href.match(/^([^?#]*)([?#].*)?$/);
+      const pathname = pathMatch?.[1] ?? "";
+      const suffix = pathMatch?.[2] ?? "";
+      if (!pathname || isNonLocalizedPath(pathname)) return match;
+      if (extractLocaleFromPathname(pathname).locale) return match;
+      return `href=${quote}${withLocalePrefix(pathname, locale)}${suffix}${quote}`;
+    }
+
+    // Same-site absolute links (e.g. https://inlang.com/c/plugins)
+    if (/^https?:\/\//i.test(href)) {
+      let parsed: URL;
+      try {
+        parsed = new URL(href);
+      } catch {
+        return match;
+      }
+      if (parsed.host !== SITE_HOST) return match;
+      if (isNonLocalizedPath(parsed.pathname)) return match;
+      if (extractLocaleFromPathname(parsed.pathname).locale) return match;
+      parsed.pathname = withLocalePrefix(parsed.pathname, locale);
+      return `href=${quote}${parsed.toString()}${quote}`;
+    }
+
+    return match;
   });
 }

@@ -54,7 +54,7 @@ describe("LanguageSwitcher", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("closes without calling setLocale when clicking the active locale, Escape, or outside", () => {
+  it("closes on active-locale click, scoped Escape, outside click, and focus blur", () => {
     render(
       <div>
         <LanguageSwitcher />
@@ -62,6 +62,7 @@ describe("LanguageSwitcher", () => {
       </div>,
     );
     const trigger = screen.getByRole("button", { name: "Choose language" });
+    const outside = screen.getByRole("button", { name: "Outside" });
 
     // Clicking active locale closes without setLocale
     fireEvent.click(trigger);
@@ -69,15 +70,26 @@ describe("LanguageSwitcher", () => {
     expect(runtimeMocks.setLocale).not.toHaveBeenCalled();
     expect(screen.queryByRole("listbox")).toBeNull();
 
-    // Pressing Escape closes and restores focus to trigger
+    // Pressing Escape inside the picker closes and restores focus to trigger
     fireEvent.click(trigger);
-    fireEvent.keyDown(document, { key: "Escape" });
+    const zhOption = screen.getByRole("option", { name: /中文/i });
+    zhOption.focus();
+    fireEvent.keyDown(zhOption, { key: "Escape" });
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(document.activeElement).toBe(trigger);
 
+    // Tabbing / blurring focus out of the picker closes it and Escape elsewhere doesn't steal focus
+    fireEvent.click(trigger);
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    fireEvent.blur(trigger, { relatedTarget: outside });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    outside.focus();
+    fireEvent.keyDown(outside, { key: "Escape" });
+    expect(document.activeElement).toBe(outside);
+
     // Clicking outside closes
     fireEvent.click(trigger);
-    fireEvent.mouseDown(screen.getByRole("button", { name: "Outside" }));
+    fireEvent.mouseDown(outside);
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });

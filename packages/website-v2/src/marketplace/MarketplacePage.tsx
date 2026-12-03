@@ -10,6 +10,9 @@ import { getStandaloneSiteRedirectForPath } from "./legacyRedirects";
 import { initMarkdownInteractive } from "../components/markdown-interactive";
 import { getGithubRepoMetrics } from "../github-stars-cache";
 import { m } from "../paraglide/messages";
+import { getLocale } from "../paraglide/runtime";
+import { DEFAULT_LOCALE, isSupportedLocale } from "../i18n/config";
+import { localizeInternalHtmlLinks } from "../i18n/contentLoader";
 
 const loadedImports = new Set<string>();
 
@@ -238,18 +241,27 @@ export default function MarketplacePage({
                   </button>
                 );
 
+                const currentLocale = getLocale();
+                const activeLocale = isSupportedLocale(currentLocale)
+                  ? currentLocale
+                  : DEFAULT_LOCALE;
+                const localizedMarkdown = localizeInternalHtmlLinks(
+                  data.markdown,
+                  activeLocale,
+                );
+
                 // Check if markdown starts with an h1
-                const hasH1 = /^<h1[\s>]/i.test(data.markdown.trim());
+                const hasH1 = /^<h1[\s>]/i.test(localizedMarkdown.trim());
 
                 if (hasH1) {
                   // Extract h1 content and rest of markdown
-                  const h1Match = data.markdown.match(
+                  const h1Match = localizedMarkdown.match(
                     /^(<h1[^>]*>.*?<\/h1>)/is,
                   );
                   const h1Html = h1Match ? h1Match[1] : "";
                   const restHtml = h1Match
-                    ? data.markdown.slice(h1Match[0].length)
-                    : data.markdown;
+                    ? localizedMarkdown.slice(h1Match[0].length)
+                    : localizedMarkdown;
 
                   return (
                     <>
@@ -295,7 +307,7 @@ export default function MarketplacePage({
                             event.preventDefault();
                           }
                         }}
-                        dangerouslySetInnerHTML={{ __html: data.markdown }}
+                        dangerouslySetInnerHTML={{ __html: localizedMarkdown }}
                       />
                     </>
                   );

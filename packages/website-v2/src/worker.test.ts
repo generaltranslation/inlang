@@ -77,6 +77,25 @@ describe("worker", () => {
     );
   });
 
+  it("preserves hyphenated page routes like /not-found when adding a locale prefix", async () => {
+    const { response } = await get("/not-found");
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://inlang.com/en/not-found",
+    );
+  });
+
+  it("ignores malformed PARAGLIDE_LOCALE cookies and falls back to Accept-Language", async () => {
+    const { response } = await get("/docs/introduction", CHROME, undefined, {
+      cookie: "PARAGLIDE_LOCALE=%",
+      "accept-language": "zh-CN,zh;q=0.9",
+    });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://inlang.com/zh/docs/introduction",
+    );
+  });
+
   it("keeps schema endpoints unprefixed", async () => {
     const { response } = await get("/schema/project-settings");
     expect(response.status).toBe(200);

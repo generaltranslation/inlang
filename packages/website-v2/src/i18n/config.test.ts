@@ -59,6 +59,14 @@ describe("i18n config helpers", () => {
       target: "/zh",
       status: 307,
     });
+    expect(resolveLocaleVariantRedirect("/zh-Hans-CN/docs")).toEqual({
+      target: "/zh/docs",
+      status: 307,
+    });
+    expect(resolveLocaleVariantRedirect("/es-419/blog")).toEqual({
+      target: "/en/blog",
+      status: 301,
+    });
     expect(resolveLocaleVariantRedirect("/en-US/blog")).toEqual({
       target: "/en/blog",
       status: 307,
@@ -71,6 +79,7 @@ describe("i18n config helpers", () => {
       target: "/en/docs",
       status: 301,
     });
+    expect(resolveLocaleVariantRedirect("/not-found")).toBeNull();
     expect(resolveLocaleVariantRedirect("/zh/docs")).toBeNull();
     expect(resolveLocaleVariantRedirect("/en")).toBeNull();
     expect(resolveLocaleVariantRedirect("/c/tools")).toBeNull();

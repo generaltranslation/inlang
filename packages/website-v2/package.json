@@ -8,7 +8,7 @@
     "translate": "node ./scripts/translate.mjs",
     "build": "node ./scripts/translate.mjs && vite build && node ./scripts/remove-redirected-pages.mjs",
     "preview": "vite preview",
-    "lint": "node ./scripts/prepare-i18n.mjs && paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations && tsc --noEmit && oxlint",
+    "lint": "node ./scripts/prepare-i18n.mjs && node ./scripts/compile-paraglide.mjs && tsc --noEmit && oxlint",
     "lint:fix": "tsc --noEmit && oxlint --fix",
     "format": "pnpm exec prettier . --write",
     "test": "node ./scripts/prepare-i18n.mjs && vitest run",

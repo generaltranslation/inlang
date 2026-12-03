@@ -98,20 +98,30 @@ export function LanguageSwitcher({
       }
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
     document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
+
+  const handleContainerBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (
+      open &&
+      !containerRef.current?.contains(event.relatedTarget as Node | null)
+    ) {
+      setOpen(false);
+    }
+  };
+
+  const handleContainerKeyDown = (
+    event: React.KeyboardEvent<HTMLDivElement>,
+  ) => {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+  };
 
   const handleSelect = (nextLocale: SupportedLocale) => {
     setOpen(false);
@@ -163,6 +173,8 @@ export function LanguageSwitcher({
   return (
     <div
       ref={containerRef}
+      onBlur={handleContainerBlur}
+      onKeyDown={handleContainerKeyDown}
       className={`relative inline-flex items-center ${className}`}
     >
       <button

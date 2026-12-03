@@ -38,8 +38,12 @@ function getCookieLocale(request: Request): SupportedLocale | null {
   for (const part of cookieHeader.split(";")) {
     const [rawName, ...rest] = part.trim().split("=");
     if (rawName === "PARAGLIDE_LOCALE") {
-      const value = decodeURIComponent(rest.join("="));
-      if (isSupportedLocale(value)) return value;
+      try {
+        const value = decodeURIComponent(rest.join("="));
+        if (isSupportedLocale(value)) return value;
+      } catch {
+        continue;
+      }
     }
   }
   return null;

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { compileParaglide } from "./compile-paraglide.mjs";
 import { prepareI18n } from "./prepare-i18n.mjs";
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,14 +27,7 @@ function runLocalBin(name, args) {
 }
 
 // 1. Compile Paraglide first on fresh CI checkouts so src/paraglide exists for paraglide-context.
-runLocalBin("paraglide-js", [
-  "compile",
-  "--project",
-  "./project.inlang",
-  "--outdir",
-  "./src/paraglide",
-  "--emit-ts-declarations",
-]);
+await compileParaglide();
 
 // 2. Collect source-code context around every Paraglide message call so GT
 // translates messages/en.json with full UI context (messages/en.metadata.json).
