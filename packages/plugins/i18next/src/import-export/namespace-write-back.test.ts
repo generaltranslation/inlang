@@ -88,3 +88,60 @@ test("saveProjectToDirectory writes namespaced files back to their pathPattern",
 		nodeFs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("an edit on disk to one of two overlapping namespaces doesn't drop a saved update to the other", async () => {
+	const dir = nodeFs.mkdtempSync(
+		nodePath.join(nodeOs.tmpdir(), "i18next-overlapping-edit-")
+	);
+	nodeFs.mkdirSync(nodePath.join(dir, "project.inlang"), { recursive: true });
+	// `a:b:c` is the key `c` of `a:b`, or the key `b:c` of `a`
+	nodeFs.writeFileSync(nodePath.join(dir, "ab.json"), '{"c": "C"}');
+	nodeFs.writeFileSync(nodePath.join(dir, "a.json"), '{"d": "D"}');
+	nodeFs.writeFileSync(
+		nodePath.join(dir, "project.inlang/settings.json"),
+		JSON.stringify({
+			baseLocale: "en",
+			locales: ["en"],
+			"plugin.inlang.i18next": {
+				pathPattern: { "a:b": "./ab.json", a: "./a.json" },
+			},
+		})
+	);
+	const project = await loadProjectFromDirectory({
+		path: nodePath.join(dir, "project.inlang"),
+		fs: nodeFs,
+		providePlugins: [plugin as unknown as InlangPlugin],
+	});
+
+	try {
+		// an edit after loading that gives a.json the same bundle
+		nodeFs.writeFileSync(
+			nodePath.join(dir, "a.json"),
+			'{"d": "D", "b:c": "Edited"}'
+		);
+		const message = await project.db
+			.selectFrom("inlang_message")
+			.selectAll()
+			.where("bundle_id", "=", "a:b:c")
+			.executeTakeFirstOrThrow();
+		await project.db
+			.updateTable("inlang_variant")
+			.set({ pattern: [{ type: "text", value: "C!" }] })
+			.where("message_id", "=", message.id)
+			.execute();
+
+		await saveProjectToDirectory({
+			project,
+			path: nodePath.join(dir, "project.inlang"),
+			fs: nodeFs,
+		});
+
+		// the update is written where the project read the bundle
+		expect(
+			JSON.parse(nodeFs.readFileSync(nodePath.join(dir, "ab.json"), "utf-8"))
+		).toStrictEqual({ c: "C!" });
+	} finally {
+		await project.close();
+		nodeFs.rmSync(dir, { recursive: true, force: true });
+	}
+});

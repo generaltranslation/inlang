@@ -209,6 +209,12 @@ export function compareWithLock(args: {
  * unless it filled an outdated translation, if its locale was saved, or if
  * its new texts are on disk, as after a save that failed partway. Only its
  * texts show that: another locale's save can change everything else.
+ *
+ * Texts that change otherwise were edited on disk during the run, which a
+ * save keeps if it doesn't change their file: an edited source
+ * (`editedSources`) keeps the hash of the source that was translated, so that
+ * the next run translates it again, and an edited translation keeps its hash,
+ * so that it stays edited.
  */
 export function reconcileLock(args: {
   lock: TranslationLock;
@@ -217,8 +223,16 @@ export function reconcileLock(args: {
   /** the translations the run wrote, by `lockKey` */
   written: Map<
     string,
-    { saved: boolean; fromCurrentSource: boolean; texts: string }
+    {
+      saved: boolean;
+      fromCurrentSource: boolean;
+      /** the hash of the source it was translated from */
+      source: string;
+      texts: string;
+    }
   >;
+  /** the bundles whose source texts changed on disk during the run */
+  editedSources?: ReadonlySet<string>;
 }): void {
   for (const [key, after] of args.after) {
     const [locale, id] = key.split("\0") as [string, string];
@@ -229,17 +243,50 @@ export function reconcileLock(args: {
     // reordered, don't show it was written
     const textsWritten =
       after.texts === written?.texts && before?.texts !== written.texts;
+    const sourceEdited = args.editedSources?.has(id) ?? false;
     if (written && (written.saved || textsWritten)) {
       (args.lock[locale] ??= Object.create(null))[id] = {
         source:
-          written.fromCurrentSource || !entry ? after.source : entry.source,
+          written.fromCurrentSource || !entry
+            ? sourceEdited
+              ? written.source
+              : after.source
+            : entry.source,
         target: after.target,
       };
     } else if (entry && before) {
-      if (entry.target === before.target) entry.target = after.target;
-      if (entry.source === before.source) entry.source = after.source;
+      if (entry.target === before.target && after.texts === before.texts)
+        entry.target = after.target;
+      if (entry.source === before.source && !sourceEdited)
+        entry.source = after.source;
     }
   }
+}
+
+/**
+ * The bundles whose source forms differ between the project as a run loaded
+ * it (`before`) and as it loads after the run's save (`after`): their texts
+ * with their literal matches, so that swapping the texts of two plural forms
+ * is a change, in any order. A run doesn't write sources, so these only
+ * change through an edit on disk; the selectors and catch-all matches that
+ * another locale's save can change (see `content`) are left out.
+ */
+export function editedSources(
+  before: BundleNested[],
+  after: BundleNested[],
+  sourceLocale: string,
+): Set<string> {
+  const textsOf = (bundle: BundleNested) => {
+    const message = bundle.messages.find((m) => m.locale === sourceLocale);
+    return message && hash(variantsOf(message).map(stableJson).sort());
+  };
+  const textsBefore = new Map(before.map((b) => [b.id, textsOf(b)]));
+  const edited = new Set<string>();
+  for (const bundle of after) {
+    const texts = textsBefore.get(bundle.id);
+    if (texts !== undefined && texts !== textsOf(bundle)) edited.add(bundle.id);
+  }
+  return edited;
 }
 
 /**

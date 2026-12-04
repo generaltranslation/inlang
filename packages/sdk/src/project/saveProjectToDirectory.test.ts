@@ -1570,11 +1570,16 @@ test("marks the files the project read or wrote as imported", async () => {
 	]);
 	volume.writeFileSync("/repo/de.json", '{"hello": "Hallo!"}');
 	await save();
-	// en was written by the save, de changed on disk
+	// en was written by the save; de changed on disk and is exported from the
+	// bytes the project read
 	expect(imported(1)).toEqual([
 		["en", true],
-		["de", false],
+		["de", true],
 	]);
+	const de = exportFiles.mock.calls[1]![0].files!.find(
+		(f) => f.locale === "de"
+	)!;
+	expect(new TextDecoder().decode(de.content)).toBe('{"hello": "Hallo"}');
 });
 
 test("a file read as another locale keeps its messages", async () => {
@@ -1622,6 +1627,54 @@ test("a file read as another locale keeps its messages", async () => {
 	);
 });
 
+test("a file read as another locale and edited on disk keeps its messages", async () => {
+	// like Android's `values/`: the file of the base locale
+	const plugin: InlangPlugin = {
+		...keepingJsonPlugin(["./{locale}.json"]),
+		toBeImportedFiles: ({ settings }) =>
+			settings.locales.map((locale) => ({
+				locale,
+				path:
+					locale === settings.baseLocale
+						? "./default.json"
+						: `./${locale}.json`,
+			})),
+	};
+	const volume = Volume.fromJSON({
+		"/repo/default.json": '{"hello": "Hello"}',
+		"/repo/project.inlang/settings.json": JSON.stringify({
+			baseLocale: "en",
+			locales: ["en"],
+			modules: [],
+			mock: { pathPattern: ["./{locale}.json"] },
+		}),
+	});
+	const project = await loadProjectFromDirectory({
+		fs: volume as any,
+		path: "/repo/project.inlang",
+		providePlugins: [plugin],
+	});
+	// default.json is now the file of `de`, which has no messages
+	await project.settings.set({
+		...(await project.settings.get()),
+		baseLocale: "de",
+		locales: ["de", "en"],
+	});
+
+	// not passed to the plugin as the bytes read as `en`
+	volume.writeFileSync("/repo/default.json", '{"hello": "Hello!"}');
+
+	await saveProjectToDirectory({
+		fs: volume as any,
+		project,
+		path: "/repo/project.inlang",
+	});
+
+	expect(volume.readFileSync("/repo/default.json", "utf-8")).toBe(
+		'{"hello": "Hello!"}'
+	);
+});
+
 test.each([
 	{
 		name: "changed while deleting its last message",
@@ -1645,11 +1698,13 @@ test.each([
 		conflict: true,
 	},
 	{
+		// the project has nothing new for the file, so the edit stays
 		name: "changed during an otherwise unchanged verbatim export",
 		before: '{ "hello": "Hello" }\n',
 		next: { hello: "Hello" },
 		external: '{"hello":"External"}',
-		conflict: true,
+		conflict: false,
+		kept: true,
 	},
 	{
 		name: "unchanged while deleting its last message",
@@ -1667,7 +1722,7 @@ test.each([
 	},
 ])(
 	"protects a resource $name",
-	async ({ before, next, external, conflict }) => {
+	async ({ before, next, external, conflict, kept }) => {
 		const resourcePath = "/repo/en.json";
 		const volume = Volume.fromJSON({
 			"/repo/project.inlang/settings.json": JSON.stringify({
@@ -1732,6 +1787,9 @@ test.each([
 				if (external === undefined)
 					expect(volume.existsSync(resourcePath)).toBe(false);
 				else expect(volume.readFileSync(resourcePath, "utf8")).toBe(external);
+			} else if (kept) {
+				expect(error).toBeUndefined();
+				expect(volume.readFileSync(resourcePath, "utf8")).toBe(external);
 			} else {
 				expect(error).toBeUndefined();
 				expect(
@@ -1836,4 +1894,283 @@ test("duplicate descriptors keep one baseline when a resource changes during dis
 	} finally {
 		await project.close();
 	}
+});
+
+async function loadProjectWithFiles(files: Record<string, string>) {
+	const volume = Volume.fromJSON({
+		...files,
+		"/repo/project.inlang/settings.json": JSON.stringify({
+			baseLocale: "en",
+			locales: ["en", "de", "fr"],
+			modules: [],
+			mock: { pathPattern: ["./{locale}.json"] },
+		}),
+	});
+	const project = await loadProjectFromDirectory({
+		fs: volume as any,
+		path: "/repo/project.inlang",
+		providePlugins: [keepingJsonPlugin(["./{locale}.json"])],
+	});
+	const writeFile = vi.fn(volume.promises.writeFile);
+	const setTranslation = async (locale: string, key: string, value: string) => {
+		const message = await project.db
+			.selectFrom("inlang_message")
+			.where("bundle_id", "=", key)
+			.where("locale", "=", locale)
+			.select("id")
+			.executeTakeFirst();
+		if (message) {
+			await project.db
+				.updateTable("inlang_variant")
+				.set({ pattern: [{ type: "text", value }] })
+				.where("message_id", "=", message.id)
+				.execute();
+			return;
+		}
+		const { id } = await project.db
+			.insertInto("inlang_message")
+			.values({ bundle_id: key, locale, selectors: [] })
+			.returning("id")
+			.executeTakeFirstOrThrow();
+		await project.db
+			.insertInto("inlang_variant")
+			.values({
+				message_id: id,
+				matches: [],
+				pattern: [{ type: "text", value }],
+			})
+			.execute();
+	};
+	return {
+		project,
+		volume,
+		setTranslation,
+		save: () =>
+			saveProjectToDirectory({
+				fs: { ...volume.promises, writeFile } as any,
+				project,
+				path: "/repo/project.inlang",
+			}),
+		read: (path: string) => String(volume.readFileSync(path, "utf-8")),
+		writtenPaths: () => writeFile.mock.calls.map((call) => String(call[0])),
+		resetWrites: () => writeFile.mockClear(),
+	};
+}
+
+test("a save that adds translations writes only their files", async () => {
+	const en = '{\n  "hello": "Hello",\n  "bye": "Bye"\n}';
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": en,
+		"/repo/de.json": '{"hello": "Hallo"}',
+	});
+	await t.setTranslation("de", "bye", "Tschüss");
+	await t.setTranslation("fr", "hello", "Bonjour");
+
+	await t.save();
+
+	expect(t.writtenPaths().sort()).toEqual(["/repo/de.json", "/repo/fr.json"]);
+	expect(t.read("/repo/en.json")).toBe(en);
+	expect(JSON.parse(t.read("/repo/fr.json"))).toEqual({ hello: "Bonjour" });
+});
+
+test("an edit of the source file after loading survives a save that only changes another locale", async () => {
+	const t = await loadProjectWithFiles({
+		// formatting the plugin doesn't write, so that only the file as read
+		// exports to the same bytes
+		"/repo/en.json": '{ "hello":"Hello" }\n',
+		"/repo/de.json": '{"hello": "Hallo"}',
+	});
+	// e.g. a developer saving en.json while a machine translation runs
+	const edited = '{"hello": "Hello there", "new": "New"}';
+	t.volume.writeFileSync("/repo/en.json", edited);
+	await t.setTranslation("de", "hello", "Hallo!");
+
+	await t.save();
+	expect(t.read("/repo/en.json")).toBe(edited);
+	expect(JSON.parse(t.read("/repo/de.json"))).toEqual({ hello: "Hallo!" });
+
+	// also on the next save, as the project still doesn't change en
+	await t.setTranslation("fr", "hello", "Bonjour");
+	await t.save();
+	expect(t.read("/repo/en.json")).toBe(edited);
+});
+
+test("a file saved on disk as invalid JSON doesn't change how the other files are written", async () => {
+	// formatting the plugin doesn't write, kept only if the plugin keeps the
+	// file byte for byte
+	const fr = '{ "hello":"Bonjour" }\n';
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{"hello": "Hello"}',
+		"/repo/fr.json": fr,
+	});
+	// e.g. a developer saving en.json halfway through typing
+	const typing = '{"hello": "Hello", "bye": ';
+	t.volume.writeFileSync("/repo/en.json", typing);
+	await t.setTranslation("de", "hello", "Hallo");
+
+	await t.save();
+
+	expect(t.writtenPaths()).toEqual(["/repo/de.json"]);
+	expect(t.read("/repo/en.json")).toBe(typing);
+	expect(t.read("/repo/fr.json")).toBe(fr);
+});
+
+test("a save that changes a file's messages exports it over an edit on disk", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{"hello": "Hello"}',
+	});
+	t.volume.writeFileSync("/repo/en.json", '{"hello": "Hey"}');
+	await t.setTranslation("en", "hello", "Hello!");
+
+	await t.save();
+
+	expect(JSON.parse(t.read("/repo/en.json"))).toEqual({ hello: "Hello!" });
+});
+
+test("saving an unchanged project writes nothing", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{\n  "hello": "Hello"\n}',
+		"/repo/de.json": '{\n  "hello": "Hallo"\n}',
+	});
+	// written to descriptions.json, as the plugin can't hold descriptions
+	await t.project.db
+		.updateTable("inlang_bundle")
+		.set({ description: "A greeting" })
+		.where("id", "=", "hello")
+		.execute();
+	await t.save();
+	expect(t.read("/repo/project.inlang/descriptions.json")).toContain(
+		"A greeting"
+	);
+	t.resetWrites();
+
+	await t.save();
+
+	expect(t.writtenPaths()).toEqual([]);
+});
+
+test("a file of several locales that changed on disk gets a new translation", async () => {
+	// e.g. apple-xcstrings: one catalog holds every locale
+	const catalogPlugin: InlangPlugin = {
+		key: "catalog",
+		toBeImportedFiles: ({ settings }) => [
+			{ locale: settings.baseLocale, path: "./catalog.json" },
+		],
+		importFiles: async ({ files }) => {
+			const json = JSON.parse(new TextDecoder().decode(files[0]!.content));
+			const result = { bundles: [], messages: [], variants: [] } as any;
+			for (const [locale, entries] of Object.entries<any>(json)) {
+				for (const [key, value] of Object.entries<string>(entries)) {
+					result.bundles.push({ id: key, declarations: [] });
+					result.messages.push({ bundleId: key, locale, selectors: [] });
+					result.variants.push({
+						messageBundleId: key,
+						messageLocale: locale,
+						matches: [],
+						pattern: [{ type: "text", value }],
+					});
+				}
+			}
+			return result;
+		},
+		exportFiles: async ({ messages, variants, settings }) => {
+			const json: Record<string, Record<string, string>> = {};
+			for (const message of messages) {
+				const variant = variants.find((v) => v.messageId === message.id)!;
+				(json[message.locale] ??= {})[message.bundleId] = (
+					variant.pattern[0] as any
+				).value;
+			}
+			return [
+				{
+					locale: settings.baseLocale,
+					name: "catalog.json",
+					content: new TextEncoder().encode(JSON.stringify(json)),
+				},
+			];
+		},
+	};
+	const volume = Volume.fromJSON({
+		"/repo/catalog.json": JSON.stringify({ en: { hello: "Hello" } }),
+		"/repo/project.inlang/settings.json": JSON.stringify({
+			baseLocale: "en",
+			locales: ["en", "de"],
+			modules: [],
+		}),
+	});
+	const project = await loadProjectFromDirectory({
+		fs: volume as any,
+		path: "/repo/project.inlang",
+		providePlugins: [catalogPlugin],
+	});
+	volume.writeFileSync(
+		"/repo/catalog.json",
+		JSON.stringify({ en: { hello: "Hello", added: "Added" } })
+	);
+	const { id } = await project.db
+		.insertInto("inlang_message")
+		.values({ bundle_id: "hello", locale: "de", selectors: [] })
+		.returning("id")
+		.executeTakeFirstOrThrow();
+	await project.db
+		.insertInto("inlang_variant")
+		.values({
+			message_id: id,
+			matches: [],
+			pattern: [{ type: "text", value: "Hallo" }],
+		})
+		.execute();
+
+	await saveProjectToDirectory({
+		fs: volume as any,
+		project,
+		path: "/repo/project.inlang",
+	});
+
+	const catalog = JSON.parse(String(volume.readFileSync("/repo/catalog.json")));
+	expect(catalog.de).toEqual({ hello: "Hallo" });
+});
+
+test("an edit made during the export of a file edited before fails the save instead of being overwritten", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{"hello": "Hello"}',
+	});
+	t.volume.writeFileSync("/repo/en.json", '{"hello": "Hey"}');
+	await t.setTranslation("en", "hello", "Hello!");
+	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
+	const exportFiles = plugin.exportFiles!;
+	plugin.exportFiles = async (args) => {
+		const files = await exportFiles(args);
+		t.volume.writeFileSync("/repo/en.json", '{"hello": "Later"}');
+		return files;
+	};
+
+	await expect(t.save()).rejects.toThrow("Reload the project");
+	expect(t.read("/repo/en.json")).toBe('{"hello": "Later"}');
+});
+
+test("a plugin that changes its input doesn't change what later exports get", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{ "hello":"Hello" }\n',
+		"/repo/de.json": '{"hello": "Hallo"}',
+	});
+	const edited = '{"hello": "Hello there"}';
+	t.volume.writeFileSync("/repo/en.json", edited);
+	await t.setTranslation("de", "hello", "Hallo!");
+	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
+	const exportFiles = plugin.exportFiles!;
+	plugin.exportFiles = async (args) => {
+		const files = (await exportFiles(args)).map((file) => ({
+			...file,
+			content: file.content.slice(),
+		}));
+		for (const file of args.files ?? []) file.content.fill(32);
+		args.variants.length = 0;
+		return files;
+	};
+
+	await t.save();
+
+	expect(t.read("/repo/en.json")).toBe(edited);
+	expect(JSON.parse(t.read("/repo/de.json"))).toEqual({ hello: "Hallo!" });
 });
