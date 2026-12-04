@@ -6,13 +6,10 @@ import {
   marketplaceItemUrl,
   textOf,
 } from "../../marketplace/categorySeo";
-import { toolFacts } from "../../marketplace/categoryFacts";
-
-const toolsTitle =
-  "Tools for inlang: web editor, VS Code, CLI and i18n library | inlang";
-
-const toolsDescription =
-  "inlang tools work on the project.inlang folder in your Git repo: Fink, a web editor for translators; Sherlock for VS Code; the inlang CLI for checks in CI and machine translation; and Paraglide JS, an i18n library.";
+import { getToolFacts } from "../../marketplace/categoryFacts";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import { DEFAULT_LOCALE, isSupportedLocale } from "../../i18n/config";
 
 type RegistryItem = (typeof registry)[number];
 
@@ -47,21 +44,25 @@ const tools = registry
   });
 
 export const Route = createFileRoute("/c/tools")({
-  head: () =>
-    buildCategoryHead({
+  head: () => {
+    const rawLocale = getLocale();
+    const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+    return buildCategoryHead({
       path: "/c/tools",
-      title: toolsTitle,
-      description: toolsDescription,
+      locale,
+      title: m.tools_meta_title(),
+      description: m.tools_meta_description(),
       items: tools.map((item) => {
         // Items with their own website are listed with that address.
         const standaloneSite = getStandaloneSiteRedirect(item.uniqueID);
         return {
-          name: textOf(item.displayName),
-          description: textOf(item.description),
-          url: standaloneSite?.href ?? marketplaceItemUrl(item),
+          name: textOf(item.displayName, locale),
+          description: textOf(item.description, locale),
+          url: standaloneSite?.href ?? marketplaceItemUrl(item, locale),
         };
       }),
-    }),
+    });
+  },
   component: ToolsPage,
 });
 
@@ -72,11 +73,10 @@ function ToolsPage() {
       <section className="border-b border-slate-200 bg-slate-50 px-6 py-16">
         <div className="mx-auto max-w-6xl">
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-            A tool for every localization need
+            {m.tools_heading()}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-slate-600">
-            Tools for translators, developers and CI. They all work on the same
-            project.inlang folder in your repo.
+            {m.tools_lead()}
           </p>
           <div className="mt-6">
             <Link
@@ -84,7 +84,7 @@ function ToolsPage() {
               params={{ slug: "write-tool" }}
               className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
             >
-              Build your own tool
+              {m.tools_build_your_own_cta()}
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -119,9 +119,11 @@ function ToolsPage() {
 }
 
 function ToolCard({ item }: { item: RegistryItem }) {
-  const facts = toolFacts[item.id];
-  const displayName = textOf(item.displayName);
-  const description = textOf(item.description);
+  const rawLocale = getLocale();
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const facts = getToolFacts()[item.id];
+  const displayName = textOf(item.displayName, locale);
+  const description = textOf(item.description, locale);
   const slug = item.id.replaceAll(".", "-");
   const isExternal = item.keywords
     ?.map((k) => k.toLowerCase())
@@ -155,7 +157,7 @@ function ToolCard({ item }: { item: RegistryItem }) {
           </h3>
           {(isExternal || standaloneSite) && (
             <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
-              External
+              {m.tools_external_badge()}
             </span>
           )}
         </div>
@@ -165,7 +167,7 @@ function ToolCard({ item }: { item: RegistryItem }) {
         {facts && (
           <p className="mt-3 flex-1 text-xs leading-relaxed text-slate-500">
             <span className="font-medium text-slate-700">
-              For {facts.audience}.
+              {m.tools_for_audience({ audience: facts.audience })}
             </span>{" "}
             {facts.use}
           </p>
@@ -240,10 +242,10 @@ function BuildYourOwnCard() {
       </div>
       <div>
         <h3 className="font-semibold text-slate-700 group-hover:text-slate-900">
-          Build your own
+          {m.tools_build_card_title()}
         </h3>
         <p className="mt-1 text-sm text-slate-500">
-          Create and publish your tool
+          {m.tools_build_card_subtitle()}
         </p>
       </div>
     </Link>

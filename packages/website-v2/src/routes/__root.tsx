@@ -1,5 +1,6 @@
 import {
   HeadContent,
+  Link,
   Scripts,
   createRootRoute,
   useRouter,
@@ -15,6 +16,8 @@ import {
   cookieConsentGiven,
   type CookieConsent,
 } from "../cookies";
+import { getLocale, getTextDirection } from "../paraglide/runtime";
+import { m } from "../paraglide/messages";
 
 const GA_MEASUREMENT_ID = "G-5H3SDF7TVZ";
 
@@ -164,7 +167,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <html lang="en">
+    <html lang={getLocale()} dir={getTextDirection()}>
       <head>
         <HeadContent />
       </head>
@@ -187,13 +190,13 @@ function NotFoundPage() {
         <p className="text-6xl font-semibold tracking-tight text-slate-900">
           404
         </p>
-        <p className="mt-3 text-xl text-slate-600">Not found</p>
-        <a
+        <p className="mt-3 text-xl text-slate-600">{m.not_found_short()}</p>
+        <Link
           className="mt-4 inline-block text-sm font-medium text-[#3451b2] transition-colors hover:text-[#3a5ccc]"
-          href="/"
+          to="/"
         >
-          &lt;- Back to homepage
-        </a>
+          &lt;- {m.not_found_back_home()}
+        </Link>
       </div>
     </div>
   );

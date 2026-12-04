@@ -6,11 +6,9 @@ import {
   textOf,
 } from "../../marketplace/categorySeo";
 import { pluginFacts } from "../../marketplace/categoryFacts";
-
-const pluginsTitle = "Plugins for any translation format | inlang";
-
-const pluginsDescription =
-  "inlang plugins import and export the translation files in your Git repo: i18next, next-intl, ICU MessageFormat, Android strings.xml, Apple .strings and .xcstrings, and inlang message format JSON.";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import { DEFAULT_LOCALE, isSupportedLocale } from "../../i18n/config";
 
 type RegistryItem = (typeof registry)[number];
 
@@ -35,17 +33,21 @@ const formatPlugins = plugins.filter((item) => !isCodeMatcher(item));
 const codeMatchers = plugins.filter(isCodeMatcher);
 
 export const Route = createFileRoute("/c/plugins")({
-  head: () =>
-    buildCategoryHead({
+  head: () => {
+    const rawLocale = getLocale();
+    const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+    return buildCategoryHead({
       path: "/c/plugins",
-      title: pluginsTitle,
-      description: pluginsDescription,
+      locale,
+      title: m.plugins_meta_title(),
+      description: m.plugins_meta_description(),
       items: plugins.map((item) => ({
-        name: textOf(item.displayName),
-        description: textOf(item.description),
-        url: marketplaceItemUrl(item),
+        name: textOf(item.displayName, locale),
+        description: textOf(item.description, locale),
+        url: marketplaceItemUrl(item, locale),
       })),
-    }),
+    });
+  },
   component: PluginsPage,
 });
 
@@ -56,15 +58,16 @@ function PluginsPage() {
       <section className="border-b border-slate-200 bg-slate-50 px-6 py-16">
         <div className="mx-auto max-w-6xl">
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-            Plugins for any translation format
+            {m.plugins_heading()}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-slate-600">
-            Plugins import and export your translation files. Pick the plugin
-            for your format, or write your own for a format that is missing.
+            {m.plugins_lead()}
           </p>
           <p className="mt-3 max-w-2xl text-[15px] text-slate-500">
-            To use a plugin, add its module URL to <code>modules</code> and its
-            settings to <code>project.inlang/settings.json</code>. Then run{" "}
+            {m.plugins_setup_hint_prefix()} <code>modules</code>{" "}
+            {m.plugins_setup_hint_mid()}{" "}
+            <code>project.inlang/settings.json</code>.{" "}
+            {m.plugins_setup_hint_suffix()}{" "}
             <code>npx @inlang/cli check --project ./project.inlang</code>.
           </p>
           <div className="mt-6">
@@ -73,7 +76,7 @@ function PluginsPage() {
               params={{ slug: "write-plugin" }}
               className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
             >
-              Build your own plugin
+              {m.plugins_build_your_own_cta()}
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -104,11 +107,10 @@ function PluginsPage() {
           {codeMatchers.length > 0 && (
             <>
               <h2 className="mt-14 text-xl font-semibold tracking-tight">
-                Code matchers for Sherlock
+                {m.plugins_code_matchers_heading()}
               </h2>
               <p className="mt-2 max-w-2xl text-[15px] text-slate-500">
-                These plugins help the Sherlock VS Code extension find messages
-                in your code. They do not read translation files.
+                {m.plugins_code_matchers_lead()}
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {codeMatchers.map((item) => (
@@ -124,9 +126,11 @@ function PluginsPage() {
 }
 
 function PluginCard({ item }: { item: RegistryItem }) {
+  const rawLocale = getLocale();
+  const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const facts = pluginFacts[item.id];
-  const displayName = textOf(item.displayName);
-  const description = textOf(item.description);
+  const displayName = textOf(item.displayName, locale);
+  const description = textOf(item.description, locale);
   const slug = item.id.replaceAll(".", "-");
 
   return (
@@ -161,17 +165,17 @@ function PluginCard({ item }: { item: RegistryItem }) {
         {facts && (
           <dl className="mt-3 flex flex-1 flex-col gap-1 text-xs text-slate-500">
             <div className="flex gap-1.5">
-              <dt className="shrink-0">Format</dt>
+              <dt className="shrink-0">{m.plugins_fact_format()}</dt>
               <dd className="font-medium text-slate-700">{facts.format}</dd>
             </div>
             <div className="flex gap-1.5">
-              <dt className="shrink-0">Key</dt>
+              <dt className="shrink-0">{m.plugins_fact_key()}</dt>
               <dd className="min-w-0 break-all font-mono text-slate-700">
                 {facts.settingsKey}
               </dd>
             </div>
             <div className="flex gap-1.5">
-              <dt className="shrink-0">Path</dt>
+              <dt className="shrink-0">{m.plugins_fact_path()}</dt>
               <dd className="min-w-0 break-all font-mono text-slate-700">
                 {facts.pathPattern}
               </dd>
@@ -225,10 +229,10 @@ function BuildYourOwnCard() {
       </div>
       <div>
         <h3 className="font-semibold text-slate-700 group-hover:text-slate-900">
-          Build your own
+          {m.plugins_build_card_title()}
         </h3>
         <p className="mt-1 text-sm text-slate-500">
-          Create and publish your plugin
+          {m.plugins_build_card_subtitle()}
         </p>
       </div>
     </Link>

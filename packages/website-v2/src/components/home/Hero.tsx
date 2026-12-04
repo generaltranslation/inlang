@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   CheckCircleIcon,
   ClaudeAppIcon,
@@ -8,56 +9,30 @@ import {
   WrenchIcon,
 } from "./icons";
 import { MonoLabel } from "./Section";
-
-const agentSteps = [
-  { icon: <TranslateIcon color="#9fd3dc" />, label: "translate" },
-  { icon: <CheckCircleIcon color="#9fd3dc" />, label: "check" },
-  { icon: <WrenchIcon color="#9fd3dc" />, label: "fix" },
-  { icon: <PullRequestIcon color="#9fd3dc" />, label: "open a pull request" },
-];
-
-const leftTools = [
-  { role: "Translators", name: "Fink, web editor" },
-  { role: "Developers", name: "Sherlock, VS Code" },
-  { role: "Designers", name: "Parrot, Figma" },
-];
-
-const rightTools = [
-  { role: "Your app", name: "Paraglide JS" },
-  { role: "CI", name: "inlang CLI" },
-  { role: "Custom tools", name: "+ Build your own", dashed: true },
-];
-
-const badges = [
-  "Open source",
-  "Nothing to host",
-  "Agents need no account or API key",
-];
+import { m } from "../../paraglide/messages";
 
 export function Hero({ stars }: { stars: string }) {
   return (
     <section className="mx-auto max-w-[1120px] px-4 pt-16 sm:px-6 md:pt-20">
       <h1 className="max-w-[760px] text-[40px] leading-[1.04] font-bold tracking-[-0.04em] text-balance sm:text-[56px] md:text-[60px]">
-        The Git-based translation management system
+        {m.home_hero_heading()}
       </h1>
       <p className="mt-5 max-w-[640px] text-[18px] leading-[1.6] text-ink-muted">
-        Translations are files in your repo. Your coding agent translates them
-        with your code as context. It runs inlang check, fixes failures and
-        opens a pull request. Translators edit in Fink, a web editor. Open
-        source. Nothing to host.
+        {m.home_hero_body()}
       </p>
       <div className="mt-7 flex flex-wrap items-center gap-4">
-        <a
-          href="/m/2qj2w8pu/app-inlang-cli"
+        <Link
+          to="/m/$uid/$slug"
+          params={{ uid: "2qj2w8pu", slug: "app-inlang-cli" }}
           className="rounded-[10px] bg-ink px-6 py-3 text-[15px] font-semibold text-paper transition-opacity hover:opacity-85"
         >
-          Get started
-        </a>
+          {m.home_hero_get_started()}
+        </Link>
         <a
           href="https://github.com/opral/inlang"
           className="rounded-[10px] border border-[#d9d5cc] bg-white px-5 py-[11px] text-[15px] font-semibold transition-colors hover:border-ink-faint"
         >
-          ★ Star on GitHub{" "}
+          {m.home_hero_star_github()}{" "}
           <span className="font-medium text-ink-faint">{stars}</span>
         </a>
       </div>
@@ -67,6 +42,28 @@ export function Hero({ stars }: { stars: string }) {
 }
 
 function HeroDiagram() {
+  const leftTools = [
+    { role: m.home_hero_role_translators(), name: m.home_hero_tool_fink() },
+    { role: m.home_hero_role_developers(), name: m.home_hero_tool_sherlock() },
+    { role: m.home_hero_role_designers(), name: m.home_hero_tool_parrot() },
+  ];
+
+  const rightTools = [
+    { role: m.home_hero_role_your_app(), name: m.home_hero_tool_paraglide() },
+    { role: m.home_hero_role_ci(), name: m.home_hero_tool_cli() },
+    {
+      role: m.home_hero_role_custom_tools(),
+      name: m.home_hero_tool_build_own(),
+      dashed: true,
+    },
+  ];
+
+  const badges = [
+    m.home_hero_badge_open_source(),
+    m.home_hero_badge_nothing_to_host(),
+    m.home_hero_badge_no_account(),
+  ];
+
   return (
     <div className="mt-9 rounded-[22px] bg-panel px-5 pt-10 pb-8 sm:px-10 md:px-12 md:pt-14 md:pb-10">
       <div className="mx-auto max-w-[920px]">
@@ -74,8 +71,8 @@ function HeroDiagram() {
         <div className="mx-auto h-9 w-0 border-l-2 border-ink" />
         <div className="flex flex-col gap-4 md:flex-row md:items-stretch md:gap-0">
           <div className="flex flex-col gap-4 md:flex-1 md:justify-between md:gap-[18px]">
-            {leftTools.map((tool) => (
-              <div key={tool.name} className="flex items-center">
+            {leftTools.map((tool, index) => (
+              <div key={index} className="flex items-center">
                 <ToolChip {...tool} />
                 <Wire />
               </div>
@@ -83,8 +80,8 @@ function HeroDiagram() {
           </div>
           <RepoBox />
           <div className="flex flex-col gap-4 md:flex-1 md:justify-between md:gap-[18px]">
-            {rightTools.map((tool) => (
-              <div key={tool.name} className="flex items-center">
+            {rightTools.map((tool, index) => (
+              <div key={index} className="flex items-center">
                 <Wire dashed={tool.dashed} />
                 <ToolChip {...tool} />
               </div>
@@ -92,9 +89,9 @@ function HeroDiagram() {
           </div>
         </div>
         <ul className="mt-7 flex flex-wrap justify-center gap-x-7 gap-y-2">
-          {badges.map((badge) => (
+          {badges.map((badge, index) => (
             <li
-              key={badge}
+              key={index}
               className="flex items-center gap-2 text-[14px] text-ink-secondary"
             >
               <span
@@ -113,6 +110,22 @@ function HeroDiagram() {
 }
 
 function AgentCard() {
+  const agentSteps = [
+    {
+      icon: <TranslateIcon color="#9fd3dc" />,
+      label: m.home_hero_step_translate(),
+    },
+    {
+      icon: <CheckCircleIcon color="#9fd3dc" />,
+      label: m.home_hero_step_check(),
+    },
+    { icon: <WrenchIcon color="#9fd3dc" />, label: m.home_hero_step_fix() },
+    {
+      icon: <PullRequestIcon color="#9fd3dc" />,
+      label: m.home_hero_step_pr(),
+    },
+  ];
+
   return (
     <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-[18px] gap-y-3 rounded-2xl bg-ink px-4 py-3.5 text-paper sm:flex-nowrap sm:pr-[22px]">
       <div className="flex gap-1.5">
@@ -125,7 +138,7 @@ function AgentCard() {
       />
       <ul className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
         {agentSteps.map((step, index) => (
-          <li key={step.label} className="flex items-center gap-3.5">
+          <li key={index} className="flex items-center gap-3.5">
             {index > 0 && (
               <span
                 aria-hidden="true"
@@ -183,7 +196,7 @@ function RepoBox() {
   return (
     <div className="order-first flex min-w-[220px] flex-col items-center gap-3 rounded-2xl border-[1.5px] border-ink bg-white px-7 py-6 md:order-none md:justify-center">
       <span className="font-mono text-[12px] font-semibold text-cyan-700">
-        your Git repo
+        {m.home_hero_repo_label()}
       </span>
       <div
         aria-hidden="true"
@@ -196,7 +209,9 @@ function RepoBox() {
       <span className="font-mono text-[15px] font-semibold">
         project.inlang
       </span>
-      <span className="text-[12.5px] text-ink-faint">open file format</span>
+      <span className="text-[12.5px] text-ink-faint">
+        {m.home_hero_repo_sublabel()}
+      </span>
     </div>
   );
 }

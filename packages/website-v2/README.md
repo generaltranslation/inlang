@@ -32,6 +32,27 @@ Analytics go to General Translation's "Cloud" PostHog project through the
 `.inlang.com` (`src/cookies.ts`, `src/components/CookieBanner.tsx`). Session
 recording and Google Analytics are gated on cookie consent.
 
+## Localization (Build-Time)
+
+`inlang.com` uses **Paraglide JS** (`@inlang/paraglide-js`) for typed UI
+messages and always-prefixed locale routing (`/en/...`, `/zh/...`), paired with
+the **General Translation CLI** (`gt` + `@generaltranslation/paraglide-js`) to
+translate UI messages (`messages/en.json`), docs (`../../docs/*.md`,
+`table_of_contents.json`), and blog posts (`../../blog/**/*.md`) at build time.
+
+- **Source of truth**: English UI strings live in `messages/en.json`; English
+  docs and blog Markdown stay in `../../docs/` and `../../blog/`.
+- **Build-time only**: Generated translations (`messages/zh.json`,
+  `messages/*.metadata.json`, `content-i18n/`, `src/paraglide/`, `gt-lock.json`) are
+  gitignored and produced during `pnpm build` by `scripts/translate.mjs`.
+- **Cloudflare Builds credential**: Set `GT_API_KEY` as a build-time secret in
+  Cloudflare Builds (project ID `prj_vkpo7i4quxoxvi30168eveiv` is configured in
+  `gt.config.json`). When `GT_API_KEY` is unset (e.g. local development or fork
+  PRs), the build skips `gt translate` and localized routes fall back to
+  English.
+- **Adding a locale**: Add the locale code to `project.inlang/settings.json`,
+  `gt.config.json`, `src/i18n/config.ts`, and `scripts/remove-redirected-pages.mjs`.
+
 Welcome to your new TanStack app!
 
 # Getting Started

@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import viteTsConfigPaths from "vite-tsconfig-paths";
@@ -9,6 +13,16 @@ import { githubStarsPlugin } from "./src/ssg/github-stars-plugin";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { getStandaloneSiteRedirectForPath } from "./src/marketplace/legacyRedirects";
 import { getParaglideBlogRedirectForPath } from "./src/blog/paraglideBlogRedirects";
+import {
+  SUPPORTED_LOCALES,
+  extractLocaleFromPathname,
+  isNonLocalizedPath,
+  stripLocalePrefix,
+  withLocalePrefix,
+} from "./src/i18n/config";
+
+const websiteDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(websiteDir, "../..");
 
 const config = defineConfig(({ mode, command }) => {
   const isTest = process.env.VITEST === "true" || mode === "test";
@@ -23,6 +37,43 @@ const config = defineConfig(({ mode, command }) => {
       },
     },
     plugins: [
+      paraglideVitePlugin({
+        project: "./project.inlang",
+        outdir: "./src/paraglide",
+        emitTsDeclarations: true,
+        cookieName: "PARAGLIDE_LOCALE",
+        strategy: ["url", "cookie", "preferredLanguage", "baseLocale"],
+        urlPatterns: [
+          {
+            pattern: "/schema/:path(.*)?",
+            localized: SUPPORTED_LOCALES.map((locale) => [
+              locale,
+              "/schema/:path(.*)?",
+            ]),
+          },
+          {
+            pattern: "/relay/:path(.*)?",
+            localized: SUPPORTED_LOCALES.map((locale) => [
+              locale,
+              "/relay/:path(.*)?",
+            ]),
+          },
+          {
+            pattern: "/",
+            localized: SUPPORTED_LOCALES.map((locale) => [
+              locale,
+              `/${locale}`,
+            ]),
+          },
+          {
+            pattern: "/:path(.*)?",
+            localized: SUPPORTED_LOCALES.map((locale) => [
+              locale,
+              `/${locale}/:path(.*)?`,
+            ]),
+          },
+        ],
+      }),
       !isTest && cloudflare({ viteEnvironment: { name: "ssr" } }),
       // this is the plugin that enables path aliases
       viteTsConfigPaths({
@@ -41,24 +92,24 @@ const config = defineConfig(({ mode, command }) => {
         }),
       !isTest &&
         tanstackStart({
-        prerender: {
-          enabled: true,
-          autoSubfolderIndex: false,
-          autoStaticPathsDiscovery: true,
-          crawlLinks: true,
-          concurrency: 8,
-          retryCount: 2,
-          retryDelay: 1000,
-          maxRedirects: 5,
-          failOnError: true,
-          filter: excludeRedirectedPages,
-        },
-        sitemap: {
-          enabled: true,
-          host: "https://inlang.com",
-        },
-        pages: getMarketplaceStaticPages(),
-      }),
+          prerender: {
+            enabled: true,
+            autoSubfolderIndex: false,
+            autoStaticPathsDiscovery: true,
+            crawlLinks: true,
+            concurrency: 8,
+            retryCount: 2,
+            retryDelay: 1000,
+            maxRedirects: 5,
+            failOnError: true,
+            filter: filterPrerenderPage,
+          },
+          sitemap: {
+            enabled: true,
+            host: "https://inlang.com",
+          },
+          pages: getLocalizedStaticPages(),
+        }),
       viteReact(),
       !isTest && githubStarsPlugin({ token: githubToken }),
     ].filter(Boolean),
@@ -67,47 +118,121 @@ const config = defineConfig(({ mode, command }) => {
 
 export default config;
 
-function getMarketplaceStaticPages() {
-  const paths = new Set<string>();
+function getLocalizedStaticPages() {
+  const canonicalPaths = new Set<string>([
+    "/",
+    "/blog",
+    "/c/tools",
+    "/c/plugins",
+    "/not-found",
+  ]);
 
+  // Docs pages
+  const docsToc = JSON.parse(
+    readFileSync(path.join(repoRoot, "docs/table_of_contents.json"), "utf8"),
+  ) as Array<{ pages: Array<{ slug: string }> }>;
+  for (const section of docsToc) {
+    for (const page of section.pages) {
+      canonicalPaths.add(`/docs/${page.slug}`);
+    }
+  }
+
+  // Blog pages (excluding posts redirected to paraglidejs.com)
+  const blogToc = JSON.parse(
+    readFileSync(path.join(repoRoot, "blog/table_of_contents.json"), "utf8"),
+  ) as Array<{ slug: string }>;
+  for (const post of blogToc) {
+    const blogPath = `/blog/${post.slug}`;
+    if (!getParaglideBlogRedirectForPath(blogPath)) {
+      canonicalPaths.add(blogPath);
+    }
+  }
+
+  // Marketplace pages
   for (const entry of registry as any[]) {
     const slug = entry.slug
       ? entry.slug.replaceAll(".", "-")
       : entry.id.replaceAll(".", "-");
     const basePath = `/m/${entry.uniqueID}/${slug}`;
     if (getStandaloneSiteRedirectForPath(basePath)) continue;
-    paths.add(basePath);
+    canonicalPaths.add(basePath);
 
     if (!entry.pages) continue;
     const flatPages = flattenPages(entry.pages);
 
-    for (const [route, path] of Object.entries(flatPages) as Array<
+    for (const [route, filePath] of Object.entries(flatPages) as Array<
       [string, string]
     >) {
-      if (!path || !isMarkdownPath(path)) continue;
+      if (!filePath || !isMarkdownPath(filePath)) continue;
       const normalized = route.startsWith("/") ? route : `/${route}`;
       const fullPath = `${basePath}${normalized === "/" ? "" : normalized}`;
-      paths.add(fullPath);
+      canonicalPaths.add(fullPath);
     }
   }
 
-  return Array.from(paths).map((path) => ({ path }));
+  const localizedPages: Array<{ path: string; sitemap?: { exclude?: boolean } }> = [];
+  for (const locale of SUPPORTED_LOCALES) {
+    for (const canonicalPath of canonicalPaths) {
+      const localizedPath = withLocalePrefix(canonicalPath, locale);
+      if (canonicalPath === "/not-found") {
+        localizedPages.push({
+          path: localizedPath,
+          sitemap: { exclude: true },
+        });
+      } else {
+        localizedPages.push({ path: localizedPath });
+      }
+    }
+  }
+
+  return localizedPages;
 }
 
 function isRedirectedPath(pathname: string) {
-  return Boolean(
-    getStandaloneSiteRedirectForPath(pathname) ??
-      getParaglideBlogRedirectForPath(pathname),
+  const unprefixed = stripLocalePrefix(pathname);
+  return (
+    Boolean(getStandaloneSiteRedirectForPath(unprefixed)) ||
+    Boolean(getParaglideBlogRedirectForPath(unprefixed)) ||
+    unprefixed === "/c/apps" ||
+    unprefixed === "/docs" ||
+    unprefixed === "/docs/" ||
+    unprefixed === "/documentation" ||
+    unprefixed.startsWith("/documentation/")
   );
 }
 
-function excludeRedirectedPages(page: {
+function filterPrerenderPage(page: {
   path: string;
   sitemap?: { exclude?: boolean };
 }) {
-  if (!isRedirectedPath(page.path)) return true;
-  page.sitemap = { ...page.sitemap, exclude: true };
-  return false;
+  // Always allow schema JSON endpoints unprefixed (excluded from HTML sitemap).
+  if (page.path.startsWith("/schema/")) {
+    page.sitemap = { ...page.sitemap, exclude: true };
+    return true;
+  }
+
+  if (isNonLocalizedPath(page.path)) {
+    return true;
+  }
+
+  // Skip unprefixed page paths discovered by autoStaticPathsDiscovery;
+  // at runtime, src/worker.ts redirects them to `/:locale/...`.
+  const { locale } = extractLocaleFromPathname(page.path);
+  if (!locale) {
+    page.sitemap = { ...page.sitemap, exclude: true };
+    return false;
+  }
+
+  if (isRedirectedPath(page.path)) {
+    page.sitemap = { ...page.sitemap, exclude: true };
+    return false;
+  }
+
+  if (stripLocalePrefix(page.path) === "/not-found") {
+    page.sitemap = { ...page.sitemap, exclude: true };
+  }
+
+  return true;
 }
 
 function flattenPages(
@@ -130,6 +255,6 @@ function flattenPages(
   return flatPages;
 }
 
-function isMarkdownPath(path: string) {
-  return path.endsWith(".md") || path.endsWith(".html");
+function isMarkdownPath(filePath: string) {
+  return filePath.endsWith(".md") || filePath.endsWith(".html");
 }

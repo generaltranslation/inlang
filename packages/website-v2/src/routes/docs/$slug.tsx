@@ -8,6 +8,22 @@ import {
   getDocDescription,
   getDocTitle,
 } from "../../documentation/docsMetadata";
+import { m } from "../../paraglide/messages";
+import { getLocale } from "../../paraglide/runtime";
+import {
+  DEFAULT_LOCALE,
+  OG_LOCALE_MAP,
+  SITE_URL,
+  buildLocalizedLinks,
+  isSupportedLocale,
+  withLocalePrefix,
+  type SupportedLocale,
+} from "../../i18n/config";
+import {
+  getLocalizedDocsJson,
+  getLocalizedDocsMarkdown,
+  localizeInternalHtmlLinks,
+} from "../../i18n/contentLoader";
 
 type DocHeading = {
   id: string;
@@ -26,18 +42,6 @@ type TocSection = {
   pages: TocEntry[];
 };
 
-const docsMarkdownFiles = import.meta.glob<string>(
-  "../../../../../docs/**/*.md",
-  {
-    query: "?raw",
-    import: "default",
-  },
-);
-const docsJsonFiles = import.meta.glob<string>("../../../../../docs/*.json", {
-  query: "?raw",
-  import: "default",
-});
-const docsRootPrefix = "../../../../../docs/";
 const docSlugAliases: Record<string, string> = {
   "installing-plugins": "install-plugin",
   "settings-reference": "settings",
@@ -46,13 +50,20 @@ const docSlugAliases: Record<string, string> = {
 };
 
 const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
-  const data = ctx.data as { slug?: string } | undefined;
+  const data = ctx.data as { slug?: string; locale?: string } | undefined;
   const slug = data?.slug;
   if (!slug) {
     throw new Error("Missing docs slug");
   }
+  const locale: SupportedLocale =
+    data?.locale && isSupportedLocale(data.locale)
+      ? data.locale
+      : DEFAULT_LOCALE;
 
-  const tocContent = await getDocsJson("table_of_contents.json");
+  const tocContent = await getLocalizedDocsJson(
+    "table_of_contents.json",
+    locale,
+  );
   const toc = JSON.parse(tocContent) as Array<TocSection>;
 
   const sections = await Promise.all(
@@ -62,7 +73,10 @@ const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
           const relativePath = item.path.startsWith("./")
             ? item.path.slice(2)
             : item.path;
-          const rawMarkdown = await getDocsMarkdown(relativePath);
+          const rawMarkdown = await getLocalizedDocsMarkdown(
+            relativePath,
+            locale,
+          );
           const parsed = await parse(rawMarkdown);
           const title = getDocTitle({
             rawMarkdown,
@@ -93,7 +107,7 @@ const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
   const relativePath = entry.path.startsWith("./")
     ? entry.path.slice(2)
     : entry.path;
-  const rawMarkdown = await getDocsMarkdown(relativePath);
+  const rawMarkdown = await getLocalizedDocsMarkdown(relativePath, locale);
   const parsed = await parse(rawMarkdown, {
     assetBaseUrl: `/docs/${slug}/`,
   });
@@ -107,12 +121,13 @@ const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
   });
 
   const { html: markdownWithIds, headings } = extractHeadingsAndInjectIds(
-    parsed.html,
+    localizeInternalHtmlLinks(parsed.html, locale),
   );
 
   const imports = parsed.frontmatter?.imports as string[] | undefined;
 
   return {
+    locale,
     doc: {
       slug: entry.slug,
       title,
@@ -133,34 +148,37 @@ export const Route = createFileRoute("/docs/$slug")({
     if (canonicalSlug) {
       throw redirect({ to: "/docs/$slug", params: { slug: canonicalSlug } });
     }
+    const rawLocale = getLocale();
+    const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
 
     try {
       // @ts-expect-error - TanStack Start server function type inference
-      return await loadDoc({ data: { slug: params.slug } });
+      return await loadDoc({ data: { slug: params.slug, locale } });
     } catch {
       throw redirect({ to: "/docs" });
     }
   },
   head: ({ loaderData }) => {
+    const locale: SupportedLocale = loaderData?.locale ?? DEFAULT_LOCALE;
     const title = loaderData?.doc.title;
     const description = loaderData?.doc.description;
     const slug = loaderData?.doc.slug;
-    const canonicalUrl = slug
-      ? `https://inlang.com/docs/${slug}`
-      : "https://inlang.com/docs";
+    const canonicalPath = slug ? `/docs/${slug}` : "/docs";
+    const canonicalUrl = `${SITE_URL}${withLocalePrefix(canonicalPath, locale)}`;
+    const fullTitle = title
+      ? m.docs_meta_title_with_page({ title })
+      : m.docs_meta_title_default();
 
     const meta: Array<
       | { title: string }
       | { name: string; content: string }
       | { property: string; content: string }
     > = [
-      {
-        title: title ? `${title} | inlang Documentation` : "Documentation",
-      },
+      { title: fullTitle },
       { property: "og:url", content: canonicalUrl },
       { property: "og:type", content: "article" },
       { property: "og:site_name", content: "inlang" },
-      { property: "og:locale", content: "en_US" },
+      { property: "og:locale", content: OG_LOCALE_MAP[locale] },
     ];
 
     if (description) {
@@ -173,8 +191,8 @@ export const Route = createFileRoute("/docs/$slug")({
 
     if (title) {
       meta.push(
-        { property: "og:title", content: `${title} | inlang Documentation` },
-        { name: "twitter:title", content: `${title} | inlang Documentation` },
+        { property: "og:title", content: fullTitle },
+        { name: "twitter:title", content: fullTitle },
       );
     }
 
@@ -182,7 +200,7 @@ export const Route = createFileRoute("/docs/$slug")({
       meta,
       links: [
         { rel: "stylesheet", href: markdownCss },
-        { rel: "canonical", href: canonicalUrl },
+        ...buildLocalizedLinks(canonicalPath, locale),
       ],
     };
   },
@@ -290,7 +308,7 @@ function DocumentationPage() {
               d="M4 6h16M4 12h16M4 18h16"
             />
           </svg>
-          Menu
+          {m.docs_menu()}
         </button>
         <button
           type="button"
@@ -300,7 +318,7 @@ function DocumentationPage() {
           }}
           className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
-          On this page
+          {m.docs_on_this_page()}
           <svg
             className={`h-4 w-4 transition-transform ${
               mobileOnThisPageOpen ? "rotate-180" : ""
@@ -377,7 +395,7 @@ function DocumentationPage() {
                             d="M5 13l4 4L19 7"
                           />
                         </svg>
-                        Copied!
+                        {m.docs_copied()}
                       </>
                     ) : (
                       <>
@@ -394,7 +412,7 @@ function DocumentationPage() {
                             d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
                           />
                         </svg>
-                        Copy markdown
+                        {m.docs_copy_markdown()}
                       </>
                     )}
                   </button>
@@ -477,7 +495,7 @@ function DocumentationPage() {
                         d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
                       />
                     </svg>
-                    Edit this page on GitHub
+                    {m.docs_edit_github()}
                   </a>
                 </div>
               )}
@@ -556,7 +574,7 @@ function OnThisPage({
   return (
     <div className="text-sm text-slate-700">
       <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        On this page
+        {m.docs_on_this_page()}
       </p>
       <div className="flex flex-col">
         {headings.map((heading) => {
@@ -597,7 +615,7 @@ function MobileOnThisPage({
   return (
     <div className="text-sm text-slate-700">
       <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        On this page
+        {m.docs_on_this_page()}
       </p>
       <div className="flex flex-col">
         {headings.map((heading) => {
@@ -657,7 +675,7 @@ function DocsPageNavigation({
             params={{ slug: prevPage.slug }}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
           >
-            <span className="text-sm text-slate-400">Previous</span>
+            <span className="text-sm text-slate-400">{m.docs_previous()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {prevPage.title ?? prevPage.slug}
             </span>
@@ -671,7 +689,7 @@ function DocsPageNavigation({
             params={{ slug: nextPage.slug }}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
           >
-            <span className="text-sm text-slate-400">Next</span>
+            <span className="text-sm text-slate-400">{m.docs_next()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {nextPage.title ?? nextPage.slug}
             </span>
@@ -695,23 +713,6 @@ function scrollToAnchor(anchor: string) {
 function getDocsGithubLink(relativePath: string) {
   const sanitized = relativePath.replace(/^[./]+/, "");
   return `https://github.com/opral/inlang/blob/main/docs/${sanitized}`;
-}
-
-function getDocsJson(filename: string): Promise<string> {
-  const loader = docsJsonFiles[`${docsRootPrefix}${filename}`];
-  if (!loader) {
-    throw new Error(`Missing docs file: ${filename}`);
-  }
-  return loader();
-}
-
-function getDocsMarkdown(relativePath: string): Promise<string> {
-  const normalized = relativePath.replace(/^[./]+/, "");
-  const loader = docsMarkdownFiles[`${docsRootPrefix}${normalized}`];
-  if (!loader) {
-    throw new Error(`Missing docs markdown: ${relativePath}`);
-  }
-  return loader();
 }
 
 function extractHeadingsAndInjectIds(html: string): {

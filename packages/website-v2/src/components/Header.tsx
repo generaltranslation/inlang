@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { getGithubStars } from "../github-stars-cache";
-
-const ecosystemLinks = [
-  { label: "Tools", to: "/c/tools" },
-  { label: "Plugins", to: "/c/plugins" },
-];
+import { m } from "../paraglide/messages";
+import { stripLocalePrefix } from "../i18n/config";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 const formatStars = (count: number) => {
   if (count >= 1000) {
@@ -15,18 +13,19 @@ const formatStars = (count: number) => {
 };
 
 function GithubStars({ count }: { count: number | null }) {
+  const formatted = count ? formatStars(count) : "2k+";
   return (
     <a
       href="https://github.com/opral/inlang"
       target="_blank"
       rel="noreferrer"
       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-      aria-label={`${count ? formatStars(count) : "2k+"} GitHub stars`}
+      aria-label={m.header_github_stars_aria({ stars: formatted })}
     >
       <span className="text-yellow-500" aria-hidden="true">
         ★
       </span>
-      {count ? formatStars(count) : "2k+"}
+      {formatted}
       <span className="font-medium text-slate-400">GitHub</span>
     </a>
   );
@@ -34,8 +33,13 @@ function GithubStars({ count }: { count: number | null }) {
 
 export default function Header() {
   const location = useLocation();
+  const pathname = stripLocalePrefix(location.pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const githubStars = getGithubStars("opral/inlang");
+  const ecosystemLinks = [
+    { label: m.header_tools(), to: "/c/tools" as const },
+    { label: m.header_plugins(), to: "/c/plugins" as const },
+  ];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white">
@@ -59,32 +63,33 @@ export default function Header() {
           <Link
             to="/docs"
             className={
-              location.pathname.startsWith("/docs")
+              pathname.startsWith("/docs")
                 ? "text-cyan-700"
                 : "text-slate-700 hover:text-cyan-700"
             }
           >
-            Docs
+            {m.header_docs()}
           </Link>
           <Link
             to="/blog"
             className={
-              location.pathname.startsWith("/blog")
+              pathname.startsWith("/blog")
                 ? "text-cyan-700"
                 : "text-slate-700 hover:text-cyan-700"
             }
           >
-            Blog
+            {m.header_blog()}
           </Link>
         </nav>
 
         <div className="ml-auto hidden items-center gap-3 md:flex">
+          <LanguageSwitcher />
           <GithubStars count={githubStars} />
           <Link
             to="/c/tools"
             className="rounded-lg bg-cyan-700 px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-cyan-800"
           >
-            Explore tools
+            {m.header_explore_tools()}
           </Link>
         </div>
 
@@ -92,7 +97,7 @@ export default function Header() {
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
           className="ml-auto flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 md:hidden"
-          aria-label="Toggle navigation"
+          aria-label={m.header_toggle_navigation()}
           aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? (
@@ -122,15 +127,15 @@ export default function Header() {
       <div className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto hidden max-w-[1200px] items-center gap-5 px-4 py-2 sm:px-6 md:flex lg:px-8">
           <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
-            BUILT ON INLANG
+            {m.header_built_on_inlang()}
           </span>
           <nav className="flex items-center gap-5 text-[13.5px] font-medium">
             {ecosystemLinks.map((link) => (
               <Link
-                key={link.label}
+                key={link.to}
                 to={link.to}
                 className={
-                  location.pathname === link.to
+                  pathname === link.to
                     ? "font-semibold text-cyan-700"
                     : "text-slate-600 hover:text-slate-900"
                 }
@@ -150,22 +155,22 @@ export default function Header() {
               className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
               onClick={() => setMobileMenuOpen(false)}
             >
-              Docs
+              {m.header_docs()}
             </Link>
             <Link
               to="/blog"
               className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
               onClick={() => setMobileMenuOpen(false)}
             >
-              Blog
+              {m.header_blog()}
             </Link>
             <div className="my-2 border-t border-slate-200" />
             <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
-              BUILT ON INLANG
+              {m.header_built_on_inlang()}
             </span>
             {ecosystemLinks.map((link) => (
               <Link
-                key={link.label}
+                key={link.to}
                 to={link.to}
                 className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
                 onClick={() => setMobileMenuOpen(false)}
@@ -174,13 +179,14 @@ export default function Header() {
               </Link>
             ))}
             <div className="mt-3 flex flex-wrap items-center gap-3 px-3">
+              <LanguageSwitcher align="start" />
               <GithubStars count={githubStars} />
               <Link
                 to="/c/tools"
                 className="rounded-lg bg-cyan-700 px-4 py-2 text-[13.5px] font-semibold text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                Explore tools
+                {m.header_explore_tools()}
               </Link>
             </div>
           </nav>

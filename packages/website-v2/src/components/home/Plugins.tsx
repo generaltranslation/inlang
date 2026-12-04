@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   AndroidIcon,
   AppleIcon,
@@ -7,6 +8,7 @@ import {
   JsonIcon,
 } from "./icons";
 import { MonoLabel, Section, SectionHeading, SectionLead } from "./Section";
+import { m } from "../../paraglide/messages";
 
 const formats: Array<{ label: string; icon?: ReactNode }> = [
   { label: "i18next", icon: <I18nextIcon /> },
@@ -22,61 +24,9 @@ type Tool = {
   name: string;
   body: string;
   href: string;
+  external?: boolean;
   icon: ReactNode;
 };
-
-const tools: Tool[] = [
-  {
-    tag: "Web app",
-    name: "Fink",
-    body: "A web editor for translators. It saves changes to your repo.",
-    href: "https://fink.inlang.com",
-    icon: <ToolImage src="/images/home/fink.png" />,
-  },
-  {
-    tag: "VS Code extension",
-    name: "Sherlock",
-    body: "See and edit translations next to your code.",
-    href: "/m/r7kp499g",
-    icon: <ToolImage src="/images/home/sherlock.png" />,
-  },
-  {
-    tag: "Figma plugin",
-    name: "Parrot",
-    body: "Translate Figma designs with your project's messages.",
-    href: "https://www.figma.com/community/plugin/1205803482754362456/parrot-localization-language-translation-no-lorem-ipsum-translator-i18n-l10n-html-global",
-    icon: (
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-teal-600">
-        <BirdIcon size={22} color="#ffffff" />
-      </span>
-    ),
-  },
-  {
-    tag: "i18n library",
-    name: "Paraglide JS",
-    body: "Compiles messages into typed functions. Ships only the messages a page uses.",
-    href: "https://paraglidejs.com",
-    icon: <ToolImage src="/images/home/paraglide.png" />,
-  },
-  {
-    tag: "Command line",
-    name: "inlang CLI",
-    body: "Runs checks in CI and adds machine translations.",
-    href: "/m/2qj2w8pu",
-    icon: <ToolImage src="/images/home/cli.png" />,
-  },
-  {
-    tag: "Build your own",
-    name: "SDK",
-    body: "Read and write inlang projects from your own code.",
-    href: "/docs/getting-started",
-    icon: (
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-panel font-mono text-[15px] font-semibold text-cyan-700">
-        {"{ }"}
-      </span>
-    ),
-  },
-];
 
 function ToolImage({ src }: { src: string }) {
   return (
@@ -94,11 +44,8 @@ function ToolImage({ src }: { src: string }) {
 export function PluginsSection() {
   return (
     <Section id="plugins">
-      <SectionHeading>Plugins for any translation format</SectionHeading>
-      <SectionLead>
-        Plugins import and export your translation files. Pick the plugin for
-        your format, or write your own for a format that is missing.
-      </SectionLead>
+      <SectionHeading>{m.home_plugins_heading()}</SectionHeading>
+      <SectionLead>{m.home_plugins_lead()}</SectionLead>
       <ul className="mt-6 flex flex-wrap gap-2.5">
         {formats.map((format) => (
           <li
@@ -110,12 +57,12 @@ export function PluginsSection() {
           </li>
         ))}
         <li>
-          <a
-            href="/c/plugins"
+          <Link
+            to="/c/plugins"
             className="flex items-center rounded-full border border-dashed border-[#7fa9b1] px-3.5 py-2 text-[14px] font-medium text-[#3d6670] hover:bg-panel-soft"
           >
-            + your format
-          </a>
+            {m.home_plugins_your_format()}
+          </Link>
         </li>
       </ul>
     </Section>
@@ -124,13 +71,66 @@ export function PluginsSection() {
 
 /** The inlang tools, grouped by what each one is for. */
 export function EcosystemSection() {
+  const tools: Tool[] = [
+    {
+      tag: m.home_ecosystem_fink_tag(),
+      name: "Fink",
+      body: m.home_ecosystem_fink_body(),
+      href: "https://fink.inlang.com",
+      external: true,
+      icon: <ToolImage src="/images/home/fink.png" />,
+    },
+    {
+      tag: m.home_ecosystem_sherlock_tag(),
+      name: "Sherlock",
+      body: m.home_ecosystem_sherlock_body(),
+      href: "/m/r7kp499g/app-inlang-ideExtension",
+      icon: <ToolImage src="/images/home/sherlock.png" />,
+    },
+    {
+      tag: m.home_ecosystem_parrot_tag(),
+      name: "Parrot",
+      body: m.home_ecosystem_parrot_body(),
+      href: "https://www.figma.com/community/plugin/1205803482754362456/parrot-localization-language-translation-no-lorem-ipsum-translator-i18n-l10n-html-global",
+      external: true,
+      icon: (
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-teal-600">
+          <BirdIcon size={22} color="#ffffff" />
+        </span>
+      ),
+    },
+    {
+      tag: m.home_ecosystem_paraglide_tag(),
+      name: "Paraglide JS",
+      body: m.home_ecosystem_paraglide_body(),
+      href: "https://paraglidejs.com",
+      external: true,
+      icon: <ToolImage src="/images/home/paraglide.png" />,
+    },
+    {
+      tag: m.home_ecosystem_cli_tag(),
+      name: "inlang CLI",
+      body: m.home_ecosystem_cli_body(),
+      href: "/m/2qj2w8pu/app-inlang-cli",
+      icon: <ToolImage src="/images/home/cli.png" />,
+    },
+    {
+      tag: m.home_ecosystem_sdk_tag(),
+      name: "SDK",
+      body: m.home_ecosystem_sdk_body(),
+      href: "/docs/getting-started",
+      icon: (
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-panel font-mono text-[15px] font-semibold text-cyan-700">
+          {"{ }"}
+        </span>
+      ),
+    },
+  ];
+
   return (
     <Section id="ecosystem">
-      <SectionHeading>A tool for every localization need</SectionHeading>
-      <SectionLead>
-        The inlang ecosystem has tools for translators, developers, designers
-        and CI. They all work on the same project.inlang folder in your repo.
-      </SectionLead>
+      <SectionHeading>{m.home_ecosystem_heading()}</SectionHeading>
+      <SectionLead>{m.home_ecosystem_lead()}</SectionLead>
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {tools.map((tool) => (
           <li key={tool.name}>
@@ -143,11 +143,10 @@ export function EcosystemSection() {
 }
 
 function ToolCard({ tool }: { tool: Tool }) {
-  return (
-    <a
-      href={tool.href}
-      className="flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-6 transition-colors hover:border-ink-faint"
-    >
+  const cardClass =
+    "flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-6 transition-colors hover:border-ink-faint";
+  const content = (
+    <>
       {tool.icon}
       <span className="flex min-w-0 flex-col gap-1.5">
         <MonoLabel className="text-ink-faint">{tool.tag}</MonoLabel>
@@ -158,6 +157,20 @@ function ToolCard({ tool }: { tool: Tool }) {
           {tool.body}
         </span>
       </span>
-    </a>
+    </>
+  );
+
+  if (tool.external) {
+    return (
+      <a href={tool.href} className={cardClass}>
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={tool.href} className={cardClass}>
+      {content}
+    </Link>
   );
 }
