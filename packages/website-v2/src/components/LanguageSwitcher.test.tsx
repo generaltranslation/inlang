@@ -95,4 +95,37 @@ describe("LanguageSwitcher", () => {
     fireEvent.mouseDown(outside);
     expect(screen.queryByRole("listbox")).toBeNull();
   });
+
+  it("flips above and caps maxHeight to available viewport space on short viewports", () => {
+    const originalInnerHeight = window.innerHeight;
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: 500,
+    });
+    try {
+      render(<LanguageSwitcher dropdownPosition="below" />);
+      const trigger = screen.getByRole("button", { name: "Choose language" });
+      vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue({
+        top: 400,
+        bottom: 432,
+        left: 16,
+        right: 120,
+        width: 104,
+        height: 32,
+        x: 16,
+        y: 400,
+        toJSON: () => ({}),
+      });
+
+      fireEvent.click(trigger);
+      const listbox = screen.getByRole("listbox", { name: "Choose language" });
+      expect(listbox.className).toContain("bottom-full");
+      expect(listbox.style.maxHeight).toBe("288px");
+    } finally {
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: originalInnerHeight,
+      });
+    }
+  });
 });

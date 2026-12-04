@@ -179,7 +179,7 @@ export default function Header() {
               </Link>
             ))}
             <div className="mt-3 flex flex-wrap items-center gap-3 px-3">
-              <LanguageSwitcher align="start" />
+              <LanguageSwitcher dropdownPosition="above" align="start" />
               <GithubStars count={githubStars} />
               <Link
                 to="/c/tools"
