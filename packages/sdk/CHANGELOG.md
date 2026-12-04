@@ -1,5 +1,11 @@
 # @inlang/sdk
 
+## 4.3.2
+
+### Patch Changes
+
+- b882432: `saveProjectToDirectory` writes only files whose content changes, and keeps an edit made to a translation file on disk after the project loaded it, such as `messages/en.json` during `inlang machine translate`, unless the save changes that file's messages.
+
 ## 4.3.1
 
 ### Patch Changes
