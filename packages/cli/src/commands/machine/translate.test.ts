@@ -400,6 +400,36 @@ test("only the translated messages change in the translation files", async () =>
   }
 });
 
+test("an edit to the source file while translating survives the saves", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { project, path, read, cleanup } = await projectOnDisk({
+    en: `{"alpha": "Alpha"}`,
+    de: `{}`,
+    fr: `{}`,
+  });
+  // e.g. a developer saving en.json while a dev server translates in the background
+  const edited = `{"alpha": "Alpha!", "beta": "Beta"}`;
+  stubTranslationFetch(async (url: string) => {
+    fs.writeFileSync(nodePath.join(path, "../messages/en.json"), edited);
+    const query = new URL(url).searchParams;
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  try {
+    await translateAndSave({ project, path });
+    expect(read("en")).toBe(edited);
+    expect(JSON.parse(read("de"))).toMatchObject({ alpha: "Alpha (de)" });
+    expect(JSON.parse(read("fr"))).toMatchObject({ alpha: "Alpha (fr)" });
+  } finally {
+    await cleanup();
+  }
+});
+
 const realFetch = globalThis.fetch;
 
 /**
