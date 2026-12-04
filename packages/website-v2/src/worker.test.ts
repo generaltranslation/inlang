@@ -53,12 +53,14 @@ describe("worker", () => {
     expect(await response.text()).toBe("# inlang");
   });
 
-  it("redirects unprefixed pages to the preferred locale prefix", async () => {
+  it("redirects unprefixed pages to the preferred locale prefix with Vary and no-store", async () => {
     const { response: enRes } = await get("/docs/introduction");
     expect(enRes.status).toBe(307);
     expect(enRes.headers.get("location")).toBe(
       "https://inlang.com/en/docs/introduction",
     );
+    expect(enRes.headers.get("cache-control")).toBe("private, no-store");
+    expect(enRes.headers.get("vary")).toBe("Accept-Language, Cookie");
 
     const { response: zhRes } = await get("/docs/introduction", CHROME, undefined, {
       "accept-language": "zh-CN,zh;q=0.9,en;q=0.8",
@@ -66,6 +68,14 @@ describe("worker", () => {
     expect(zhRes.status).toBe(307);
     expect(zhRes.headers.get("location")).toBe(
       "https://inlang.com/zh/docs/introduction",
+    );
+  });
+
+  it("redirects legacy marketplace UIDs in a single 301 hop", async () => {
+    const { response } = await get("/m/dxnzrydw");
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://paraglidejs.com/sveltekit",
     );
   });
 

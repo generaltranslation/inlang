@@ -39,9 +39,15 @@ type Author = {
 };
 
 function calculateReadingTime(text: string): number {
-  const wordsPerMinute = 200;
-  const words = text.trim().split(/\s+/).length;
-  return Math.max(1, Math.ceil(words / wordsPerMinute));
+  const cjkChars = (
+    text.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) ?? []
+  ).length;
+  const nonCjkText = text
+    .replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g, " ")
+    .trim();
+  const nonCjkWords = nonCjkText ? nonCjkText.split(/\s+/).length : 0;
+  const minutes = cjkChars / 400 + nonCjkWords / 200;
+  return Math.max(1, Math.ceil(minutes));
 }
 
 const loadBlogPost = createServerFn({ method: "GET" }).handler(async (ctx) => {

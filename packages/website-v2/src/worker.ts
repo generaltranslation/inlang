@@ -3,7 +3,10 @@ import {
   defaultStreamHandler,
 } from "@tanstack/react-start/server";
 import { getParaglideBlogRedirectForPath } from "./blog/paraglideBlogRedirects";
-import { getStandaloneSiteRedirectForPath } from "./marketplace/legacyRedirects";
+import {
+  getLegacyRedirect,
+  getStandaloneSiteRedirectForPath,
+} from "./marketplace/legacyRedirects";
 import { isPosthogProxyRequest, proxyPosthog } from "./posthogProxy";
 import { paraglideMiddleware } from "./paraglide/server";
 import {
@@ -87,9 +90,11 @@ async function route(request: Request, url: URL, env?: Env) {
     return handler(request);
   }
 
-  // Standalone / legacy redirects work whether prefixed or unprefixed.
+  // Standalone / legacy redirects work whether prefixed or unprefixed (single hop).
   const unprefixedPath = stripLocalePrefix(url.pathname);
+  const legacyUidMatch = unprefixedPath.match(/^\/m\/([^/]+)\/?$/);
   const redirect =
+    (legacyUidMatch ? getLegacyRedirect(legacyUidMatch[1]) : undefined) ??
     getStandaloneSiteRedirectForPath(unprefixedPath) ??
     getParaglideBlogRedirectForPath(unprefixedPath);
   if (redirect) {
@@ -115,7 +120,14 @@ async function route(request: Request, url: URL, env?: Env) {
       DEFAULT_LOCALE;
     const target = new URL(url.toString());
     target.pathname = withLocalePrefix(url.pathname, preferredLocale);
-    return Response.redirect(target.toString(), 307);
+    return new Response(null, {
+      status: 307,
+      headers: {
+        location: target.toString(),
+        "cache-control": "private, no-store",
+        vary: "Accept-Language, Cookie",
+      },
+    });
   }
 
   // `run_worker_first` in wrangler.json sends pages here before the static assets.
