@@ -1,5 +1,13 @@
 # @inlang/cli
 
+## 3.9.1
+
+### Patch Changes
+
+- b882432: `inlang machine translate` translates a source message edited on disk during a run again on the next run, and keeps a translation edited on disk during a run marked as edited, now that the run's saves keep those edits.
+- Updated dependencies [b882432]
+  - @inlang/sdk@4.3.2
+
 ## 3.9.0
 
 ### Minor Changes
