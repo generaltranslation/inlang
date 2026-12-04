@@ -87,7 +87,7 @@ export default function Header() {
           <GithubStars count={githubStars} />
           <Link
             to="/c/tools"
-            className="rounded-lg bg-cyan-700 px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-cyan-800"
+            className="whitespace-nowrap rounded-lg bg-cyan-700 px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-cyan-800"
           >
             {m.header_explore_tools()}
           </Link>
