@@ -18,6 +18,11 @@ import type { InlangPlugin } from "../plugin/schema.js";
 import type { ProjectSettings } from "../json-schema/settings.js";
 import { compareSemver, pickHighestVersion, readProjectMeta } from "./meta.js";
 import { rememberReadFile, wasReadFile } from "./readFiles.js";
+import {
+	changedLocales,
+	fingerprintLocales,
+	rememberLocaleFingerprints,
+} from "./localeFingerprints.js";
 
 async function fileExists(fsModule: typeof fs, filePath: string) {
 	try {
@@ -32,6 +37,25 @@ type SaveProjectFs = typeof fs | typeof nodeFs;
 
 // An entry with undefined content records a resource known not to exist before export.
 type ResourceBaseline = { content: Uint8Array | undefined };
+
+/**
+ * Writes `content` to `filePath` unless the file already holds exactly these
+ * bytes, so that saving an unchanged file doesn't touch it (or wake file
+ * watchers).
+ */
+async function writeFileIfChanged(
+	fsModule: typeof fs,
+	filePath: string,
+	content: Uint8Array
+): Promise<void> {
+	try {
+		const existing = new Uint8Array(await fsModule.readFile(filePath));
+		if (bytesEqual(existing, content)) return;
+	} catch {
+		// missing or unreadable: write it
+	}
+	await fsModule.writeFile(filePath, content);
+}
 
 function getPromisesFs(fsModule: SaveProjectFs): typeof fs {
 	return "promises" in fsModule ? fsModule.promises : fsModule;
@@ -150,6 +174,12 @@ async function writeExportedFile(args: {
 	path: string;
 	file: ExportFile;
 	baseline?: ResourceBaseline;
+	/**
+	 * The save doesn't change the messages of the file's locale. Its file is
+	 * then left alone if it changed on disk since the project read or wrote
+	 * it: the export would overwrite a newer edit with older messages.
+	 */
+	localeUnchanged?: boolean;
 }): Promise<void> {
 	let existing: Uint8Array | undefined;
 	try {
@@ -162,6 +192,15 @@ async function writeExportedFile(args: {
 			);
 		}
 		existing = undefined;
+	}
+	// Read right before the write, so that this also keeps an edit made
+	// while the plugin was exporting.
+	if (
+		args.localeUnchanged &&
+		existing !== undefined &&
+		!(await wasReadFile(args.project, args.path, existing, args.file))
+	) {
+		return;
 	}
 	if (args.baseline) {
 		const expected = args.baseline.content;
@@ -216,6 +255,15 @@ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
  *
  * Writes all project files to disk and runs exporters to generate
  * resource files (e.g., JSON translation files).
+ *
+ * Only files whose content changes are written; the others are not touched.
+ * A save also never overwrites the file of a locale whose messages didn't
+ * change since the project loaded from or last saved to the directory, if
+ * the file changed on disk since then. E.g. a save that only adds German
+ * translations keeps an edit made to `messages/en.json` meanwhile. Files of
+ * locales whose messages changed are exported as before, also over such an
+ * edit. A project that didn't load from or save to the directory before, or
+ * whose settings changed, writes the files of every locale.
  *
  * @example
  *   await saveProjectToDirectory({
@@ -302,18 +350,19 @@ export async function saveProjectToDirectory(args: {
 		if (file.path === "/descriptions.json" && !args.skipExporting) continue;
 		const p = path.join(args.path, file.path);
 		await fsModule.mkdir(path.dirname(p), { recursive: true });
-		await fsModule.writeFile(p, new Uint8Array(file.content));
+		await writeFileIfChanged(fsModule, p, new Uint8Array(file.content));
 		if (file.path === "/descriptions.json")
 			rememberDescriptionFile(args.project.lix, descriptionPath, file.content);
 	}
 
 	if (shouldWriteGitignore) {
-		await fsModule.writeFile(gitignorePath, gitignoreContent);
+		await writeFileIfChanged(fsModule, gitignorePath, gitignoreContent);
 	}
 
 	if (shouldWriteReadme) {
 		// Write README.md for coding agents
-		await fsModule.writeFile(
+		await writeFileIfChanged(
+			fsModule,
 			readmePath,
 			new TextEncoder().encode(README_CONTENT)
 		);
@@ -321,7 +370,8 @@ export async function saveProjectToDirectory(args: {
 
 	if (shouldWriteMetadata) {
 		const metaContent = JSON.stringify({ highestSdkVersion }, null, 2);
-		await fsModule.writeFile(
+		await writeFileIfChanged(
+			fsModule,
 			path.join(args.path, ".meta.json"),
 			new TextEncoder().encode(metaContent)
 		);
@@ -334,6 +384,15 @@ export async function saveProjectToDirectory(args: {
 	// run exporters
 	const plugins = await args.project.plugins.get();
 	const settings = await args.project.settings.get();
+	// The locales whose messages changed since the project loaded from or
+	// last saved to this directory. Files of other locales are not
+	// overwritten if they changed on disk (see `writeExportedFile`).
+	const projectPath = path.resolve(args.path);
+	const fingerprints = await fingerprintLocales({
+		rows: await selectPluginRows(args.project.db),
+		settings,
+	});
+	const changed = changedLocales(args.project.lix, projectPath, fingerprints);
 
 	for (const plugin of plugins) {
 		if (plugin.exportFiles) {
@@ -402,6 +461,7 @@ export async function saveProjectToDirectory(args: {
 						path: p,
 						file,
 						baseline: baselines.get(p),
+						localeUnchanged: changed !== undefined && !changed.has(file.locale),
 					});
 				}
 			}
@@ -411,10 +471,25 @@ export async function saveProjectToDirectory(args: {
 			// in-efficient re-qeuery but it's a legacy function that will be removed.
 			// the effort of adjusting the code to not re-query is not worth it.
 			const bundlesNested = await selectBundleNested(args.project.db).execute();
+			const nodeishFs = {
+				// @ts-expect-error - legacy
+				...withAbsolutePaths(fsModule, args.path),
+				// leave files whose content doesn't change untouched
+				writeFile: (
+					filePath: string,
+					data: string | ArrayBuffer | Uint8Array
+				) =>
+					writeFileIfChanged(
+						fsModule,
+						absolutePathFromProject(args.path, filePath),
+						typeof data === "string"
+							? new TextEncoder().encode(data)
+							: new Uint8Array(data)
+					),
+			};
 			await plugin.saveMessages({
 				messages: bundlesNested.map((b) => toMessageV1(b)),
-				// @ts-expect-error - legacy
-				nodeishFs: withAbsolutePaths(fsModule, args.path),
+				nodeishFs,
 				settings,
 			});
 		}
@@ -427,11 +502,13 @@ export async function saveProjectToDirectory(args: {
 			descriptionPath,
 			(p) => fsModule.readFile(p)
 		);
-		await fsModule.writeFile(descriptionPath, companion.content);
+		await writeFileIfChanged(fsModule, descriptionPath, companion.content);
 		rememberDescriptionFile(
 			args.project.lix,
 			descriptionPath,
 			companion.content
 		);
 	}
+	// The directory now holds the rows the exporters got.
+	rememberLocaleFingerprints(args.project.lix, projectPath, fingerprints);
 }

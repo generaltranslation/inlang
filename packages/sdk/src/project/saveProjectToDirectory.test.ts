@@ -1837,3 +1837,183 @@ test("duplicate descriptors keep one baseline when a resource changes during dis
 		await project.close();
 	}
 });
+
+async function loadOnDisk(files: Record<string, string>) {
+	const directory = await nodeFs.mkdtemp(join(tmpdir(), "inlang-save-"));
+	for (const [path, content] of Object.entries(files)) {
+		await nodeFs.writeFile(join(directory, path), content);
+	}
+	await nodeFs.mkdir(join(directory, "project.inlang"));
+	await nodeFs.writeFile(
+		join(directory, "project.inlang", "settings.json"),
+		JSON.stringify({
+			baseLocale: "en",
+			locales: ["en", "de", "fr"],
+			modules: [],
+			mock: { pathPattern: ["./{locale}.json"] },
+		})
+	);
+	const fs = await import("node:fs");
+	const projectPath = join(directory, "project.inlang");
+	const project = await loadProjectFromDirectory({
+		fs,
+		path: projectPath,
+		providePlugins: [keepingJsonPlugin(["./{locale}.json"])],
+	});
+	// a past mtime, so that a write shows even within the clock's resolution
+	const past = new Date("2020-01-01T00:00:00Z");
+	for (const entry of await nodeFs.readdir(directory, { recursive: true })) {
+		await nodeFs.utimes(join(directory, entry), past, past);
+	}
+	const writeFile = vi.fn(nodeFs.writeFile);
+	const save = () =>
+		saveProjectToDirectory({
+			fs: { ...nodeFs, writeFile } as any,
+			project,
+			path: projectPath,
+		});
+	const read = (path: string) =>
+		nodeFs.readFile(join(directory, path), "utf-8");
+	const mtime = async (path: string) =>
+		(await nodeFs.stat(join(directory, path))).mtimeMs;
+	const setTranslation = async (locale: string, key: string, value: string) => {
+		const message = await project.db
+			.selectFrom("inlang_message")
+			.where("bundle_id", "=", key)
+			.where("locale", "=", locale)
+			.select("id")
+			.executeTakeFirst();
+		if (message) {
+			await project.db
+				.updateTable("inlang_variant")
+				.set({ pattern: [{ type: "text", value }] })
+				.where("message_id", "=", message.id)
+				.execute();
+			return;
+		}
+		const { id } = await project.db
+			.insertInto("inlang_message")
+			.values({ bundle_id: key, locale, selectors: [] })
+			.returning("id")
+			.executeTakeFirstOrThrow();
+		await project.db
+			.insertInto("inlang_variant")
+			.values({
+				message_id: id,
+				matches: [],
+				pattern: [{ type: "text", value }],
+			})
+			.execute();
+	};
+	return {
+		directory,
+		project,
+		save,
+		writeFile,
+		read,
+		mtime,
+		setTranslation,
+		past: past.getTime(),
+		writtenPaths: () =>
+			writeFile.mock.calls.map((call) =>
+				String(call[0]).slice(directory.length + 1)
+			),
+	};
+}
+
+test("a save that adds translations leaves the source locale file untouched", async () => {
+	const en = '{\n  "hello": "Hello",\n  "bye": "Bye"\n}';
+	const t = await loadOnDisk({
+		"en.json": en,
+		"de.json": '{"hello": "Hallo"}',
+	});
+	await t.setTranslation("de", "bye", "Tschüss");
+	await t.setTranslation("fr", "hello", "Bonjour");
+
+	await t.save();
+
+	expect(t.writtenPaths().sort()).toEqual(["de.json", "fr.json"]);
+	expect(await t.read("en.json")).toBe(en);
+	expect(await t.mtime("en.json")).toBe(t.past);
+	expect(JSON.parse(await t.read("de.json"))).toEqual({
+		hello: "Hallo",
+		bye: "Tschüss",
+	});
+	expect(JSON.parse(await t.read("fr.json"))).toEqual({ hello: "Bonjour" });
+});
+
+test("an edit of the source file after loading survives a save that only changes another locale", async () => {
+	const t = await loadOnDisk({
+		"en.json": '{"hello": "Hello"}',
+		"de.json": '{"hello": "Hallo"}',
+	});
+	// the developer edits the source file while e.g. a machine translation runs
+	const edited = '{"hello": "Hello there", "new": "New"}';
+	await nodeFs.writeFile(join(t.directory, "en.json"), edited);
+	await t.setTranslation("de", "hello", "Hallo!");
+
+	await t.save();
+	expect(await t.read("en.json")).toBe(edited);
+	expect(JSON.parse(await t.read("de.json"))).toEqual({ hello: "Hallo!" });
+
+	// also on the next save, as the project still doesn't change en
+	await t.setTranslation("fr", "hello", "Bonjour");
+	await t.save();
+	expect(await t.read("en.json")).toBe(edited);
+});
+
+test("a save after the locale changed in the project exports it over an edit on disk", async () => {
+	const t = await loadOnDisk({
+		"en.json": '{"hello": "Hello"}',
+		"de.json": '{"hello": "Hallo"}',
+	});
+	await nodeFs.writeFile(join(t.directory, "en.json"), '{"hello": "Hey"}');
+	await t.setTranslation("en", "hello", "Hello!");
+
+	await t.save();
+
+	expect(JSON.parse(await t.read("en.json"))).toEqual({ hello: "Hello!" });
+});
+
+test("saving an unchanged project writes nothing", async () => {
+	const t = await loadOnDisk({
+		"en.json": '{\n  "hello": "Hello"\n}',
+		"de.json": '{\n  "hello": "Hallo"\n}',
+	});
+
+	await t.save();
+	await t.save();
+
+	expect(t.writtenPaths()).toEqual([]);
+	for (const path of [
+		"en.json",
+		"de.json",
+		"project.inlang/settings.json",
+		"project.inlang/README.md",
+		"project.inlang/.gitignore",
+		"project.inlang/.meta.json",
+	]) {
+		expect(await t.mtime(path)).toBe(t.past);
+	}
+});
+
+test("an edit of the source file during the export survives a save that only changes another locale", async () => {
+	const t = await loadOnDisk({
+		"en.json": '{"hello": "Hello"}',
+		"de.json": '{"hello": "Hallo"}',
+	});
+	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
+	const exportFiles = plugin.exportFiles!;
+	const edited = '{"hello": "Hello there"}';
+	plugin.exportFiles = async (args) => {
+		const files = await exportFiles(args);
+		await nodeFs.writeFile(join(t.directory, "en.json"), edited);
+		return files;
+	};
+	await t.setTranslation("de", "hello", "Hallo!");
+
+	await t.save();
+
+	expect(await t.read("en.json")).toBe(edited);
+	expect(JSON.parse(await t.read("de.json"))).toEqual({ hello: "Hallo!" });
+});

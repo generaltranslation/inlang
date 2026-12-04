@@ -25,7 +25,7 @@ async function fingerprint(
 	]);
 }
 
-async function digest(content: Uint8Array): Promise<string> {
+export async function digest(content: Uint8Array): Promise<string> {
 	const subtle = globalThis.crypto?.subtle;
 	if (subtle !== undefined) {
 		try {
