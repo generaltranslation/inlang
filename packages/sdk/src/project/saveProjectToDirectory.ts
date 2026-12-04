@@ -469,27 +469,15 @@ export async function saveProjectToDirectory(args: {
 			// needed if a file was edited on disk since.
 			let exportedAsRead: Promise<Map<string, ExportFile>> | undefined;
 			const exportAsRead = async () => {
-				const filesAsRead = await Promise.all(
-					(existingFiles ?? []).map(async (file) => {
-						const absolutePath = absolutePathFromProject(args.path, file.path);
-						const content = readContent(args.project, absolutePath);
-						if (content === undefined) return file;
-						return {
-							...file,
-							content: content.slice(),
-							imported: await wasReadFile(
-								args.project,
-								absolutePath,
-								content,
-								file
-							),
-						};
-					})
-				);
+				const filesAsRead = existingFiles?.map((file) => {
+					const content = readContent(
+						args.project,
+						absolutePathFromProject(args.path, file.path)
+					);
+					return content ? { ...file, content, imported: true } : file;
+				});
 				const byPath = new Map<string, ExportFile>();
-				for (const { file, paths } of await exportFiles(
-					existingFiles && filesAsRead
-				)) {
+				for (const { file, paths } of await exportFiles(filesAsRead)) {
 					for (const p of paths) byPath.set(p, file);
 				}
 				return byPath;
@@ -509,10 +497,7 @@ export async function saveProjectToDirectory(args: {
 							const fileAsRead = (await exportedAsRead).get(p);
 							return (
 								fileAsRead !== undefined &&
-								bytesEqual(
-									formatLike({ existing: read, path: p, file: fileAsRead }),
-									read
-								)
+								bytesEqual(new Uint8Array(fileAsRead.content), read)
 							);
 						},
 					});
