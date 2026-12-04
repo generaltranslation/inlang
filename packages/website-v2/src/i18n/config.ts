@@ -1,23 +1,46 @@
 export const SITE_URL = "https://inlang.com";
 
-export const SUPPORTED_LOCALES = ["en", "zh"] as const;
+export const SUPPORTED_LOCALES = [
+  "en",
+  "es",
+  "fr",
+  "zh",
+  "ja",
+  "it",
+  "ru",
+] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
 export const DEFAULT_LOCALE: SupportedLocale = "en";
 
 export const LOCALE_LABELS: Record<SupportedLocale, string> = {
   en: "English",
+  es: "Español",
+  fr: "Français",
   zh: "中文",
+  ja: "日本語",
+  it: "Italiano",
+  ru: "Русский",
 };
 
 export const OG_LOCALE_MAP: Record<SupportedLocale, string> = {
   en: "en_US",
+  es: "es_ES",
+  fr: "fr_FR",
   zh: "zh_CN",
+  ja: "ja_JP",
+  it: "it_IT",
+  ru: "ru_RU",
 };
 
 export const INTL_LOCALE_MAP: Record<SupportedLocale, string> = {
   en: "en-US",
+  es: "es-ES",
+  fr: "fr-FR",
   zh: "zh-CN",
+  ja: "ja-JP",
+  it: "it-IT",
+  ru: "ru-RU",
 };
 
 const LOCALE_SET = new Set<string>(SUPPORTED_LOCALES);

@@ -1,10 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const clientDist = path.resolve(process.cwd(), "dist/client");
-const siteUrl = "https://inlang.com";
-const supportedLocales = ["en", "zh"];
-const defaultLocale = "en";
+const websiteDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+const clientDist = path.join(websiteDir, "dist/client");
+const settings = JSON.parse(
+  readFileSync(path.join(websiteDir, "project.inlang/settings.json"), "utf8"),
+);
+const supportedLocales = settings.locales ?? ["en"];
+const defaultLocale = settings.baseLocale ?? "en";
 const localePrefixRe = new RegExp(`^/(${supportedLocales.join("|")})(?=/|$)`);
 
 // Marketplace pages that redirect to a standalone website.
@@ -88,13 +95,14 @@ if (existsSync(sitemapPath)) {
         if (!localePrefixRe.test(pathname)) return "";
         if (rest.includes("xhtml:link")) return entry;
 
+        const origin = parsed.origin;
         const canonicalPath = stripLocale(pathname);
         const alternates = [
           ...supportedLocales.map(
             (locale) =>
-              `    <xhtml:link rel="alternate" hreflang="${locale}" href="${siteUrl}${withLocale(canonicalPath, locale)}" />`,
+              `    <xhtml:link rel="alternate" hreflang="${locale}" href="${origin}${withLocale(canonicalPath, locale)}" />`,
           ),
-          `    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${withLocale(canonicalPath, defaultLocale)}" />`,
+          `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${withLocale(canonicalPath, defaultLocale)}" />`,
         ].join("\n");
         return `\n  <url>\n    <loc>${loc}</loc>${rest.trimEnd()}\n${alternates}\n  </url>`;
       } catch {

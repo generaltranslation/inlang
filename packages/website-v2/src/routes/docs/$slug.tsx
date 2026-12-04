@@ -429,9 +429,9 @@ function DocumentationPage() {
 
                   return (
                     <>
-                      <div className="flex items-start justify-between gap-4 pt-4">
+                      <div className="flex flex-col items-start gap-3 pt-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                         <div
-                          className="marketplace-markdown flex-1 min-w-0 [&>h1]:!mt-0 [&>h1]:!pt-0"
+                          className="marketplace-markdown w-full flex-1 min-w-0 break-words [&>h1]:!mt-0 [&>h1]:!pt-0"
                           dangerouslySetInnerHTML={{ __html: h1Html }}
                         />
                         {copyButton}

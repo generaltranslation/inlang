@@ -81,13 +81,57 @@ export function LanguageSwitcher({
     : "en";
 
   const [open, setOpen] = useState(false);
+  const [resolvedPosition, setResolvedPosition] = useState<"above" | "below">(
+    dropdownPosition,
+  );
+  const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const listboxId = useId();
 
   useEffect(() => {
+    setResolvedPosition(dropdownPosition);
+  }, [dropdownPosition]);
+
+  useEffect(() => {
     if (!open) return;
+
+    const updateLayout = () => {
+      const trigger = triggerRef.current;
+      if (!trigger || typeof window === "undefined" || window.innerHeight <= 0) {
+        return;
+      }
+      const rect = trigger.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) return;
+
+      const margin = 16;
+      const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - margin);
+      const spaceAbove = Math.max(0, rect.top - margin);
+      const minComfortHeight = 220;
+
+      let nextPosition: "above" | "below" = dropdownPosition;
+      if (
+        dropdownPosition === "below" &&
+        spaceBelow < minComfortHeight &&
+        spaceAbove > spaceBelow
+      ) {
+        nextPosition = "above";
+      } else if (
+        dropdownPosition === "above" &&
+        spaceAbove < minComfortHeight &&
+        spaceBelow > spaceAbove
+      ) {
+        nextPosition = "below";
+      }
+
+      const availableSpace =
+        nextPosition === "above" ? spaceAbove : spaceBelow;
+      setResolvedPosition(nextPosition);
+      setMaxHeight(Math.min(288, Math.max(96, Math.floor(availableSpace))));
+    };
+
+    updateLayout();
 
     const handlePointerDown = (event: MouseEvent) => {
       if (
@@ -99,10 +143,14 @@ export function LanguageSwitcher({
     };
 
     document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("resize", updateLayout);
+    window.addEventListener("scroll", updateLayout, true);
     return () => {
       document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("resize", updateLayout);
+      window.removeEventListener("scroll", updateLayout, true);
     };
-  }, [open]);
+  }, [open, dropdownPosition]);
 
   const handleContainerBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (
@@ -127,6 +175,8 @@ export function LanguageSwitcher({
     setOpen(false);
     if (nextLocale !== activeLocale) {
       setLocale(nextLocale);
+    } else {
+      triggerRef.current?.focus();
     }
   };
 
@@ -167,7 +217,7 @@ export function LanguageSwitcher({
   };
 
   const positionClass =
-    dropdownPosition === "above" ? "bottom-full mb-1.5" : "top-full mt-1.5";
+    resolvedPosition === "above" ? "bottom-full mb-1.5" : "top-full mt-1.5";
   const alignClass = align === "start" ? "left-0" : "right-0";
 
   return (
@@ -206,7 +256,8 @@ export function LanguageSwitcher({
           id={listboxId}
           role="listbox"
           aria-label={m.language_switcher_label()}
-          className={`absolute z-50 min-w-[180px] rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md ${positionClass} ${alignClass}`}
+          style={maxHeight ? { maxHeight: `${maxHeight}px` } : undefined}
+          className={`absolute z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md ${positionClass} ${alignClass}`}
         >
           <div className="flex flex-col gap-0.5">
             {SUPPORTED_LOCALES.map((locale, index) => {
