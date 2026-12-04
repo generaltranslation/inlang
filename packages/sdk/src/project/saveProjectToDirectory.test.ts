@@ -1570,11 +1570,16 @@ test("marks the files the project read or wrote as imported", async () => {
 	]);
 	volume.writeFileSync("/repo/de.json", '{"hello": "Hallo!"}');
 	await save();
-	// en was written by the save, de changed on disk
+	// en was written by the save; de changed on disk and is exported from the
+	// bytes the project read
 	expect(imported(1)).toEqual([
 		["en", true],
-		["de", false],
+		["de", true],
 	]);
+	const de = exportFiles.mock.calls[1]![0].files!.find(
+		(f) => f.locale === "de"
+	)!;
+	expect(new TextDecoder().decode(de.content)).toBe('{"hello": "Hallo"}');
 });
 
 test("a file read as another locale keeps its messages", async () => {
@@ -1942,6 +1947,26 @@ test("an edit of the source file after loading survives a save that only changes
 	expect(t.read("/repo/en.json")).toBe(edited);
 });
 
+test("a file saved on disk as invalid JSON doesn't change how the other files are written", async () => {
+	// formatting the plugin doesn't write, kept only if the plugin keeps the
+	// file byte for byte
+	const fr = '{ "hello":"Bonjour" }\n';
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{"hello": "Hello"}',
+		"/repo/fr.json": fr,
+	});
+	// e.g. a developer saving en.json halfway through typing
+	const typing = '{"hello": "Hello", "bye": ';
+	t.volume.writeFileSync("/repo/en.json", typing);
+	await t.setTranslation("de", "hello", "Hallo");
+
+	await t.save();
+
+	expect(t.writtenPaths()).toEqual(["/repo/de.json"]);
+	expect(t.read("/repo/en.json")).toBe(typing);
+	expect(t.read("/repo/fr.json")).toBe(fr);
+});
+
 test("a save that changes a file's messages exports it over an edit on disk", async () => {
 	const t = await loadProjectWithFiles({
 		"/repo/en.json": '{"hello": "Hello"}',
@@ -2058,7 +2083,7 @@ test("a file of several locales that changed on disk gets a new translation", as
 	expect(catalog.de).toEqual({ hello: "Hallo" });
 });
 
-test("an edit made while the save checks an earlier edit fails the save instead of being overwritten", async () => {
+test("an edit made during the export of a file edited before fails the save instead of being overwritten", async () => {
 	const t = await loadProjectWithFiles({
 		"/repo/en.json": '{"hello": "Hello"}',
 	});
@@ -2066,12 +2091,9 @@ test("an edit made while the save checks an earlier edit fails the save instead 
 	await t.setTranslation("en", "hello", "Hello!");
 	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
 	const exportFiles = plugin.exportFiles!;
-	let calls = 0;
 	plugin.exportFiles = async (args) => {
 		const files = await exportFiles(args);
-		// the second export is the one from the file as the project read it
-		if (++calls === 2)
-			t.volume.writeFileSync("/repo/en.json", '{"hello": "Later"}');
+		t.volume.writeFileSync("/repo/en.json", '{"hello": "Later"}');
 		return files;
 	};
 

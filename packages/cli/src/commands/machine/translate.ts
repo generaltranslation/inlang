@@ -34,6 +34,7 @@ import {
   lockKey,
   reconcileLock,
   textsHash,
+  editedSources,
   lockPath,
   readLock,
   sourceHash,
@@ -449,17 +450,19 @@ export async function translateCommandAction(args: {
       if (!lock || !saveAttempted) return;
       const reloaded = await args.lockFile!.reload();
       try {
+        const saved = await selectBundleNested(reloaded.db)
+          .selectAll()
+          .execute();
         reconcileLock({
           lock,
           before: compared!.hashes,
           after: hashesOf({
-            bundles: await selectBundleNested(reloaded.db)
-              .selectAll()
-              .execute(),
+            bundles: saved,
             sourceLocale: settings.baseLocale,
             locales: lockLocales,
           }),
           written,
+          editedSources: editedSources(bundles, saved, settings.baseLocale),
         });
       } finally {
         await reloaded.close();

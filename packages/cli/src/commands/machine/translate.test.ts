@@ -430,6 +430,74 @@ test("an edit to the source file while translating survives the saves", async ()
   }
 });
 
+test("a source edited on disk while translating is translated again by the next run", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"alpha": "Alpha"}`,
+    de: `{}`,
+  });
+  const en = nodePath.join(path, "../messages/en.json");
+  stubTranslationFetch(async (url: string) => {
+    // the edit survives the save, as it doesn't change en.json
+    fs.writeFileSync(en, `{"alpha": "Alpha!"}`);
+    const query = new URL(url).searchParams;
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  try {
+    await translateFromDisk(path);
+    expect(JSON.parse(read("de")).alpha).toBe("Alpha (de)");
+    stubEchoTranslation();
+    await translateFromDisk(path);
+    expect(JSON.parse(read("de")).alpha).toBe("Alpha! (de)");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a translation edited on disk while another locale is translated stays edited", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"alpha": "Alpha", "beta": "Beta"}`,
+    de: `{"alpha": "Alpha (de)"}`,
+    fr: `{"alpha": "Alpha (fr)", "beta": "Beta (fr)"}`,
+  });
+  const root = nodePath.dirname(path);
+  const fr = `{"alpha": "Mon Alpha", "beta": "Beta (fr)"}`;
+  stubTranslationFetch(async (url: string) => {
+    // the edit survives the save, which only changes de.json
+    fs.writeFileSync(nodePath.join(root, "messages/fr.json"), fr);
+    const query = new URL(url).searchParams;
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  try {
+    await translateFromDisk(path);
+    expect(read("fr")).toBe(fr);
+    // a changed source doesn't replace the edited translation
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"alpha": "Alpha 2", "beta": "Beta"}`,
+    );
+    stubEchoTranslation();
+    await translateFromDisk(path);
+    expect(JSON.parse(read("fr")).alpha).toBe("Mon Alpha");
+    expect(JSON.parse(read("de")).alpha).toBe("Alpha 2 (de)");
+  } finally {
+    await cleanup();
+  }
+});
+
 const realFetch = globalThis.fetch;
 
 /**

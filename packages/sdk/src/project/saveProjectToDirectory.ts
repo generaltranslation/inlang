@@ -169,8 +169,6 @@ async function writeExportedFile(args: {
 	path: string;
 	file: ExportFile;
 	baseline?: ResourceBaseline;
-	/** Whether exporting the file as the project read or wrote it gives `content`. */
-	exportsAsRead?: (content: Uint8Array) => Promise<boolean>;
 }): Promise<void> {
 	const readExisting = async () => {
 		try {
@@ -188,18 +186,18 @@ async function writeExportedFile(args: {
 			return undefined;
 		}
 	};
-	let existing = await readExisting();
+	const existing = await readExisting();
 	// Keep an edit made on disk since the project read or wrote the file, also
-	// while the plugin was exporting, unless the project changed the file's data.
+	// while the plugin was exporting, if the export gives back the file as the
+	// project read it, i.e. the project has nothing new for it.
 	const read = readContent(args.project, args.path);
 	if (
 		existing !== undefined &&
 		read !== undefined &&
-		!bytesEqual(existing, read)
+		!bytesEqual(existing, read) &&
+		bytesEqual(new Uint8Array(args.file.content), read)
 	) {
-		if (await args.exportsAsRead?.(read)) return;
-		// the check exports again, during which the file can change once more
-		existing = await readExisting();
+		return;
 	}
 	if (args.baseline) {
 		const expected = args.baseline.content;
@@ -455,44 +453,33 @@ export async function saveProjectToDirectory(args: {
 				settings,
 				baselines,
 			});
-			const exportFiles = async (files: ExistingFile[] | undefined) =>
-				(
-					await plugin.exportFiles!({
-						// a copy, as a plugin can change its input
-						...structuredClone(rows!),
-						settings,
-						files,
-						sdkCapabilities: ["bundle-description"],
-					})
-				).map((file) => ({
+			// A file edited on disk since the project read or wrote it is exported
+			// from the bytes as read: what the project has new for it is then all
+			// that differs from them, and an edit that doesn't parse (e.g. a file
+			// saved while typing) doesn't keep the other files from being written
+			// byte for byte.
+			const filesToExport = existingFiles?.map((file) => {
+				const read = readContent(
+					args.project,
+					absolutePathFromProject(args.path, file.path)
+				);
+				return read && !bytesEqual(read, file.content)
+					? { ...file, content: new Uint8Array(read), imported: true }
+					: file;
+			});
+			const exported = await plugin.exportFiles({
+				// a copy, as a plugin can change its input
+				...structuredClone(rows),
+				settings,
+				files: filesToExport,
+				sdkCapabilities: ["bundle-description"],
+			});
+			for (const file of exported) {
+				const paths = exportTargetPaths({
+					projectPath: args.path,
+					pathPattern: settings[plugin.key]?.pathPattern,
 					file,
-					paths: exportTargetPaths({
-						projectPath: args.path,
-						pathPattern: settings[plugin.key]?.pathPattern,
-						file,
-					}),
-				}));
-			// The export from the files as the project read or wrote them. Only
-			// needed if a file was edited on disk since.
-			let exportedAsRead: Promise<Map<string, ExportFile>> | undefined;
-			const exportAsRead = async () => {
-				const filesAsRead = existingFiles?.map((file) => {
-					const content = readContent(
-						args.project,
-						absolutePathFromProject(args.path, file.path)
-					);
-					return content
-						? { ...file, content: new Uint8Array(content), imported: true }
-						: file;
 				});
-				const byPath = new Map<string, ExportFile>();
-				for (const { file, paths } of await exportFiles(filesAsRead)) {
-					for (const p of paths) byPath.set(p, file);
-				}
-				return byPath;
-			};
-
-			for (const { file, paths } of await exportFiles(existingFiles)) {
 				for (const p of paths) {
 					await fsModule.mkdir(path.dirname(p), { recursive: true });
 					await writeExportedFile({
@@ -501,14 +488,6 @@ export async function saveProjectToDirectory(args: {
 						path: p,
 						file,
 						baseline: baselines.get(p),
-						exportsAsRead: async (read) => {
-							exportedAsRead ??= exportAsRead();
-							const fileAsRead = (await exportedAsRead).get(p);
-							return (
-								fileAsRead !== undefined &&
-								bytesEqual(new Uint8Array(fileAsRead.content), read)
-							);
-						},
 					});
 				}
 			}
