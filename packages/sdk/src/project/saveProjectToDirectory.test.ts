@@ -1645,11 +1645,13 @@ test.each([
 		conflict: true,
 	},
 	{
+		// the project has nothing new for the file, so the edit stays
 		name: "changed during an otherwise unchanged verbatim export",
 		before: '{ "hello": "Hello" }\n',
 		next: { hello: "Hello" },
 		external: '{"hello":"External"}',
-		conflict: true,
+		conflict: false,
+		kept: true,
 	},
 	{
 		name: "unchanged while deleting its last message",
@@ -1667,7 +1669,7 @@ test.each([
 	},
 ])(
 	"protects a resource $name",
-	async ({ before, next, external, conflict }) => {
+	async ({ before, next, external, conflict, kept }) => {
 		const resourcePath = "/repo/en.json";
 		const volume = Volume.fromJSON({
 			"/repo/project.inlang/settings.json": JSON.stringify({
@@ -1732,6 +1734,9 @@ test.each([
 				if (external === undefined)
 					expect(volume.existsSync(resourcePath)).toBe(false);
 				else expect(volume.readFileSync(resourcePath, "utf8")).toBe(external);
+			} else if (kept) {
+				expect(error).toBeUndefined();
+				expect(volume.readFileSync(resourcePath, "utf8")).toBe(external);
 			} else {
 				expect(error).toBeUndefined();
 				expect(
@@ -2016,4 +2021,88 @@ test("an edit of the source file during the export survives a save that only cha
 
 	expect(await t.read("en.json")).toBe(edited);
 	expect(JSON.parse(await t.read("de.json"))).toEqual({ hello: "Hallo!" });
+});
+
+test("a file of several locales that changed on disk gets a new translation", async () => {
+	// e.g. apple-xcstrings: one catalog holds every locale
+	const catalogPlugin: InlangPlugin = {
+		key: "catalog",
+		toBeImportedFiles: ({ settings }) => [
+			{ locale: settings.baseLocale, path: "./catalog.json" },
+		],
+		importFiles: async ({ files }) => {
+			const json = JSON.parse(new TextDecoder().decode(files[0]!.content));
+			const result = { bundles: [], messages: [], variants: [] } as any;
+			for (const [locale, entries] of Object.entries<any>(json)) {
+				for (const [key, value] of Object.entries<string>(entries)) {
+					if (!result.bundles.some((b: Bundle) => b.id === key)) {
+						result.bundles.push({ id: key, declarations: [] });
+					}
+					result.messages.push({ bundleId: key, locale, selectors: [] });
+					result.variants.push({
+						messageBundleId: key,
+						messageLocale: locale,
+						matches: [],
+						pattern: [{ type: "text", value }],
+					});
+				}
+			}
+			return result;
+		},
+		exportFiles: async ({ messages, variants, settings }) => {
+			const json: Record<string, Record<string, string>> = {};
+			for (const message of messages) {
+				const variant = variants.find((v) => v.messageId === message.id)!;
+				(json[message.locale] ??= {})[message.bundleId] = (
+					variant.pattern[0] as any
+				).value;
+			}
+			return [
+				{
+					locale: settings.baseLocale,
+					name: "catalog.json",
+					content: new TextEncoder().encode(JSON.stringify(json)),
+				},
+			];
+		},
+	};
+	const directory = await nodeFs.mkdtemp(join(tmpdir(), "inlang-save-"));
+	const catalogPath = join(directory, "catalog.json");
+	await nodeFs.writeFile(
+		catalogPath,
+		JSON.stringify({ en: { hello: "Hello" } })
+	);
+	await nodeFs.mkdir(join(directory, "project.inlang"));
+	await nodeFs.writeFile(
+		join(directory, "project.inlang", "settings.json"),
+		JSON.stringify({ baseLocale: "en", locales: ["en", "de"], modules: [] })
+	);
+	const projectPath = join(directory, "project.inlang");
+	const project = await loadProjectFromDirectory({
+		fs: await import("node:fs"),
+		path: projectPath,
+		providePlugins: [catalogPlugin],
+	});
+	await nodeFs.writeFile(
+		catalogPath,
+		JSON.stringify({ en: { hello: "Hello", added: "Added" } })
+	);
+	const { id } = await project.db
+		.insertInto("inlang_message")
+		.values({ bundle_id: "hello", locale: "de", selectors: [] })
+		.returning("id")
+		.executeTakeFirstOrThrow();
+	await project.db
+		.insertInto("inlang_variant")
+		.values({
+			message_id: id,
+			matches: [],
+			pattern: [{ type: "text", value: "Hallo" }],
+		})
+		.execute();
+
+	await saveProjectToDirectory({ fs: nodeFs, project, path: projectPath });
+
+	const onDisk = JSON.parse(await nodeFs.readFile(catalogPath, "utf-8"));
+	expect(onDisk.de).toEqual({ hello: "Hallo" });
 });

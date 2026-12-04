@@ -17,12 +17,7 @@ import { ENV_VARIABLES } from "../services/env-variables/index.js";
 import type { InlangPlugin } from "../plugin/schema.js";
 import type { ProjectSettings } from "../json-schema/settings.js";
 import { compareSemver, pickHighestVersion, readProjectMeta } from "./meta.js";
-import { rememberReadFile, wasReadFile } from "./readFiles.js";
-import {
-	changedLocales,
-	fingerprintLocales,
-	rememberLocaleFingerprints,
-} from "./localeFingerprints.js";
+import { readContent, rememberReadFile, wasReadFile } from "./readFiles.js";
 
 async function fileExists(fsModule: typeof fs, filePath: string) {
 	try {
@@ -174,12 +169,8 @@ async function writeExportedFile(args: {
 	path: string;
 	file: ExportFile;
 	baseline?: ResourceBaseline;
-	/**
-	 * The save doesn't change the messages of the file's locale. Its file is
-	 * then left alone if it changed on disk since the project read or wrote
-	 * it: the export would overwrite a newer edit with older messages.
-	 */
-	localeUnchanged?: boolean;
+	/** Whether exporting the file as the project read or wrote it gives `content`. */
+	exportsAsRead?: (content: Uint8Array) => Promise<boolean>;
 }): Promise<void> {
 	let existing: Uint8Array | undefined;
 	try {
@@ -193,12 +184,14 @@ async function writeExportedFile(args: {
 		}
 		existing = undefined;
 	}
-	// Read right before the write, so that this also keeps an edit made
-	// while the plugin was exporting.
+	// Keep an edit made on disk since the project read or wrote the file, also
+	// while the plugin was exporting, unless the project changed the file's data.
+	const read = readContent(args.project, args.path);
 	if (
-		args.localeUnchanged &&
 		existing !== undefined &&
-		!(await wasReadFile(args.project, args.path, existing, args.file))
+		read !== undefined &&
+		!bytesEqual(existing, read) &&
+		(await args.exportsAsRead?.(read))
 	) {
 		return;
 	}
@@ -214,25 +207,7 @@ async function writeExportedFile(args: {
 			);
 		}
 	}
-	let content: Uint8Array = new Uint8Array(args.file.content);
-	if (
-		existing !== undefined &&
-		args.file.verbatim !== true &&
-		args.path.endsWith(".json")
-	) {
-		try {
-			const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
-				existing
-			);
-			const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
-			const stringify = detectJsonFormatting(text.slice(bom.length));
-			content = new TextEncoder().encode(
-				bom + stringify(JSON.parse(new TextDecoder().decode(content)))
-			);
-		} catch {
-			// not valid JSON, write the plugin's output as is
-		}
-	}
+	const content = formatLike({ existing, path: args.path, file: args.file });
 	if (existing === undefined || !bytesEqual(existing, content)) {
 		await args.fs.writeFile(args.path, content);
 	}
@@ -240,6 +215,38 @@ async function writeExportedFile(args: {
 	if (args.baseline) args.baseline.content = content;
 	// the project's messages are what the file now holds
 	await rememberReadFile(args.project, args.path, content, args.file);
+}
+
+/**
+ * The content to write for an exported file: JSON is indented like the
+ * existing file, unless the plugin marked the file as `verbatim`.
+ */
+function formatLike(args: {
+	existing: Uint8Array | undefined;
+	path: string;
+	file: ExportFile;
+}): Uint8Array {
+	const content = new Uint8Array(args.file.content);
+	if (
+		args.existing === undefined ||
+		args.file.verbatim === true ||
+		!args.path.endsWith(".json")
+	) {
+		return content;
+	}
+	try {
+		const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+			args.existing
+		);
+		const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
+		const stringify = detectJsonFormatting(text.slice(bom.length));
+		return new TextEncoder().encode(
+			bom + stringify(JSON.parse(new TextDecoder().decode(content)))
+		);
+	} catch {
+		// not valid JSON, write the plugin's output as is
+		return content;
+	}
 }
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
@@ -251,19 +258,60 @@ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
+ * The paths an exported file is written to. `pathPattern` can be a string,
+ * an array of strings, or a record mapping namespaces to patterns (e.g.
+ * plugin-i18next). https://github.com/opral/inlang/issues/4356
+ */
+function exportTargetPaths(args: {
+	projectPath: string;
+	pathPattern: unknown;
+	file: ExportFile;
+}): string[] {
+	const { file, pathPattern } = args;
+	const resolvePattern = (pattern: string) =>
+		absolutePathFromProject(
+			args.projectPath,
+			pattern.replace(/\{(languageTag|locale)\}/g, file.locale)
+		);
+	if (typeof file.metadata?.["pathPattern"] === "string") {
+		return [resolvePattern(file.metadata["pathPattern"])];
+	}
+	if (typeof pathPattern === "string") {
+		return [resolvePattern(pathPattern)];
+	}
+	if (Array.isArray(pathPattern)) {
+		// an empty array writes nothing
+		return pathPattern.map(resolvePattern);
+	}
+	if (typeof pathPattern === "object" && pathPattern !== null) {
+		const namespace = file.metadata?.["namespace"];
+		const namespacePattern = namespace
+			? (pathPattern as Record<string, unknown>)[namespace]
+			: undefined;
+		// no pattern for this file (plugin didn't provide namespace
+		// metadata or the namespace is unknown) -> fall back to file.name
+		if (typeof namespacePattern === "string") {
+			return [resolvePattern(namespacePattern)];
+		}
+	}
+	return [absolutePathFromProject(args.projectPath, file.name)];
+}
+
+/**
  * Saves a project to a directory.
  *
  * Writes all project files to disk and runs exporters to generate
  * resource files (e.g., JSON translation files).
  *
  * Only files whose content changes are written; the others are not touched.
- * A save also never overwrites the file of a locale whose messages didn't
- * change since the project loaded from or last saved to the directory, if
- * the file changed on disk since then. E.g. a save that only adds German
- * translations keeps an edit made to `messages/en.json` meanwhile. Files of
- * locales whose messages changed are exported as before, also over such an
- * edit. A project that didn't load from or save to the directory before, or
- * whose settings changed, writes the files of every locale.
+ *
+ * A translation file edited on disk after the project read or wrote it is
+ * kept if the project's data for it didn't change, i.e. if exporting it from
+ * the file as the project read it gives that file back. E.g. a save that only
+ * adds German translations keeps an edit made to `messages/en.json` in the
+ * meantime. Otherwise the export overwrites the edit, as before. This needs a
+ * plugin that keeps unchanged files byte for byte (`keepUnchangedJsonEntries`);
+ * Legacy `saveMessages` plugins write their files themselves.
  *
  * @example
  *   await saveProjectToDirectory({
@@ -384,21 +432,12 @@ export async function saveProjectToDirectory(args: {
 	// run exporters
 	const plugins = await args.project.plugins.get();
 	const settings = await args.project.settings.get();
-	// The locales whose messages changed since the project loaded from or
-	// last saved to this directory. Files of other locales are not
-	// overwritten if they changed on disk (see `writeExportedFile`).
-	const projectPath = path.resolve(args.path);
-	const fingerprints = await fingerprintLocales({
-		rows: await selectPluginRows(args.project.db),
-		settings,
-	});
-	const changed = changedLocales(args.project.lix, projectPath, fingerprints);
+	let rows: Awaited<ReturnType<typeof selectPluginRows>> | undefined;
 
 	for (const plugin of plugins) {
 		if (plugin.exportFiles) {
-			const { bundles, messages, variants } = await selectPluginRows(
-				args.project.db
-			);
+			// one read, so that every export gets the same rows
+			rows ??= await selectPluginRows(args.project.db);
 			// the files as they are on disk, so that the plugin can keep the
 			// text of unchanged entries
 			const baselines = new Map<string, ResourceBaseline>();
@@ -410,50 +449,54 @@ export async function saveProjectToDirectory(args: {
 				settings,
 				baselines,
 			});
-			const files = await plugin.exportFiles({
-				bundles,
-				messages,
-				variants,
-				settings,
-				files: existingFiles,
-				sdkCapabilities: ["bundle-description"],
-			});
-			for (const file of files) {
-				const pathPattern = settings[plugin.key]?.pathPattern;
-
-				const resolvePattern = (pattern: string) =>
-					absolutePathFromProject(
-						args.path,
-						pattern.replace(/\{(languageTag|locale)\}/g, file.locale)
-					);
-
-				// pathPattern can be a string, an array of strings, or a record
-				// mapping namespaces to patterns (e.g. plugin-i18next).
-				// https://github.com/opral/inlang/issues/4356
-				let targetPaths: string[];
-				if (typeof file.metadata?.["pathPattern"] === "string") {
-					targetPaths = [resolvePattern(file.metadata["pathPattern"])];
-				} else if (typeof pathPattern === "string") {
-					targetPaths = [resolvePattern(pathPattern)];
-				} else if (Array.isArray(pathPattern)) {
-					// an empty array writes nothing
-					targetPaths = pathPattern.map(resolvePattern);
-				} else if (typeof pathPattern === "object" && pathPattern !== null) {
-					const namespace = file.metadata?.["namespace"];
-					const namespacePattern = namespace
-						? pathPattern[namespace]
-						: undefined;
-					// no pattern for this file (plugin didn't provide namespace
-					// metadata or the namespace is unknown) -> fall back to file.name
-					targetPaths =
-						typeof namespacePattern === "string"
-							? [resolvePattern(namespacePattern)]
-							: [absolutePathFromProject(args.path, file.name)];
-				} else {
-					targetPaths = [absolutePathFromProject(args.path, file.name)];
+			const exportFiles = async (files: ExistingFile[] | undefined) =>
+				(
+					await plugin.exportFiles!({
+						...rows!,
+						settings,
+						files,
+						sdkCapabilities: ["bundle-description"],
+					})
+				).map((file) => ({
+					file,
+					paths: exportTargetPaths({
+						projectPath: args.path,
+						pathPattern: settings[plugin.key]?.pathPattern,
+						file,
+					}),
+				}));
+			// The export from the files as the project read or wrote them. Only
+			// needed if a file was edited on disk since.
+			let exportedAsRead: Promise<Map<string, ExportFile>> | undefined;
+			const exportAsRead = async () => {
+				const filesAsRead = await Promise.all(
+					(existingFiles ?? []).map(async (file) => {
+						const absolutePath = absolutePathFromProject(args.path, file.path);
+						const content = readContent(args.project, absolutePath);
+						if (content === undefined) return file;
+						return {
+							...file,
+							content: content.slice(),
+							imported: await wasReadFile(
+								args.project,
+								absolutePath,
+								content,
+								file
+							),
+						};
+					})
+				);
+				const byPath = new Map<string, ExportFile>();
+				for (const { file, paths } of await exportFiles(
+					existingFiles && filesAsRead
+				)) {
+					for (const p of paths) byPath.set(p, file);
 				}
+				return byPath;
+			};
 
-				for (const p of targetPaths) {
+			for (const { file, paths } of await exportFiles(existingFiles)) {
+				for (const p of paths) {
 					await fsModule.mkdir(path.dirname(p), { recursive: true });
 					await writeExportedFile({
 						fs: fsModule,
@@ -461,7 +504,17 @@ export async function saveProjectToDirectory(args: {
 						path: p,
 						file,
 						baseline: baselines.get(p),
-						localeUnchanged: changed !== undefined && !changed.has(file.locale),
+						exportsAsRead: async (read) => {
+							exportedAsRead ??= exportAsRead();
+							const fileAsRead = (await exportedAsRead).get(p);
+							return (
+								fileAsRead !== undefined &&
+								bytesEqual(
+									formatLike({ existing: read, path: p, file: fileAsRead }),
+									read
+								)
+							);
+						},
 					});
 				}
 			}
@@ -471,25 +524,10 @@ export async function saveProjectToDirectory(args: {
 			// in-efficient re-qeuery but it's a legacy function that will be removed.
 			// the effort of adjusting the code to not re-query is not worth it.
 			const bundlesNested = await selectBundleNested(args.project.db).execute();
-			const nodeishFs = {
-				// @ts-expect-error - legacy
-				...withAbsolutePaths(fsModule, args.path),
-				// leave files whose content doesn't change untouched
-				writeFile: (
-					filePath: string,
-					data: string | ArrayBuffer | Uint8Array
-				) =>
-					writeFileIfChanged(
-						fsModule,
-						absolutePathFromProject(args.path, filePath),
-						typeof data === "string"
-							? new TextEncoder().encode(data)
-							: new Uint8Array(data)
-					),
-			};
 			await plugin.saveMessages({
 				messages: bundlesNested.map((b) => toMessageV1(b)),
-				nodeishFs,
+				// @ts-expect-error - legacy
+				nodeishFs: withAbsolutePaths(fsModule, args.path),
 				settings,
 			});
 		}
@@ -509,6 +547,4 @@ export async function saveProjectToDirectory(args: {
 			companion.content
 		);
 	}
-	// The directory now holds the rows the exporters got.
-	rememberLocaleFingerprints(args.project.lix, projectPath, fingerprints);
 }

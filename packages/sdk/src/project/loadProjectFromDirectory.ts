@@ -22,11 +22,6 @@ import { fromMessageV1 } from "../json-schema/old-v1-message/fromMessageV1.js";
 import type { ProjectSettings } from "../json-schema/settings.js";
 import { PluginImportError } from "../plugin/errors.js";
 import { rememberReadFile } from "./readFiles.js";
-import {
-	fingerprintLocales,
-	rememberLocaleFingerprints,
-} from "./localeFingerprints.js";
-import { selectPluginRows } from "../import-export/pluginRows.js";
 import { upsertBundleNestedMatchByProperties } from "../import-export/upsertBundleNestedMatchByProperties.js";
 import type { ImportFile } from "./api.js";
 import { absolutePathFromProject, withAbsolutePaths } from "./path-helpers.js";
@@ -210,16 +205,6 @@ export async function loadProjectFromDirectory(
 		project.lix,
 		nodePath.resolve(args.path, "descriptions.json"),
 		descriptionFile?.content
-	);
-
-	// what the directory holds, to tell which locales a save changes
-	rememberLocaleFingerprints(
-		project.lix,
-		nodePath.resolve(args.path),
-		await fingerprintLocales({
-			rows: await selectPluginRows(project.db),
-			settings: await project.settings.get(),
-		})
 	);
 
 	const shouldUpdateMeta = await shouldUpdateProjectMeta({

@@ -10,7 +10,10 @@
  * project had (see `ExistingFile.imported`). Keyed by the project's Lix
  * instance, which `loadProjectFromDirectory` returns unchanged.
  */
-const readFiles = new WeakMap<object, Map<string, string>>();
+const readFiles = new WeakMap<
+	object,
+	Map<string, { fingerprint: string; content: Uint8Array }>
+>();
 
 /** The digest of a file read or written as `as`. */
 async function fingerprint(
@@ -25,7 +28,7 @@ async function fingerprint(
 	]);
 }
 
-export async function digest(content: Uint8Array): Promise<string> {
+async function digest(content: Uint8Array): Promise<string> {
 	const subtle = globalThis.crypto?.subtle;
 	if (subtle !== undefined) {
 		try {
@@ -61,7 +64,10 @@ export async function rememberReadFile(
 		files = new Map();
 		readFiles.set(project.lix, files);
 	}
-	files.set(absolutePath, await fingerprint(content, as));
+	files.set(absolutePath, {
+		fingerprint: await fingerprint(content, as),
+		content,
+	});
 }
 
 /**
@@ -74,6 +80,14 @@ export async function wasReadFile(
 	content: Uint8Array,
 	as: { locale: string; metadata?: Record<string, any> }
 ): Promise<boolean> {
-	const known = readFiles.get(project.lix)?.get(absolutePath);
+	const known = readFiles.get(project.lix)?.get(absolutePath)?.fingerprint;
 	return known !== undefined && known === (await fingerprint(content, as));
+}
+
+/** The content the project last read or wrote at `absolutePath`. */
+export function readContent(
+	project: { lix: object },
+	absolutePath: string
+): Uint8Array | undefined {
+	return readFiles.get(project.lix)?.get(absolutePath)?.content;
 }
