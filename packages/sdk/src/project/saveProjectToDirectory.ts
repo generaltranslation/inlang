@@ -172,28 +172,34 @@ async function writeExportedFile(args: {
 	/** Whether exporting the file as the project read or wrote it gives `content`. */
 	exportsAsRead?: (content: Uint8Array) => Promise<boolean>;
 }): Promise<void> {
-	let existing: Uint8Array | undefined;
-	try {
-		existing = new Uint8Array(await args.fs.readFile(args.path));
-	} catch (error) {
-		if (args.baseline && (error as NodeJS.ErrnoException)?.code !== "ENOENT") {
-			throw new Error(
-				`Cannot read translation file "${args.path}" before saving.`,
-				{ cause: error }
-			);
+	const readExisting = async () => {
+		try {
+			return new Uint8Array(await args.fs.readFile(args.path));
+		} catch (error) {
+			if (
+				args.baseline &&
+				(error as NodeJS.ErrnoException)?.code !== "ENOENT"
+			) {
+				throw new Error(
+					`Cannot read translation file "${args.path}" before saving.`,
+					{ cause: error }
+				);
+			}
+			return undefined;
 		}
-		existing = undefined;
-	}
+	};
+	let existing = await readExisting();
 	// Keep an edit made on disk since the project read or wrote the file, also
 	// while the plugin was exporting, unless the project changed the file's data.
 	const read = readContent(args.project, args.path);
 	if (
 		existing !== undefined &&
 		read !== undefined &&
-		!bytesEqual(existing, read) &&
-		(await args.exportsAsRead?.(read))
+		!bytesEqual(existing, read)
 	) {
-		return;
+		if (await args.exportsAsRead?.(read)) return;
+		// the check exports again, during which the file can change once more
+		existing = await readExisting();
 	}
 	if (args.baseline) {
 		const expected = args.baseline.content;
@@ -452,7 +458,8 @@ export async function saveProjectToDirectory(args: {
 			const exportFiles = async (files: ExistingFile[] | undefined) =>
 				(
 					await plugin.exportFiles!({
-						...rows!,
+						// a copy, as a plugin can change its input
+						...structuredClone(rows!),
 						settings,
 						files,
 						sdkCapabilities: ["bundle-description"],
@@ -474,7 +481,9 @@ export async function saveProjectToDirectory(args: {
 						args.project,
 						absolutePathFromProject(args.path, file.path)
 					);
-					return content ? { ...file, content, imported: true } : file;
+					return content
+						? { ...file, content: new Uint8Array(content), imported: true }
+						: file;
 				});
 				const byPath = new Map<string, ExportFile>();
 				for (const { file, paths } of await exportFiles(filesAsRead)) {

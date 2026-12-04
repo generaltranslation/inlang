@@ -2057,3 +2057,50 @@ test("a file of several locales that changed on disk gets a new translation", as
 	const catalog = JSON.parse(String(volume.readFileSync("/repo/catalog.json")));
 	expect(catalog.de).toEqual({ hello: "Hallo" });
 });
+
+test("an edit made while the save checks an earlier edit fails the save instead of being overwritten", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{"hello": "Hello"}',
+	});
+	t.volume.writeFileSync("/repo/en.json", '{"hello": "Hey"}');
+	await t.setTranslation("en", "hello", "Hello!");
+	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
+	const exportFiles = plugin.exportFiles!;
+	let calls = 0;
+	plugin.exportFiles = async (args) => {
+		const files = await exportFiles(args);
+		// the second export is the one from the file as the project read it
+		if (++calls === 2)
+			t.volume.writeFileSync("/repo/en.json", '{"hello": "Later"}');
+		return files;
+	};
+
+	await expect(t.save()).rejects.toThrow("Reload the project");
+	expect(t.read("/repo/en.json")).toBe('{"hello": "Later"}');
+});
+
+test("a plugin that changes its input doesn't change what later exports get", async () => {
+	const t = await loadProjectWithFiles({
+		"/repo/en.json": '{ "hello":"Hello" }\n',
+		"/repo/de.json": '{"hello": "Hallo"}',
+	});
+	const edited = '{"hello": "Hello there"}';
+	t.volume.writeFileSync("/repo/en.json", edited);
+	await t.setTranslation("de", "hello", "Hallo!");
+	const plugin = (await t.project.plugins.get()).find((p) => p.key === "mock")!;
+	const exportFiles = plugin.exportFiles!;
+	plugin.exportFiles = async (args) => {
+		const files = (await exportFiles(args)).map((file) => ({
+			...file,
+			content: file.content.slice(),
+		}));
+		for (const file of args.files ?? []) file.content.fill(32);
+		args.variants.length = 0;
+		return files;
+	};
+
+	await t.save();
+
+	expect(t.read("/repo/en.json")).toBe(edited);
+	expect(JSON.parse(t.read("/repo/de.json"))).toEqual({ hello: "Hallo!" });
+});

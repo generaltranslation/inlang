@@ -66,7 +66,8 @@ export async function rememberReadFile(
 	}
 	files.set(absolutePath, {
 		fingerprint: await fingerprint(content, as),
-		content,
+		// a copy, as the caller's buffer can be passed to a plugin
+		content: new Uint8Array(content),
 	});
 }
 
