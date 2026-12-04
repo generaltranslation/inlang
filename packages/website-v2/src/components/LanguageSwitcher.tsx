@@ -127,6 +127,8 @@ export function LanguageSwitcher({
     setOpen(false);
     if (nextLocale !== activeLocale) {
       setLocale(nextLocale);
+    } else {
+      triggerRef.current?.focus();
     }
   };
 
@@ -206,7 +208,7 @@ export function LanguageSwitcher({
           id={listboxId}
           role="listbox"
           aria-label={m.language_switcher_label()}
-          className={`absolute z-50 min-w-[180px] rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md ${positionClass} ${alignClass}`}
+          className={`absolute z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md ${positionClass} ${alignClass}`}
         >
           <div className="flex flex-col gap-0.5">
             {SUPPORTED_LOCALES.map((locale, index) => {

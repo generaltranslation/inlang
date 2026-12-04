@@ -2,7 +2,7 @@
   "$schema": "https://assets.gtx.dev/config-schema.json",
   "projectId": "prj_vkpo7i4quxoxvi30168eveiv",
   "defaultLocale": "en",
-  "locales": ["zh"],
+  "locales": ["es", "fr", "zh", "ja", "it", "ru"],
   "omitConfigIds": true,
   "files": {
     "json": {

@@ -64,11 +64,14 @@ describe("LanguageSwitcher", () => {
     const trigger = screen.getByRole("button", { name: "Choose language" });
     const outside = screen.getByRole("button", { name: "Outside" });
 
-    // Clicking active locale closes without setLocale
+    // Clicking active locale closes without setLocale and restores focus to trigger
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("option", { name: /English/i }));
+    const activeOption = screen.getByRole("option", { name: /English/i });
+    activeOption.focus();
+    fireEvent.click(activeOption);
     expect(runtimeMocks.setLocale).not.toHaveBeenCalled();
     expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
 
     // Pressing Escape inside the picker closes and restores focus to trigger
     fireEvent.click(trigger);
