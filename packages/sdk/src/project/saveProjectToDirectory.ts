@@ -458,15 +458,21 @@ export async function saveProjectToDirectory(args: {
 			// that differs from them, and an edit that doesn't parse (e.g. a file
 			// saved while typing) doesn't keep the other files from being written
 			// byte for byte.
-			const filesToExport = existingFiles?.map((file) => {
-				const read = readContent(
-					args.project,
-					absolutePathFromProject(args.path, file.path)
-				);
-				return read && !bytesEqual(read, file.content)
-					? { ...file, content: new Uint8Array(read), imported: true }
-					: file;
-			});
+			// Only as the locale and namespace it was read as: the settings can
+			// give the path to another one (see `wasReadFile`).
+			const filesToExport =
+				existingFiles &&
+				(await Promise.all(
+					existingFiles.map(async (file) => {
+						const absolutePath = absolutePathFromProject(args.path, file.path);
+						const read = readContent(args.project, absolutePath);
+						return read &&
+							!bytesEqual(read, file.content) &&
+							(await wasReadFile(args.project, absolutePath, read, file))
+							? { ...file, content: new Uint8Array(read), imported: true }
+							: file;
+					})
+				));
 			const exported = await plugin.exportFiles({
 				// a copy, as a plugin can change its input
 				...structuredClone(rows),

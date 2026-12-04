@@ -264,9 +264,12 @@ export function reconcileLock(args: {
 }
 
 /**
- * The bundles whose source texts differ between the project as a run loaded
- * it (`before`) and as it loads after the run's save (`after`). A run doesn't
- * write sources, so their texts only change through an edit on disk.
+ * The bundles whose source forms differ between the project as a run loaded
+ * it (`before`) and as it loads after the run's save (`after`): their texts
+ * with their literal matches, so that swapping the texts of two plural forms
+ * is a change, in any order. A run doesn't write sources, so these only
+ * change through an edit on disk; the selectors and catch-all matches that
+ * another locale's save can change (see `content`) are left out.
  */
 export function editedSources(
   before: BundleNested[],
@@ -275,7 +278,7 @@ export function editedSources(
 ): Set<string> {
   const textsOf = (bundle: BundleNested) => {
     const message = bundle.messages.find((m) => m.locale === sourceLocale);
-    return message && textsHash(message);
+    return message && hash(variantsOf(message).map(stableJson).sort());
   };
   const textsBefore = new Map(before.map((b) => [b.id, textsOf(b)]));
   const edited = new Set<string>();

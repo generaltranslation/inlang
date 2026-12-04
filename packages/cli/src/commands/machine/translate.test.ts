@@ -460,6 +460,50 @@ test("a source edited on disk while translating is translated again by the next 
   }
 });
 
+test("a source whose plural texts are swapped on disk while translating is translated again by the next run", async () => {
+  vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
+  const en = (one: string, other: string) =>
+    JSON.stringify({
+      items: [
+        {
+          declarations: ["input count", "local countPlural = count: plural"],
+          selectors: ["countPlural"],
+          match: { "countPlural=one": one, "countPlural=*": other },
+        },
+      ],
+    });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One", "Many"),
+    de: `{}`,
+  });
+  const translated = () =>
+    JSON.parse(read("de")).items[0].match as Record<string, string>;
+  stubTranslationFetch(async (url: string) => {
+    // the same texts, for other forms
+    fs.writeFileSync(
+      nodePath.join(path, "../messages/en.json"),
+      en("Many", "One"),
+    );
+    const query = new URL(url).searchParams;
+    return Response.json({
+      data: {
+        translations: [
+          { translatedText: `${query.get("q")} (${query.get("target")})` },
+        ],
+      },
+    });
+  });
+  try {
+    await translateFromDisk(path);
+    expect(translated()["countPlural=one"]).toBe("One (de)");
+    stubEchoTranslation();
+    await translateFromDisk(path);
+    expect(translated()["countPlural=one"]).toBe("Many (de)");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a translation edited on disk while another locale is translated stays edited", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "demosjarco");
   const { path, read, cleanup } = await projectOnDisk({
