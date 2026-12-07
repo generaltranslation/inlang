@@ -79,7 +79,7 @@ export async function loadProjectFromDirectory(
 
 	// Loading a new lix to sync the fs files to before
 	// opening the inlang project
-	// https://github.com/opral/inlang-paraglide-js/issues/498
+	// https://github.com/generaltranslation/paraglide-js/issues/498
 	const newLix = await newProject({
 		settings,
 	});
@@ -567,7 +567,7 @@ async function syncLixFsFiles(args: {
 						);
 					} catch (e) {
 						// ignore if directory already exists
-						// https://github.com/opral/inlang-paraglide-js/issues/377
+						// https://github.com/generaltranslation/paraglide-js/issues/377
 						if ((e as any)?.code !== "EEXIST") {
 							throw e;
 						}

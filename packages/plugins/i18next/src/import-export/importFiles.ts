@@ -287,7 +287,7 @@ function parseMessage(args: {
 		// `_zero` matches exactly `count === 0` in i18next, in every
 		// language — expressed as a selector on the `count` input itself,
 		// ahead of the plural category (the mechanism proposed in
-		// https://github.com/opral/paraglide-js/issues/552).
+		// https://github.com/generaltranslation/paraglide-js/issues/552).
 		// https://github.com/opral/inlang/issues/4357
 		selectors.push({
 			type: "variable-reference",

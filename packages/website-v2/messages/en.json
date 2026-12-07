@@ -166,6 +166,8 @@
   "home_faq_a7": "No. Plugins read your existing files. Paraglide JS is inlang's own i18n library for new projects.",
   "home_faq_q8": "Is inlang free?",
   "home_faq_a8": "Yes. inlang, the CLI, Paraglide JS and the plugins are open source. You need no inlang account. You host nothing.",
+  "home_faq_q9": "Which machine translation provider does the inlang CLI use?",
+  "home_faq_a9": "inlang machine translate recommends General Translation, which maintains Paraglide JS. You can bring your own Google Cloud Translation, DeepL or OpenAI key instead.",
   "home_final_cta_heading": "Keep your translations in your repo.",
   "home_final_cta_body": "Free and open source. Works with i18next, next-intl, ICU and JSON.",
   "docs_meta_title_default": "Documentation",

@@ -33,7 +33,7 @@ test("it handles single variants without expressions", async () => {
 	]);
 });
 
-// https://github.com/opral/paraglide-js/issues/571
+// https://github.com/generaltranslation/paraglide-js/issues/571
 test("it preserves json strings as plain text", async () => {
 	const imported = await runImportFiles({
 		example_msg: '["a","b","c"]',
@@ -1160,7 +1160,7 @@ test("it handles mixed nested simple and complex messages", async () => {
 });
 
 /**
- * This test reproduces https://github.com/opral/inlang-paraglide-js/issues/479
+ * This test reproduces https://github.com/generaltranslation/paraglide-js/issues/479
  * generate incorrect JSDoc with duplicate parameter names.
  *
  * Example:

@@ -100,7 +100,7 @@ test("it should handle json serialization and parsing for bundles", async () => 
 	]);
 });
 
-// https://github.com/opral/paraglide-js/issues/571
+// https://github.com/generaltranslation/paraglide-js/issues/571
 test("it should preserve json-like text in variant patterns", async () => {
 	const db = await createDb();
 

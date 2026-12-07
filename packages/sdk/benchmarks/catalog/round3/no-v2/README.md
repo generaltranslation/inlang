@@ -24,6 +24,6 @@ cohorts. Complex-message behavior is covered by tests rather than this fixture.
 plugin variants for each size. The complete diagnostic rows, five-run public
 compile comparison, and reproduction commands are in the Paraglide PR's
 `benchmark/project-catalog/round3/no-v2` report:
-[Paraglide PR #842](https://github.com/opral/paraglide-js/pull/842).
+[Paraglide PR #842](https://github.com/generaltranslation/paraglide-js/pull/842).
 `provenance.json` captures the measured working trees and artifact hashes;
 recorded commits alone omit the uncommitted API removal at measurement time.
