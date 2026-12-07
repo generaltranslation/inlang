@@ -144,7 +144,7 @@ const MarketplaceManifestBase = Type.Object({
 	repository: Type.Optional(
 		Type.String({
 			description:
-				"The GitHub repository URL (e.g. https://github.com/opral/paraglide-js).",
+				"The GitHub repository URL (e.g. https://github.com/generaltranslation/paraglide-js).",
 		})
 	),
 });

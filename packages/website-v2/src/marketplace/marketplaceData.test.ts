@@ -268,36 +268,36 @@ describe("resolveRelativeUrl", () => {
   it("appends .md for raw github markdown pages with extensionless links", () => {
     const resolved = resolveRelativeUrl(
       "./middleware-guide",
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/strategy.md",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/strategy.md",
       { appendMarkdownExtension: true },
     );
 
     expect(resolved).toBe(
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/middleware-guide.md",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/middleware-guide.md",
     );
   });
 
   it("preserves query and hash when appending .md", () => {
     const resolved = resolveRelativeUrl(
       "./middleware-guide#setup",
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/strategy.md",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/strategy.md",
       { appendMarkdownExtension: true },
     );
 
     expect(resolved).toBe(
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/middleware-guide.md#setup",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/middleware-guide.md#setup",
     );
   });
 
   it("handles base URLs with query strings when appending .md", () => {
     const resolved = resolveRelativeUrl(
       "./middleware-guide",
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/strategy.md?token=abc",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/strategy.md?token=abc",
       { appendMarkdownExtension: true },
     );
 
     expect(resolved).toBe(
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/middleware-guide.md",
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/middleware-guide.md",
     );
   });
 
@@ -315,12 +315,12 @@ describe("resolveRelativeUrl", () => {
 describe("resolveHtmlAssetLinks", () => {
   it("rewrites markdown page links to marketplace routes when known", () => {
     const baseUrl =
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/strategy.md";
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/strategy.md";
     const html =
       '<p><a href="./middleware-guide#setup">Middleware Guide</a></p>';
     const pageLinkMap = new Map([
       [
-        "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/middleware-guide.md",
+        "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/middleware-guide.md",
         "/m/gerre34r/library-inlang-paraglideJs/middleware",
       ],
     ]);
@@ -334,14 +334,14 @@ describe("resolveHtmlAssetLinks", () => {
 
   it("keeps non-page links resolved to raw URLs", () => {
     const baseUrl =
-      "https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/strategy.md";
+      "https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/strategy.md";
     const html = '<p><a href="./assets/og.png">Asset</a></p>';
     const pageLinkMap = new Map();
 
     const resolved = resolveHtmlAssetLinks(html, baseUrl, pageLinkMap);
 
     expect(resolved).toContain(
-      'href="https://raw.githubusercontent.com/opral/paraglide-js/refs/heads/main/docs/assets/og.png"',
+      'href="https://raw.githubusercontent.com/generaltranslation/paraglide-js/refs/heads/main/docs/assets/og.png"',
     );
   });
 

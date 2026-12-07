@@ -301,7 +301,7 @@ Markdown paragraph.
       description: "i18n runtime",
       canonicalUrl: "https://inlang.com/m/paraglide",
       publisherName: "inlang",
-      repository: "https://github.com/opral/paraglide-js",
+      repository: "https://github.com/generaltranslation/paraglide-js",
     });
 
     expect(jsonLd).toEqual({
@@ -314,8 +314,8 @@ Markdown paragraph.
         "@type": "Organization",
         name: "inlang",
       },
-      codeRepository: "https://github.com/opral/paraglide-js",
-      sameAs: ["https://github.com/opral/paraglide-js"],
+      codeRepository: "https://github.com/generaltranslation/paraglide-js",
+      sameAs: ["https://github.com/generaltranslation/paraglide-js"],
     });
   });
 

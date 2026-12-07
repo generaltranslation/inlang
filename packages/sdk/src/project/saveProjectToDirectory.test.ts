@@ -17,7 +17,7 @@ import { keepUnchangedJsonEntries } from "../utilities/keepUnchangedJsonEntries.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// https://github.com/opral/paraglide-js/issues/775
+// https://github.com/generaltranslation/paraglide-js/issues/775
 test("generated ignore rules keep Paraglide configs visible to Git across saves", async () => {
 	const directory = await nodeFs.mkdtemp(join(tmpdir(), "inlang-gitignore-"));
 	const project = await loadProjectInMemory({ blob: await newProject({}) });

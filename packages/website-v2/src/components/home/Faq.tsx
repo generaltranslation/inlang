@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { m } from "../../paraglide/messages";
 
+type FaqLink = { text: string; href: string };
+
 /** Shown on the page and as FAQPage JSON-LD, so answer engines quote the same text. */
-export function getFaqs() {
+export function getFaqs(): { q: string; a: string; link?: FaqLink }[] {
   return [
     { q: m.home_faq_q1(), a: m.home_faq_a1() },
     { q: m.home_faq_q2(), a: m.home_faq_a2() },
@@ -11,7 +14,33 @@ export function getFaqs() {
     { q: m.home_faq_q6(), a: m.home_faq_a6() },
     { q: m.home_faq_q7(), a: m.home_faq_a7() },
     { q: m.home_faq_q8(), a: m.home_faq_a8() },
+    {
+      q: m.home_faq_q9(),
+      a: m.home_faq_a9(),
+      link: {
+        text: "General Translation",
+        href: "https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-faq",
+      },
+    },
   ];
+}
+
+/** Links the first occurrence of `link.text` in the answer; plain text if it isn't there. */
+function renderAnswer(answer: string, link?: FaqLink): ReactNode {
+  const index = link ? answer.indexOf(link.text) : -1;
+  if (!link || index === -1) return answer;
+  return (
+    <>
+      {answer.slice(0, index)}
+      <a
+        href={link.href}
+        className="underline underline-offset-2 hover:text-ink"
+      >
+        {link.text}
+      </a>
+      {answer.slice(index + link.text.length)}
+    </>
+  );
 }
 
 export function Faq() {
@@ -26,7 +55,7 @@ export function Faq() {
           <div key={index}>
             <dt className="text-[17px] font-semibold">{faq.q}</dt>
             <dd className="mt-1.5 text-[15.5px] leading-[1.7] text-ink-muted">
-              {faq.a}
+              {renderAnswer(faq.a, faq.link)}
             </dd>
           </div>
         ))}

@@ -505,7 +505,7 @@ test("keyPluralMultipleEgArabic", async () => {
 // the Intl "zero" plural category, which most languages never select
 // (https://www.i18next.com/translation-function/plurals). encoded via `count`
 // as a selector ahead of `countPlural`, exactly the mechanism proposed in
-// https://github.com/opral/paraglide-js/issues/552.
+// https://github.com/generaltranslation/paraglide-js/issues/552.
 // reproduces https://github.com/opral/inlang/issues/4357
 test("keyPluralWithZero", async () => {
 	const json = {
@@ -1012,7 +1012,7 @@ test("a key with a single variant should have no matches even if other keys are 
 	]);
 });
 
-// https://github.com/opral/inlang-paraglide-js/issues/513
+// https://github.com/generaltranslation/paraglide-js/issues/513
 test("custom variable reference patterns can be provided", async () => {
 	const settings = {
 		"plugin.inlang.i18next": {
