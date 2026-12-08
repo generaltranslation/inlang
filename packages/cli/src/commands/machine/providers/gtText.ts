@@ -22,17 +22,25 @@ export type GtText = {
 };
 
 /**
- * Markup as GT's check finds it. GT would require text like that, such as
- * "Press <Enter>", in the translation as it is.
+ * Text GT's check reads as a placeholder or tag, such as "{city}" or
+ * "Press <Enter>". GT would require it in the translation as it is, or check
+ * nothing when it can't parse it.
  */
-const GT_TAG = /<\/?[A-Za-z0-9]/;
+const GT_SYNTAX = /[{}]|<\/?[A-Za-z0-9]/;
+
+/** A variable name that braces can enclose. */
+const VARIABLE_NAME = /^[^{}]+$/;
+
+/** A tag name as GT's check finds a tag, up to a space, `/` or `>`. */
+const TAG_NAME = /^[A-Za-z0-9][^\s/<>{}]*$/;
 
 /**
  * A text as General Translation's own libraries send text: placeholders as
  * `{name}`, markup as tags, no HTML escaping. GT checks and corrects such
  * placeholders, and translates a `&` as text. Undefined, and the text is sent
- * as is, when its text reads as a tag or token to GT, or GT would require a
- * count the translation may write in words.
+ * as is, when its text reads as a placeholder or tag to GT, a placeholder has
+ * a name GT can't, or GT would require a count the translation may write in
+ * words.
  */
 export function toGtText({
   text,
@@ -49,7 +57,7 @@ export function toGtText({
   let source = "";
   for (const part of pattern) {
     if (part.type === "text") {
-      if (GT_TAG.test(part.value)) return undefined;
+      if (GT_SYNTAX.test(part.value)) return undefined;
       source += part.value;
       continue;
     }
@@ -72,11 +80,6 @@ export function toGtText({
     accepted.length > 0
       ? new RegExp(accepted.map((p) => `(${p.accepted})`).join("|"), "g")
       : undefined;
-  for (const part of pattern) {
-    if (part.type === "text" && matcher && part.value.search(matcher) !== -1) {
-      return undefined;
-    }
-  }
 
   const formats = [...placeholders].flatMap(([token, { part }]) =>
     part.type === "expression" && part.annotation
@@ -107,7 +110,7 @@ export function toGtText({
 /**
  * The token GT gets for a placeholder, and a regular expression of what GT's
  * check accepts for it: `{ name }`, `</link >`. Undefined for an expression
- * of a literal, which has no name.
+ * of a literal, which has no name, and for a name GT can't read.
  */
 function spellingOf(
   part: Placeholder,
@@ -116,25 +119,29 @@ function spellingOf(
     if (part.arg.type !== "variable-reference") return undefined;
     // GT reads `{ name }` as `{name}`
     const name = part.arg.name.trim();
+    if (!VARIABLE_NAME.test(name)) return undefined;
     return {
       token: `{${name}}`,
       accepted: `\\{\\s*${escapeRegExp(name)}\\s*\\}`,
     };
   }
+  if (!TAG_NAME.test(part.name)) return undefined;
+  const name = escapeRegExp(part.name);
   const tag = (slash: string) => ({
     token: `<${slash}${part.name}>`,
-    accepted: `<${slash}${escapeRegExp(part.name)}\\s*>`,
+    accepted: `<${slash}${name}\\s*>`,
   });
   switch (part.type) {
     case "markup-start":
       return tag("");
     case "markup-end":
       return tag("/");
-    // GT's check reads `<icon/>` as text next to a `{name}`, but not a pair
+    // GT's check reads `<icon/>` as text next to a `{name}`, but not a pair.
+    // When it can't parse the text, it accepts `<icon/>` for the pair.
     case "markup-standalone":
       return {
         token: tag("").token + tag("/").token,
-        accepted: tag("").accepted + tag("/").accepted,
+        accepted: `${tag("").accepted}${tag("/").accepted}|<${name}\\s*/>`,
       };
   }
 }

@@ -83,10 +83,11 @@ test("sends markup as tags and restores its options", () => {
   expect(gtTextOf(pattern)?.source).toBe(
     "<icon></icon> Read our <link>privacy policy</link>",
   );
-  // GT accepts a space before `>`
+  // GT accepts a space before `>`, and `<icon/>` when it can't parse the text
   for (const translation of [
     "<icon></icon> Lies unsere <link>Datenschutzerklärung</link>",
     "<icon ></icon > Lies unsere <link >Datenschutzerklärung</link >",
+    "<icon /> Lies unsere <link>Datenschutzerklärung</link>",
   ]) {
     expect(decoded(pattern, translation)).toEqual([
       icon,
@@ -139,9 +140,13 @@ test("uses one token for a placeholder the text repeats", () => {
   ]);
 });
 
-test("isn't used when the text contains a token or two placeholders would share one", () => {
+test("isn't used when the text reads as a placeholder or two placeholders would share one", () => {
+  // GT would require `{city}` as it is
   expect(
-    gtTextOf([{ type: "text", value: "Type { name }: " }, variable("name")]),
+    gtTextOf([
+      { type: "text", value: "Enter {city} in " },
+      variable("country"),
+    ]),
   ).toBeUndefined();
   const link = (to: string): Pattern[number] => ({
     type: "markup-start",
@@ -168,4 +173,16 @@ test("isn't used when the text contains a token or two placeholders would share 
       end,
     ]),
   ).toBeUndefined();
+});
+
+test("isn't used for a placeholder name GT can't read", () => {
+  // as i18next reads `{{a }x}}` and `{{}}`, and message-format `{#a>b}`
+  for (const part of [
+    variable("a }x"),
+    variable(""),
+    { type: "markup-standalone", name: "a>b" },
+    { type: "markup-standalone", name: "_icon" },
+  ] satisfies Pattern) {
+    expect(gtTextOf([{ type: "text", value: "Hi " }, part])).toBeUndefined();
+  }
 });
