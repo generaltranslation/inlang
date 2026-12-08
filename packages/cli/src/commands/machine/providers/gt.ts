@@ -3,6 +3,7 @@ import type {
   TranslateBatchArgs,
 } from "./types.js";
 import { rateLimitOf, scopeOf } from "./rateLimit.js";
+import { toGtText, type GtText } from "./gtText.js";
 
 export const GT_API_URL = "https://api.gtx.dev";
 /**
@@ -34,14 +35,19 @@ export function createGtTranslateProvider(args: {
       targetLocale,
       texts,
     }: TranslateBatchArgs) {
+      const gtTexts = new Map<string, GtText>();
       const requests = Object.fromEntries(
-        Object.entries(texts).map(([key, { text, context }]) => [
-          key,
-          {
-            source: text,
-            metadata: { dataFormat: "STRING", context },
-          },
-        ]),
+        Object.entries(texts).map(([key, { text, context }]) => {
+          const gtText = toGtText(text);
+          if (gtText) gtTexts.set(key, gtText);
+          return [
+            key,
+            {
+              source: gtText?.source ?? text,
+              metadata: { dataFormat: "STRING", context },
+            },
+          ];
+        }),
       );
 
       let response: Response;
@@ -164,7 +170,10 @@ export function createGtTranslateProvider(args: {
           result?.success === true &&
           typeof result.translation === "string"
         ) {
-          translations.push([key, result.translation]);
+          translations.push([
+            key,
+            gtTexts.get(key)?.decode(result.translation) ?? result.translation,
+          ]);
         } else {
           failures.push(result?.error ?? "no translation was returned");
         }
