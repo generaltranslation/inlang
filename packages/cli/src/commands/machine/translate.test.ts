@@ -2002,6 +2002,42 @@ test("at most 4 batch requests are in flight", async () => {
   }
 });
 
+test("a batch provider can set its own texts per request and requests in flight", async () => {
+  // 3 locales of 40 texts: 6 requests of 20, 5 of them at once
+  const project = await projectWithTextBundles(["en", "de", "fr", "ja"], 40);
+  const pending: Array<{ size: number; answer: () => void }> = [];
+  const provider: BatchMachineTranslateProvider = {
+    maxTextsPerRequest: 20,
+    maxConcurrentRequests: 5,
+    translateBatch: ({ texts }) =>
+      new Promise((resolve) =>
+        pending.push({
+          size: Object.keys(texts).length,
+          answer: () =>
+            resolve({
+              ok: true,
+              translatedTexts: Object.fromEntries(
+                Object.keys(texts).map((key) => [key, "x"]),
+              ),
+            }),
+        }),
+      ),
+  };
+  try {
+    const run = translateCommandAction({ project, provider });
+    await vi.waitFor(() => expect(pending).toHaveLength(5));
+    await settle();
+    expect(pending).toHaveLength(5);
+    pending[0]!.answer();
+    await vi.waitFor(() => expect(pending).toHaveLength(6));
+    for (const request of pending.slice(1)) request.answer();
+    expect(await run).toMatchObject({ translated: 120 });
+    expect(pending.map(({ size }) => size)).toEqual([20, 20, 20, 20, 20, 20]);
+  } finally {
+    await project.close();
+  }
+});
+
 test("a permanent text error cannot starve messages behind an incomplete new message", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "google");
   vi.stubEnv("INLANG_GOOGLE_TRANSLATE_API_KEY", "test-key");
@@ -2582,6 +2618,44 @@ test("when @generaltranslation/paraglide-js fails, the run warns and translates 
       { source: "Home", metadata: { dataFormat: "STRING" } },
     ]);
     expect(JSON.parse(read("de")).home).toBe("Home");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("General Translation's spellings of a placeholder and a tag are saved as the source's", async () => {
+  clearProviderEnv();
+  vi.stubEnv("GT_API_KEY", "gt-key");
+  const sources: string[] = [];
+  // answers with the spaces GT's check accepts: `{ name }`, `</link >`
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    const { requests } = JSON.parse(String(init!.body));
+    return Response.json(
+      Object.fromEntries(
+        Object.entries<{ source: string }>(requests).map(([key, request]) => {
+          sources.push(request.source);
+          const translation = request.source
+            .replace("Hi", "Hallo")
+            .replace("{name}", "{ name }")
+            .replace("</link>", "</link >");
+          return [key, { success: true, translation }];
+        }),
+      ),
+    );
+  });
+  vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hi { name }, {#link}read this{/link}"}`,
+    de: `{}`,
+  });
+  try {
+    await translate.parseAsync(["--project", path, "--nobar"], {
+      from: "user",
+    });
+    expect(sources).toEqual(["Hi {name}, <link>read this</link>"]);
+    expect(JSON.parse(read("de")).greeting).toBe(
+      "Hallo { name }, {#link}read this{/link}",
+    );
   } finally {
     await cleanup();
   }

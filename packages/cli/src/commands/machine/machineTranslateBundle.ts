@@ -38,16 +38,17 @@ import type {
 } from "./providers/types.js";
 
 /**
- * Texts per batch request. Keeps request bodies small while a large project
- * needs only a few requests per locale.
+ * Texts per batch request, unless the provider sets its own. Keeps request
+ * bodies small while a large project needs only a few requests per locale.
  */
-const MAX_TEXTS_PER_REQUEST = 50;
+const DEFAULT_TEXTS_PER_REQUEST = 50;
 
 /**
- * Batch requests in flight at once. Sending every request at once runs into
- * the providers' rate limits on large projects.
+ * Batch requests in flight at once, unless the provider sets its own.
+ * Sending every request at once runs into the providers' rate limits on
+ * large projects.
  */
-const MAX_CONCURRENT_REQUESTS = 4;
+const DEFAULT_CONCURRENT_REQUESTS = 4;
 
 /**
  * Requests in flight at once for a provider that translates one text per
@@ -138,6 +139,8 @@ export type MissingTranslation = {
   context?: string;
   /** The source code around the bundle's usages (see `sourceCodeByBundle`). */
   sourceCode?: SourceCodeByFile;
+  /** Whether the translation may write a count in words, not its placeholder. */
+  mayOmitPlaceholder?: boolean;
 };
 
 /** What a bundle's plurals tell the user. */
@@ -424,13 +427,20 @@ export function planBundleTranslation(
         continue;
       }
 
+      // an empty Arabic `zero` for the source's `=0` is filled, not added again
+      const matches = existingVariant?.matches ?? sourceVariant.matches;
       missing.push({
         sourceVariant,
-        // an empty Arabic `zero` for the source's `=0` is filled, not added again
-        matches: existingVariant?.matches ?? sourceVariant.matches,
+        matches,
         targetLocale,
         text: serializePattern(sourceVariant.pattern, {}),
         context: args.bundle.description || undefined,
+        mayOmitPlaceholder: mayOmitPlaceholder(
+          sourceVariant.pattern,
+          matches,
+          declarations,
+          targetLocale,
+        ),
       });
     }
     if (missing.length > missingBefore && unknownRules) {
@@ -557,6 +567,40 @@ export function planBundleTranslation(
 }
 
 /**
+ * Whether a translation may write a placeholder in words: a count of one of
+ * the `spelledOut` inputs. Plain counts and ICU # can be; currency and unit
+ * formatters still carry meaning beyond the selected number.
+ */
+function maySpellOut(
+  part: VariantRow["pattern"][number],
+  spelledOut: string[],
+  declarations: BundleNested["declarations"],
+): boolean {
+  if (part.type !== "expression" || part.arg.type !== "variable-reference")
+    return false;
+  const annotation =
+    part.annotation ?? resolveAnnotation(part.arg.name, declarations);
+  return (
+    spelledOut.includes(resolveInputVariable(part.arg.name, declarations)) &&
+    (annotation === undefined || annotation.name === "icu:pound")
+  );
+}
+
+/**
+ * Whether a translation of `pattern` into the form `matches` may leave out a
+ * placeholder, writing a count the form selects one number of in words.
+ */
+function mayOmitPlaceholder(
+  pattern: VariantRow["pattern"],
+  matches: VariantRow["matches"],
+  declarations: BundleNested["declarations"],
+  locale: string,
+): boolean {
+  const spelledOut = spelledOutInputs({ matches }, declarations, locale);
+  return pattern.some((part) => maySpellOut(part, spelledOut, declarations));
+}
+
+/**
  * Why a translation can't be written, compared with the variant it was
  * translated from: `empty`, or the placeholders (`{count}`, `</b>`) it
  * dropped, added or changed (a fixed count may be spelled out), and its markup
@@ -575,20 +619,9 @@ function rejectionReasons(
   const placeholders = pattern.filter((part) => part.type !== "text");
   const sourcePlaceholders = source.filter((part) => part.type !== "text");
   const changed = [
-    ...without(sourcePlaceholders, placeholders).filter((part) => {
-      if (part.type !== "expression" || part.arg.type !== "variable-reference")
-        return true;
-      // Plain counts and ICU # can be written in words; currency and unit
-      // formatters still carry meaning beyond the selected number.
-      const annotation =
-        part.annotation ?? resolveAnnotation(part.arg.name, declarations);
-      return (
-        !spelledOut.includes(
-          resolveInputVariable(part.arg.name, declarations),
-        ) ||
-        (annotation !== undefined && annotation.name !== "icu:pound")
-      );
-    }),
+    ...without(sourcePlaceholders, placeholders).filter(
+      (part) => !maySpellOut(part, spelledOut, declarations),
+    ),
     ...without(placeholders, sourcePlaceholders),
   ];
   // a changed placeholder says enough, while markup that only moved can
@@ -883,6 +916,12 @@ function missingForms(args: {
         targetLocale: target.locale,
         text: serializePattern(sourceVariant.pattern, {}),
         context,
+        mayOmitPlaceholder: mayOmitPlaceholder(
+          sourceVariant.pattern,
+          matches,
+          declarations,
+          target.locale,
+        ),
       });
     }
   }
@@ -917,11 +956,12 @@ function categoryOf(variant: Pick<VariantRow, "matches">, selector: string) {
 
 /**
  * Translates the missing translations. A batch provider gets the texts of each
- * target locale in requests of at most `MAX_TEXTS_PER_REQUEST`, with at most
- * `MAX_CONCURRENT_REQUESTS` in flight; a single-text provider gets one request
- * per text, with at most `MAX_CONCURRENT_TEXT_REQUESTS` in flight. The
- * requests of all target locales share those slots, so a run with a few texts
- * in each of many locales doesn't send one request at a time.
+ * target locale in requests of at most its `maxTextsPerRequest`, with at most
+ * its `maxConcurrentRequests` in flight (`DEFAULT_TEXTS_PER_REQUEST` and
+ * `DEFAULT_CONCURRENT_REQUESTS` if it sets none); a single-text provider gets
+ * one request per text, with at most `MAX_CONCURRENT_TEXT_REQUESTS` in
+ * flight. The requests of all target locales share those slots, so a run with
+ * a few texts in each of many locales doesn't send one request at a time.
  *
  * `onLocaleDone` is called once for each target locale whose requests have
  * all settled, failed ones too, so that its translations can be saved while
@@ -974,7 +1014,9 @@ export async function translateMissing(args: {
             ? { ok: true, translatedTexts: { [key]: result.translatedText } }
             : result;
         };
-  const textsPerRequest = batched ? MAX_TEXTS_PER_REQUEST : 1;
+  const textsPerRequest = batched
+    ? (provider.maxTextsPerRequest ?? DEFAULT_TEXTS_PER_REQUEST)
+    : 1;
 
   const translations = new Map<MissingTranslation, VariantRow["pattern"]>();
   // A blank source can't be translated, and a provider may reject it, so it
@@ -1030,10 +1072,17 @@ export async function translateMissing(args: {
                 sourceLocale,
                 targetLocale,
                 texts: Object.fromEntries(
-                  chunk.map(({ text, context, sourceCode }, index) => [
-                    String(index),
-                    { text, context, sourceCode },
-                  ]),
+                  chunk.map(
+                    ({ text, context, sourceCode, mayOmitPlaceholder }, index) => [
+                      String(index),
+                      {
+                        text,
+                        context,
+                        ...(sourceCode ? { sourceCode } : {}),
+                        ...(mayOmitPlaceholder ? { mayOmitPlaceholder } : {}),
+                      },
+                    ],
+                  ),
                 ),
               }),
             args.wait ?? sleep,
@@ -1099,7 +1148,7 @@ export async function translateMissing(args: {
     Array.from(
       {
         length: batched
-          ? MAX_CONCURRENT_REQUESTS
+          ? (provider.maxConcurrentRequests ?? DEFAULT_CONCURRENT_REQUESTS)
           : MAX_CONCURRENT_TEXT_REQUESTS,
       },
       () => worker(),

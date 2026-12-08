@@ -43,7 +43,16 @@ export type TranslateBatchArgs = {
   /** The texts to translate, by a key unique in the batch. */
   texts: Record<
     string,
-    { text: string; context?: string; sourceCode?: SourceCodeByFile }
+    {
+      text: string;
+      context?: string;
+      sourceCode?: SourceCodeByFile;
+      /**
+       * Whether the translation may write a count in words instead of its
+       * placeholder: German "Eine Datei" for "{count} file".
+       */
+      mayOmitPlaceholder?: boolean;
+    }
   >;
 };
 
@@ -64,6 +73,10 @@ export type BatchMachineTranslateProvider = {
   supportsContext?: boolean;
   /** Whether this provider uses the source code around a message's usages. */
   supportsSourceCode?: boolean;
+  /** Texts per request, if not the CLI's default. */
+  maxTextsPerRequest?: number;
+  /** Requests in flight at once, if not the CLI's default. */
+  maxConcurrentRequests?: number;
   translateBatch: (args: TranslateBatchArgs) => Promise<TranslateBatchResult>;
 };
 

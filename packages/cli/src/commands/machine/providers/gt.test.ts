@@ -26,6 +26,15 @@ describe("createGtTranslateProvider", () => {
     ).toBe(true);
   });
 
+  test("sends up to 16 requests at once, of up to 25 texts each", () => {
+    expect(
+      createGtTranslateProvider({
+        apiKey: "gtx-dev-key-1",
+        userAgent: "inlang-cli/0.0.1",
+      }),
+    ).toMatchObject({ maxTextsPerRequest: 25, maxConcurrentRequests: 16 });
+  });
+
   test("sends one request with every text of the batch", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
@@ -116,6 +125,77 @@ describe("createGtTranslateProvider", () => {
     expect(result).toEqual({
       ok: true,
       translatedTexts: { greeting: "Hallo", save: "Speichern" },
+    });
+  });
+
+  test("sends {name} placeholders and unescaped text, and returns serialized patterns", async () => {
+    const span = (name: string) =>
+      `<span class="notranslate">{"type":"expression","arg":{"type":"variable-reference","name":"${name}"}}</span>`;
+    const name = span("name");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(
+        {
+          welcome: translated("Hallo {name}, willkommen zurück!"),
+          terms: translated("AGB"),
+          ready: translated("Fertig.\nSieben Tage verfügbar."),
+          two: translated("ملفان"),
+          enter: translated(
+            `Eingabetaste drücken, um ${span("query")} zu suchen`,
+          ),
+        },
+        200,
+      ),
+    );
+
+    const result = await createGtTranslateProvider({
+      apiKey: "gtx-dev-key-placeholders",
+      userAgent: "inlang-cli/0.0.4",
+    }).translateBatch({
+      sourceLocale: "en",
+      targetLocale: "de",
+      texts: {
+        welcome: { text: `Hello ${name}, welcome back!` },
+        terms: { text: "Terms &amp; Conditions" },
+        ready: { text: "Ready.<inlang-LineFeed>Available for 7 days." },
+        // GT would require the {count} that Arabic `two` writes in words
+        two: { text: `${span("count")} files`, mayOmitPlaceholder: true },
+        // GT would require the text "<Enter>" as a tag
+        enter: { text: `Press &lt;Enter&gt; to search ${span("query")}` },
+      },
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(body.requests).toEqual({
+      welcome: {
+        source: "Hello {name}, welcome back!",
+        metadata: { dataFormat: "STRING" },
+      },
+      terms: {
+        source: "Terms & Conditions",
+        metadata: { dataFormat: "STRING" },
+      },
+      ready: {
+        source: "Ready.\nAvailable for 7 days.",
+        metadata: { dataFormat: "STRING" },
+      },
+      two: {
+        source: `${span("count")} files`,
+        metadata: { dataFormat: "STRING" },
+      },
+      enter: {
+        source: `Press &lt;Enter&gt; to search ${span("query")}`,
+        metadata: { dataFormat: "STRING" },
+      },
+    });
+    expect(result).toEqual({
+      ok: true,
+      translatedTexts: {
+        welcome: `Hallo ${name}, willkommen zurück!`,
+        terms: "AGB",
+        ready: "Fertig.\nSieben Tage verfügbar.",
+        two: "ملفان",
+        enter: `Eingabetaste drücken, um ${span("query")} zu suchen`,
+      },
     });
   });
 
