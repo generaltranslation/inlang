@@ -2002,6 +2002,42 @@ test("at most 4 batch requests are in flight", async () => {
   }
 });
 
+test("a batch provider can set its own texts per request and requests in flight", async () => {
+  // 3 locales of 40 texts: 6 requests of 20, 5 of them at once
+  const project = await projectWithTextBundles(["en", "de", "fr", "ja"], 40);
+  const pending: Array<{ size: number; answer: () => void }> = [];
+  const provider: BatchMachineTranslateProvider = {
+    maxTextsPerRequest: 20,
+    maxConcurrentRequests: 5,
+    translateBatch: ({ texts }) =>
+      new Promise((resolve) =>
+        pending.push({
+          size: Object.keys(texts).length,
+          answer: () =>
+            resolve({
+              ok: true,
+              translatedTexts: Object.fromEntries(
+                Object.keys(texts).map((key) => [key, "x"]),
+              ),
+            }),
+        }),
+      ),
+  };
+  try {
+    const run = translateCommandAction({ project, provider });
+    await vi.waitFor(() => expect(pending).toHaveLength(5));
+    await settle();
+    expect(pending).toHaveLength(5);
+    pending[0]!.answer();
+    await vi.waitFor(() => expect(pending).toHaveLength(6));
+    for (const request of pending.slice(1)) request.answer();
+    expect(await run).toMatchObject({ translated: 120 });
+    expect(pending.map(({ size }) => size)).toEqual([20, 20, 20, 20, 20, 20]);
+  } finally {
+    await project.close();
+  }
+});
+
 test("a permanent text error cannot starve messages behind an incomplete new message", async () => {
   vi.stubEnv("INLANG_MACHINE_TRANSLATE_PROVIDER", "google");
   vi.stubEnv("INLANG_GOOGLE_TRANSLATE_API_KEY", "test-key");
