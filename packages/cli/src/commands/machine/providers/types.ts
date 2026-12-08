@@ -28,11 +28,23 @@ export type TranslateTextResult =
   | { ok: true; translatedText: string }
   | TranslateFailure;
 
+/**
+ * The lines around a message's usages, by project-relative source file, as
+ * General Translation's `metadata.sourceCode` takes them.
+ */
+export type SourceCodeByFile = Record<
+  string,
+  Array<{ before: string; target: string; after: string }>
+>;
+
 export type TranslateBatchArgs = {
   sourceLocale: string;
   targetLocale: string;
   /** The texts to translate, by a key unique in the batch. */
-  texts: Record<string, { text: string; context?: string }>;
+  texts: Record<
+    string,
+    { text: string; context?: string; sourceCode?: SourceCodeByFile }
+  >;
 };
 
 /** Fails if any text of the batch failed, with the texts it did translate. */
@@ -50,6 +62,8 @@ export type MachineTranslateProvider = {
 export type BatchMachineTranslateProvider = {
   /** Whether this provider uses translator guidance. */
   supportsContext?: boolean;
+  /** Whether this provider uses the source code around a message's usages. */
+  supportsSourceCode?: boolean;
   translateBatch: (args: TranslateBatchArgs) => Promise<TranslateBatchResult>;
 };
 

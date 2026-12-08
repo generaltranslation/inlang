@@ -29,17 +29,18 @@ export function createGtTranslateProvider(args: {
 }): BatchMachineTranslateProvider {
   return {
     supportsContext: true,
+    supportsSourceCode: true,
     async translateBatch({
       sourceLocale,
       targetLocale,
       texts,
     }: TranslateBatchArgs) {
       const requests = Object.fromEntries(
-        Object.entries(texts).map(([key, { text, context }]) => [
+        Object.entries(texts).map(([key, { text, context, sourceCode }]) => [
           key,
           {
             source: text,
-            metadata: { dataFormat: "STRING", context },
+            metadata: { dataFormat: "STRING", context, sourceCode },
           },
         ]),
       );

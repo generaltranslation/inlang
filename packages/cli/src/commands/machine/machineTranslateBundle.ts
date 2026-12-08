@@ -32,6 +32,7 @@ import {
 import type {
   AnyMachineTranslateProvider,
   BatchMachineTranslateProvider,
+  SourceCodeByFile,
   TranslateBatchResult,
   TranslateFailure,
 } from "./providers/types.js";
@@ -135,6 +136,8 @@ export type MissingTranslation = {
   text: string;
   /** The bundle description, and the plural form if it isn't the source's. */
   context?: string;
+  /** The source code around the bundle's usages (see `sourceCodeByBundle`). */
+  sourceCode?: SourceCodeByFile;
 };
 
 /** What a bundle's plurals tell the user. */
@@ -1027,9 +1030,9 @@ export async function translateMissing(args: {
                 sourceLocale,
                 targetLocale,
                 texts: Object.fromEntries(
-                  chunk.map(({ text, context }, index) => [
+                  chunk.map(({ text, context, sourceCode }, index) => [
                     String(index),
-                    { text, context },
+                    { text, context, sourceCode },
                   ]),
                 ),
               }),

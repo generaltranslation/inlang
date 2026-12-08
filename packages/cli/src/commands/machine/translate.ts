@@ -28,6 +28,7 @@ import {
   resolveMachineTranslateProvider,
 } from "./providers/resolveProvider.js";
 import type { AnyMachineTranslateProvider } from "./providers/types.js";
+import { sourceCodeByBundle } from "./sourceCode.js";
 import {
   compareWithLock,
   hashesOf,
@@ -417,6 +418,17 @@ export async function translateCommandAction(args: {
           `${error.message}\nNothing was translated.`,
         );
       });
+    }
+    if ("translateBatch" in provider && provider.supportsSourceCode) {
+      const sourceCode = await sourceCodeByBundle({
+        projectPath: options.project,
+        settings,
+      });
+      for (const { id, plan } of plans) {
+        for (const translation of plan.missing) {
+          translation.sourceCode = sourceCode.get(id);
+        }
+      }
     }
     bar?.start(missing.length, 0);
     /** why translations were rejected, by bundle id, by locale */
