@@ -120,13 +120,16 @@ describe("createGtTranslateProvider", () => {
   });
 
   test("sends {name} placeholders and unescaped text, and returns serialized patterns", async () => {
-    const name = `<span class="notranslate">{"type":"expression","arg":{"type":"variable-reference","name":"name"}}</span>`;
+    const span = (name: string) =>
+      `<span class="notranslate">{"type":"expression","arg":{"type":"variable-reference","name":"${name}"}}</span>`;
+    const name = span("name");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       jsonResponse(
         {
           welcome: translated("Hallo {name}, willkommen zurück!"),
           terms: translated("AGB"),
           ready: translated("Fertig.\nSieben Tage verfügbar."),
+          two: translated("ملفان"),
         },
         200,
       ),
@@ -142,6 +145,8 @@ describe("createGtTranslateProvider", () => {
         welcome: { text: `Hello ${name}, welcome back!` },
         terms: { text: "Terms &amp; Conditions" },
         ready: { text: "Ready.<inlang-LineFeed>Available for 7 days." },
+        // GT would require the {count} that Arabic `two` writes in words
+        two: { text: `${span("count")} files`, mayOmitPlaceholder: true },
       },
     });
 
@@ -159,13 +164,18 @@ describe("createGtTranslateProvider", () => {
         source: "Ready.\nAvailable for 7 days.",
         metadata: { dataFormat: "STRING" },
       },
+      two: {
+        source: `${span("count")} files`,
+        metadata: { dataFormat: "STRING" },
+      },
     });
     expect(result).toEqual({
       ok: true,
       translatedTexts: {
         welcome: `Hallo ${name}, willkommen zurück!`,
         terms: "AGB",
-        ready: "Fertig.<inlang-LineFeed>Sieben Tage verfügbar.",
+        ready: "Fertig.\nSieben Tage verfügbar.",
+        two: "ملفان",
       },
     });
   });

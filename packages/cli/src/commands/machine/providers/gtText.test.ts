@@ -11,7 +11,8 @@ const variable = (name: string): Pattern[number] => ({
   arg: { type: "variable-reference", name },
 });
 
-const gtTextOf = (pattern: Pattern) => toGtText(serializePattern(pattern, {}));
+const gtTextOf = (pattern: Pattern, context?: string) =>
+  toGtText({ text: serializePattern(pattern, {}), context });
 
 const decoded = (pattern: Pattern, translation: string) =>
   deserializePattern(gtTextOf(pattern)!.decode(translation));
@@ -46,6 +47,17 @@ test("reads a placeholder between angle brackets", () => {
   ]);
 });
 
+test("reads a placeholder with spaces, which GT accepts", () => {
+  const pattern: Pattern = [
+    { type: "text", value: "Hello " },
+    variable("name"),
+  ];
+  expect(decoded(pattern, "Hallo { name }")).toEqual([
+    { type: "text", value: "Hallo " },
+    variable("name"),
+  ]);
+});
+
 test("sends markup as tags and restores its options", () => {
   const icon: Pattern[number] = { type: "markup-standalone", name: "icon" };
   const start: Pattern[number] = {
@@ -61,11 +73,15 @@ test("sends markup as tags and restores its options", () => {
     { type: "text", value: "privacy policy" },
     end,
   ];
+  // GT checks an empty pair next to a {name}, but not <icon/>
   expect(gtTextOf(pattern)?.source).toBe(
-    "<icon/> Read our <link>privacy policy</link>",
+    "<icon></icon> Read our <link>privacy policy</link>",
   );
   expect(
-    decoded(pattern, "<icon/> Lies unsere <link>Datenschutzerklärung</link>"),
+    decoded(
+      pattern,
+      "<icon></icon> Lies unsere <link>Datenschutzerklärung</link>",
+    ),
   ).toEqual([
     icon,
     { type: "text", value: " Lies unsere " },
@@ -73,6 +89,33 @@ test("sends markup as tags and restores its options", () => {
     { type: "text", value: "Datenschutzerklärung" },
     end,
   ]);
+});
+
+test("keeps line feeds and the spaces after them", () => {
+  const pattern: Pattern = [{ type: "text", value: "Steps:\n  indented" }];
+  expect(gtTextOf(pattern)?.source).toBe("Steps:\n  indented");
+  expect(decoded(pattern, "Schritte:\n  eingerückt")).toEqual([
+    { type: "text", value: "Schritte:\n  eingerückt" },
+  ]);
+});
+
+test("adds how placeholders are formatted to the context", () => {
+  const rate: Pattern[number] = {
+    type: "expression",
+    arg: { type: "variable-reference", name: "rate" },
+    annotation: {
+      type: "function-reference",
+      name: "number",
+      options: [
+        { name: "style", value: { type: "literal", value: "percent" } },
+      ],
+    },
+  };
+  const gtText = gtTextOf([rate, { type: "text", value: " off" }], "A sale");
+  expect(gtText?.source).toBe("{rate} off");
+  expect(gtText?.context).toBe(
+    "A sale\n\n{rate} is formatted with :number style=percent.",
+  );
 });
 
 test("uses one token for a placeholder the text repeats", () => {
@@ -91,7 +134,7 @@ test("uses one token for a placeholder the text repeats", () => {
 
 test("isn't used when the text contains a token or two placeholders would share one", () => {
   expect(
-    gtTextOf([{ type: "text", value: "Type {name}: " }, variable("name")]),
+    gtTextOf([{ type: "text", value: "Type { name }: " }, variable("name")]),
   ).toBeUndefined();
   const link = (to: string): Pattern[number] => ({
     type: "markup-start",
@@ -107,6 +150,14 @@ test("isn't used when the text contains a token or two placeholders would share 
       { type: "text", value: " and " },
       link("/privacy"),
       { type: "text", value: "Privacy" },
+      end,
+    ]),
+  ).toBeUndefined();
+  // `<link></link>` would read as the standalone link
+  expect(
+    gtTextOf([
+      { type: "markup-standalone", name: "link" },
+      link("/terms"),
       end,
     ]),
   ).toBeUndefined();

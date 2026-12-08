@@ -37,16 +37,14 @@ export function createGtTranslateProvider(args: {
     }: TranslateBatchArgs) {
       const gtTexts = new Map<string, GtText>();
       const requests = Object.fromEntries(
-        Object.entries(texts).map(([key, { text, context }]) => {
-          const gtText = toGtText(text);
+        Object.entries(texts).map(([key, entry]) => {
+          const gtText = toGtText(entry);
           if (gtText) gtTexts.set(key, gtText);
-          return [
-            key,
-            {
-              source: gtText?.source ?? text,
-              metadata: { dataFormat: "STRING", context },
-            },
-          ];
+          const { source, context } = gtText ?? {
+            source: entry.text,
+            context: entry.context,
+          };
+          return [key, { source, metadata: { dataFormat: "STRING", context } }];
         }),
       );
 
