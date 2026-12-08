@@ -1,5 +1,16 @@
 # @inlang/cli
 
+## 3.9.1
+
+### Patch Changes
+
+- c7e4406: `inlang machine translate` with General Translation sends up to 16 requests at once instead of 4, with up to 25 texts each instead of 50, so large projects finish sooner.
+- d31c50a: `inlang machine translate` sends General Translation placeholders as `{name}` and markup as tags, without HTML escaping, as General Translation's own libraries do. General Translation now checks and corrects the placeholders of each translation, and translates `&` as text: German "Terms & Conditions" was "AGB & Konditionen" and is now "Nutzungsbedingungen".
+- 42453ef: `inlang machine translate` sends General Translation the code around each message's usages, so translations fit where the messages are used. It reads the metadata files `@generaltranslation/paraglide-js` writes next to the base locale's message files, such as `messages/en.metadata.json`, and writes them again first when the project's `package.json`, or its workspace root's, lists that package. Projects without them are translated as before.
+- b882432: `inlang machine translate` translates a source message edited on disk during a run again on the next run, and keeps a translation edited on disk during a run marked as edited, now that the run's saves keep those edits.
+- Updated dependencies [b882432]
+  - @inlang/sdk@4.3.2
+
 ## 3.9.0
 
 ### Minor Changes
