@@ -61,6 +61,10 @@ export type MachineTranslateProvider = {
 export type BatchMachineTranslateProvider = {
   /** Whether this provider uses translator guidance. */
   supportsContext?: boolean;
+  /** Texts per request, if not the CLI's default. */
+  maxTextsPerRequest?: number;
+  /** Requests in flight at once, if not the CLI's default. */
+  maxConcurrentRequests?: number;
   translateBatch: (args: TranslateBatchArgs) => Promise<TranslateBatchResult>;
 };
 

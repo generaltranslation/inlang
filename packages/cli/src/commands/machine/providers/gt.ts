@@ -14,10 +14,22 @@ export const GT_API_VERSION = "2026-03-06.v1";
 export const GT_DASHBOARD_URL = "https://dash.generaltranslation.com";
 // A batch of texts can take a while; this only ends a request that hangs.
 const GT_REQUEST_TIMEOUT_MINUTES = 5;
+/**
+ * The API translates a text its LLM batch didn't return on its own, one text
+ * after another, so a smaller request is less likely to reach the timeout.
+ */
+const GT_TEXTS_PER_REQUEST = 25;
+/**
+ * At about 25 s a request, 16 send about 40 a minute, well under the API's
+ * limit of 200 per key.
+ */
+const GT_CONCURRENT_REQUESTS = 16;
 
 // Shown in the dashboard as "Runtime translation"; /v2/translate requires it.
 const RUNTIME_TRANSLATION_PERMISSION = "project:translations:generate";
 
+// Provider-wide: an API that doesn't answer one request is unlikely to answer
+// the next, and each would wait as long before failing.
 const timedOut = {
   ok: false,
   error: `General Translation didn't answer within ${GT_REQUEST_TIMEOUT_MINUTES} minutes.`,
@@ -30,6 +42,8 @@ export function createGtTranslateProvider(args: {
 }): BatchMachineTranslateProvider {
   return {
     supportsContext: true,
+    maxTextsPerRequest: GT_TEXTS_PER_REQUEST,
+    maxConcurrentRequests: GT_CONCURRENT_REQUESTS,
     async translateBatch({
       sourceLocale,
       targetLocale,

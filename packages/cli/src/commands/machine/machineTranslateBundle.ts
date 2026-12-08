@@ -37,16 +37,17 @@ import type {
 } from "./providers/types.js";
 
 /**
- * Texts per batch request. Keeps request bodies small while a large project
- * needs only a few requests per locale.
+ * Texts per batch request, unless the provider sets its own. Keeps request
+ * bodies small while a large project needs only a few requests per locale.
  */
-const MAX_TEXTS_PER_REQUEST = 50;
+const DEFAULT_TEXTS_PER_REQUEST = 50;
 
 /**
- * Batch requests in flight at once. Sending every request at once runs into
- * the providers' rate limits on large projects.
+ * Batch requests in flight at once, unless the provider sets its own.
+ * Sending every request at once runs into the providers' rate limits on
+ * large projects.
  */
-const MAX_CONCURRENT_REQUESTS = 4;
+const DEFAULT_CONCURRENT_REQUESTS = 4;
 
 /**
  * Requests in flight at once for a provider that translates one text per
@@ -952,11 +953,12 @@ function categoryOf(variant: Pick<VariantRow, "matches">, selector: string) {
 
 /**
  * Translates the missing translations. A batch provider gets the texts of each
- * target locale in requests of at most `MAX_TEXTS_PER_REQUEST`, with at most
- * `MAX_CONCURRENT_REQUESTS` in flight; a single-text provider gets one request
- * per text, with at most `MAX_CONCURRENT_TEXT_REQUESTS` in flight. The
- * requests of all target locales share those slots, so a run with a few texts
- * in each of many locales doesn't send one request at a time.
+ * target locale in requests of at most its `maxTextsPerRequest`, with at most
+ * its `maxConcurrentRequests` in flight (`DEFAULT_TEXTS_PER_REQUEST` and
+ * `DEFAULT_CONCURRENT_REQUESTS` if it sets none); a single-text provider gets
+ * one request per text, with at most `MAX_CONCURRENT_TEXT_REQUESTS` in
+ * flight. The requests of all target locales share those slots, so a run with
+ * a few texts in each of many locales doesn't send one request at a time.
  *
  * `onLocaleDone` is called once for each target locale whose requests have
  * all settled, failed ones too, so that its translations can be saved while
@@ -1009,7 +1011,9 @@ export async function translateMissing(args: {
             ? { ok: true, translatedTexts: { [key]: result.translatedText } }
             : result;
         };
-  const textsPerRequest = batched ? MAX_TEXTS_PER_REQUEST : 1;
+  const textsPerRequest = batched
+    ? (provider.maxTextsPerRequest ?? DEFAULT_TEXTS_PER_REQUEST)
+    : 1;
 
   const translations = new Map<MissingTranslation, VariantRow["pattern"]>();
   // A blank source can't be translated, and a provider may reject it, so it
@@ -1138,7 +1142,7 @@ export async function translateMissing(args: {
     Array.from(
       {
         length: batched
-          ? MAX_CONCURRENT_REQUESTS
+          ? (provider.maxConcurrentRequests ?? DEFAULT_CONCURRENT_REQUESTS)
           : MAX_CONCURRENT_TEXT_REQUESTS,
       },
       () => worker(),

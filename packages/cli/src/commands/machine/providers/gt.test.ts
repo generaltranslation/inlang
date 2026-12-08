@@ -26,6 +26,15 @@ describe("createGtTranslateProvider", () => {
     ).toBe(true);
   });
 
+  test("sends up to 16 requests at once, of up to 25 texts each", () => {
+    expect(
+      createGtTranslateProvider({
+        apiKey: "gtx-dev-key-1",
+        userAgent: "inlang-cli/0.0.1",
+      }),
+    ).toMatchObject({ maxTextsPerRequest: 25, maxConcurrentRequests: 16 });
+  });
+
   test("sends one request with every text of the batch", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
