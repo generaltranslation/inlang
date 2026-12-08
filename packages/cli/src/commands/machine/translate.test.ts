@@ -2480,8 +2480,17 @@ function answerGtRequests() {
   return texts;
 }
 
-/** `@generaltranslation/paraglide-js` in the project, with `compiler.js` as its compiler. */
+/**
+ * `@generaltranslation/paraglide-js` as a dev dependency of the project, with
+ * `compiler.js` as its compiler.
+ */
 function installParaglideCompiler(root: string, compiler: string) {
+  fs.writeFileSync(
+    nodePath.join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@generaltranslation/paraglide-js": "*" },
+    }),
+  );
   const directory = nodePath.join(
     root,
     "node_modules/@generaltranslation/paraglide-js",
@@ -2514,11 +2523,6 @@ test("General Translation gets the first 3 usages of each message in the metadat
     en: `{"greeting": "Hello", "nav": {"home": "Home"}}`,
     de: `{}`,
   });
-  // the files written before: this run writes none
-  installParaglideCompiler(
-    nodePath.dirname(path),
-    `export async function collectContext() {}`,
-  );
   const long = { before: lines(7), target: usage.target, after: lines(7) };
   fs.writeFileSync(
     nodePath.join(nodePath.dirname(path), "messages/en.metadata.json"),

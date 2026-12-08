@@ -11,7 +11,8 @@ import type { SourceCodeByFile } from "./providers/types.js";
  * project, as General Translation's CLI does, so that the CLI doesn't install
  * its parsers for every project.
  */
-const PARAGLIDE_COMPILER = "@generaltranslation/paraglide-js/compiler";
+const PARAGLIDE_PACKAGE = "@generaltranslation/paraglide-js";
+const PARAGLIDE_COMPILER = `${PARAGLIDE_PACKAGE}/compiler`;
 
 /** Lines sent above and below a usage, as General Translation's CLI sends for React. */
 const SNIPPET_RADIUS = 5;
@@ -32,8 +33,9 @@ const LOCALE_PLACEHOLDER = /\{(?:locale|languageTag)\}/g;
  * The source code around each message's usages, by bundle id, from the
  * metadata files `@generaltranslation/paraglide-js` writes next to the base
  * locale's message files of the inlang message format (`messages/en.json` →
- * `messages/en.metadata.json`). With the package in the project, they are
- * written again first; without it, the files written before are read.
+ * `messages/en.metadata.json`). When the project lists the package as a
+ * dependency, they are written again first; else the files written before
+ * are read.
  */
 export async function sourceCodeByBundle(args: {
   projectPath: string;
@@ -69,8 +71,9 @@ export async function sourceCodeByBundle(args: {
   return byBundle;
 }
 
-/** Writes the metadata files with `PARAGLIDE_COMPILER`, if the project has it. */
+/** Writes the metadata files with `PARAGLIDE_COMPILER`, if the project lists it. */
 async function collectContext(root: string): Promise<void> {
+  if (!(await listsParaglidePackage(root))) return;
   let compiler: string;
   try {
     compiler = createRequire(nodePath.join(root, "package.json")).resolve(
@@ -90,6 +93,28 @@ async function collectContext(root: string): Promise<void> {
     log.warn(
       `Couldn't collect the source code around each message's usages: ${error instanceof Error ? error.message : String(error)}`,
     );
+  }
+}
+
+/**
+ * Whether the `package.json` of the project, or of a folder above it such as a
+ * workspace root, lists `PARAGLIDE_PACKAGE`. Resolving it isn't enough: in a
+ * monorepo, that also finds the copy another package installed, through
+ * hoisting or `NODE_PATH`, and would collect code from packages that didn't
+ * choose to send it.
+ */
+async function listsParaglidePackage(root: string): Promise<boolean> {
+  for (let directory = root; ; directory = nodePath.dirname(directory)) {
+    try {
+      const { dependencies, devDependencies } = JSON.parse(
+        await fs.readFile(nodePath.join(directory, "package.json"), "utf8"),
+      );
+      if (PARAGLIDE_PACKAGE in { ...dependencies, ...devDependencies })
+        return true;
+    } catch {
+      // none here, or unreadable
+    }
+    if (nodePath.dirname(directory) === directory) return false;
   }
 }
 
