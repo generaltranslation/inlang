@@ -35,19 +35,23 @@ export function toGtText({
 }: TranslateBatchArgs["texts"][string]): GtText | undefined {
   if (mayOmitPlaceholder) return undefined;
   const pattern = deserializePattern(withLineFeeds(text));
-  const placeholders = new Map<string, Placeholder>();
+  /** Each placeholder by its token, with what GT accepts for it. */
+  const placeholders = new Map<
+    string,
+    { part: Placeholder; accepted: string }
+  >();
   let source = "";
   for (const part of pattern) {
     if (part.type === "text") {
       source += part.value;
       continue;
     }
-    const token = tokenOf(part);
-    if (token === undefined) return undefined;
-    const taken = placeholders.get(token);
-    if (taken && !isDeepStrictEqual(taken, part)) return undefined;
-    placeholders.set(token, part);
-    source += token;
+    const spelling = spellingOf(part);
+    if (spelling === undefined) return undefined;
+    const taken = placeholders.get(spelling.token);
+    if (taken && !isDeepStrictEqual(taken.part, part)) return undefined;
+    placeholders.set(spelling.token, { part, accepted: spelling.accepted });
+    source += spelling.token;
   }
 
   const tokens = [...placeholders.keys()];
@@ -55,16 +59,19 @@ export function toGtText({
   if (tokens.some((a) => tokens.some((b) => a !== b && a.includes(b)))) {
     return undefined;
   }
-  // the capture group keeps each token, at an odd index of `split`
-  const splitter =
-    tokens.length > 0
-      ? new RegExp(`(${tokens.map(regExpOf).join("|")})`)
+  const accepted = [...placeholders.values()];
+  // one group for each placeholder: the group that matched says which
+  const matcher =
+    accepted.length > 0
+      ? new RegExp(accepted.map((p) => `(${p.accepted})`).join("|"), "g")
       : undefined;
   for (const part of pattern) {
-    if (part.type === "text" && splitter?.test(part.value)) return undefined;
+    if (part.type === "text" && matcher && part.value.search(matcher) !== -1) {
+      return undefined;
+    }
   }
 
-  const formats = [...placeholders].flatMap(([token, part]) =>
+  const formats = [...placeholders].flatMap(([token, { part }]) =>
     part.type === "expression" && part.annotation
       ? [`${token} is formatted with ${describe(part.annotation)}.`]
       : [],
@@ -74,42 +81,55 @@ export function toGtText({
     context:
       [context, formats.join("\n")].filter(Boolean).join("\n\n") || undefined,
     decode(translation) {
-      const parts: Pattern = splitter
-        ? translation
-            .split(splitter)
-            .map((value, index) =>
-              index % 2 === 1
-                ? placeholders.get(value.replace(/\s/g, ""))!
-                : { type: "text", value },
-            )
-        : [{ type: "text", value: translation }];
+      const parts: Pattern = [];
+      let end = 0;
+      for (const match of matcher ? translation.matchAll(matcher) : []) {
+        const group = match.slice(1).findIndex((value) => value !== undefined);
+        parts.push(
+          { type: "text", value: translation.slice(end, match.index) },
+          accepted[group]!.part,
+        );
+        end = match.index! + match[0].length;
+      }
+      parts.push({ type: "text", value: translation.slice(end) });
       return withLineFeeds(serializePattern(parts, {}));
     },
   };
 }
 
-/** Undefined for an expression of a literal, which has no name. */
-function tokenOf(part: Placeholder): string | undefined {
+/**
+ * The token GT gets for a placeholder, and a regular expression of what GT's
+ * check accepts for it: `{ name }`, `</link >`. Undefined for an expression
+ * of a literal, which has no name.
+ */
+function spellingOf(
+  part: Placeholder,
+): { token: string; accepted: string } | undefined {
+  if (part.type === "expression") {
+    if (part.arg.type !== "variable-reference") return undefined;
+    // GT reads `{ name }` as `{name}`
+    const name = part.arg.name.trim();
+    return {
+      token: `{${name}}`,
+      accepted: `\\{\\s*${escapeRegExp(name)}\\s*\\}`,
+    };
+  }
+  const tag = (slash: string) => ({
+    token: `<${slash}${part.name}>`,
+    accepted: `<${slash}${escapeRegExp(part.name)}\\s*>`,
+  });
   switch (part.type) {
-    case "expression":
-      return part.arg.type === "variable-reference"
-        ? `{${part.arg.name}}`
-        : undefined;
     case "markup-start":
-      return `<${part.name}>`;
+      return tag("");
     case "markup-end":
-      return `</${part.name}>`;
+      return tag("/");
     // GT's check reads `<icon/>` as text next to a `{name}`, but not a pair
     case "markup-standalone":
-      return `<${part.name}></${part.name}>`;
+      return {
+        token: tag("").token + tag("/").token,
+        accepted: tag("").accepted + tag("/").accepted,
+      };
   }
-}
-
-/** A token as a regular expression; GT accepts `{ name }` for `{name}`. */
-function regExpOf(token: string): string {
-  return token.startsWith("{")
-    ? `\\{\\s*${escapeRegExp(token.slice(1, -1))}\\s*\\}`
-    : escapeRegExp(token);
 }
 
 /** An annotation as MessageFormat 2 writes it: `:number style=percent`. */

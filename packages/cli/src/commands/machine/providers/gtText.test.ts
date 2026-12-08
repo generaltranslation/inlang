@@ -47,15 +47,21 @@ test("reads a placeholder between angle brackets", () => {
   ]);
 });
 
-test("reads a placeholder with spaces, which GT accepts", () => {
+test("reads a placeholder with or without the spaces GT accepts", () => {
+  // the message-format plugin keeps `Hi { name }!` as is: variable " name "
   const pattern: Pattern = [
-    { type: "text", value: "Hello " },
-    variable("name"),
+    { type: "text", value: "Hi " },
+    variable(" name "),
+    { type: "text", value: "!" },
   ];
-  expect(decoded(pattern, "Hallo { name }")).toEqual([
-    { type: "text", value: "Hallo " },
-    variable("name"),
-  ]);
+  expect(gtTextOf(pattern)?.source).toBe("Hi {name}!");
+  for (const translation of ["Hallo {name}!", "Hallo { name }!"]) {
+    expect(decoded(pattern, translation)).toEqual([
+      { type: "text", value: "Hallo " },
+      variable(" name "),
+      { type: "text", value: "!" },
+    ]);
+  }
 });
 
 test("sends markup as tags and restores its options", () => {
@@ -77,18 +83,19 @@ test("sends markup as tags and restores its options", () => {
   expect(gtTextOf(pattern)?.source).toBe(
     "<icon></icon> Read our <link>privacy policy</link>",
   );
-  expect(
-    decoded(
-      pattern,
-      "<icon></icon> Lies unsere <link>Datenschutzerklärung</link>",
-    ),
-  ).toEqual([
-    icon,
-    { type: "text", value: " Lies unsere " },
-    start,
-    { type: "text", value: "Datenschutzerklärung" },
-    end,
-  ]);
+  // GT accepts a space before `>`
+  for (const translation of [
+    "<icon></icon> Lies unsere <link>Datenschutzerklärung</link>",
+    "<icon ></icon > Lies unsere <link >Datenschutzerklärung</link >",
+  ]) {
+    expect(decoded(pattern, translation)).toEqual([
+      icon,
+      { type: "text", value: " Lies unsere " },
+      start,
+      { type: "text", value: "Datenschutzerklärung" },
+      end,
+    ]);
+  }
 });
 
 test("keeps line feeds and the spaces after them", () => {
