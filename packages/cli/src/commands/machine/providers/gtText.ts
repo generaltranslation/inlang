@@ -23,8 +23,8 @@ export type GtText = {
 
 /**
  * Text GT's check reads as a placeholder or tag, such as "{city}" or
- * "Press <Enter>". GT would require it in the translation as it is, or check
- * nothing when it can't parse it.
+ * "Press <Enter>". GT would require it in the translation as it is, or at
+ * least the braces of one it can't parse, such as "{your key}".
  */
 const GT_SYNTAX = /[{}]|<\/?[A-Za-z0-9]/;
 
