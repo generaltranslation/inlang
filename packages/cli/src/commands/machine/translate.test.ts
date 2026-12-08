@@ -2456,6 +2456,177 @@ test("General Translation, the default provider, gets every plural form", async 
   }
 });
 
+/**
+ * Translates each text General Translation gets to itself, with
+ * `GT_API_KEY` set; returns the texts of its requests.
+ */
+function answerGtRequests() {
+  clearProviderEnv();
+  vi.stubEnv("GT_API_KEY", "gt-key");
+  vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+  const texts: unknown[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    const { requests } = JSON.parse(String(init!.body));
+    texts.push(...Object.values(requests));
+    return Response.json(
+      Object.fromEntries(
+        Object.entries<{ source: string }>(requests).map(([key, request]) => [
+          key,
+          { success: true, translation: request.source },
+        ]),
+      ),
+    );
+  });
+  return texts;
+}
+
+/**
+ * `@generaltranslation/paraglide-js` as a dev dependency of the project, with
+ * `compiler.js` as its compiler.
+ */
+function installParaglideCompiler(root: string, compiler: string) {
+  fs.writeFileSync(
+    nodePath.join(root, "package.json"),
+    JSON.stringify({
+      devDependencies: { "@generaltranslation/paraglide-js": "*" },
+    }),
+  );
+  const directory = nodePath.join(
+    root,
+    "node_modules/@generaltranslation/paraglide-js",
+  );
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(
+    nodePath.join(directory, "package.json"),
+    JSON.stringify({
+      name: "@generaltranslation/paraglide-js",
+      type: "module",
+      exports: { "./compiler": "./compiler.js" },
+    }),
+  );
+  fs.writeFileSync(nodePath.join(directory, "compiler.js"), compiler);
+}
+
+const usage = {
+  before: "<nav>",
+  target: `  <a href="/">{m["nav.home"]()}</a>`,
+  after: "</nav>",
+};
+
+/** `count` numbered lines: `line 1`, `line 2`, … */
+const lines = (count: number) =>
+  Array.from({ length: count }, (_, index) => `line ${index + 1}`).join("\n");
+
+test("General Translation gets the first 3 usages of each message in the metadata files, with 5 lines around each", async () => {
+  const texts = answerGtRequests();
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello", "nav": {"home": "Home"}}`,
+    de: `{}`,
+  });
+  const long = { before: lines(7), target: usage.target, after: lines(7) };
+  fs.writeFileSync(
+    nodePath.join(nodePath.dirname(path), "messages/en.metadata.json"),
+    JSON.stringify({
+      nav: {
+        home: {
+          sourceCode: {
+            "src/Footer.svelte": [long],
+            "src/Nav.svelte": [usage, long, usage],
+          },
+        },
+      },
+    }),
+  );
+  const trimmed = {
+    before: "line 3\nline 4\nline 5\nline 6\nline 7",
+    target: usage.target,
+    after: "line 1\nline 2\nline 3\nline 4\nline 5",
+  };
+  try {
+    await translate.parseAsync(["--project", path, "--nobar"], {
+      from: "user",
+    });
+    expect(texts).toEqual([
+      { source: "Hello", metadata: { dataFormat: "STRING" } },
+      {
+        source: "Home",
+        metadata: {
+          dataFormat: "STRING",
+          sourceCode: {
+            "src/Footer.svelte": [trimmed],
+            "src/Nav.svelte": [usage, trimmed],
+          },
+        },
+      },
+    ]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("with @generaltranslation/paraglide-js in the project, its metadata files are written before translating", async () => {
+  const texts = answerGtRequests();
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"nav": {"home": "Home"}}`,
+    de: `{}`,
+  });
+  installParaglideCompiler(
+    nodePath.dirname(path),
+    `import fs from "node:fs";
+export async function collectContext({ root }) {
+  fs.writeFileSync(
+    root + "/messages/en.metadata.json",
+    JSON.stringify({ nav: { home: { sourceCode: { "src/Nav.svelte": [${JSON.stringify(usage)}] } } } }),
+  );
+}`,
+  );
+  try {
+    await translate.parseAsync(["--project", path, "--nobar"], {
+      from: "user",
+    });
+    expect(texts).toEqual([
+      {
+        source: "Home",
+        metadata: {
+          dataFormat: "STRING",
+          sourceCode: { "src/Nav.svelte": [usage] },
+        },
+      },
+    ]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("when @generaltranslation/paraglide-js fails, the run warns and translates without the source code", async () => {
+  const texts = answerGtRequests();
+  const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"home": "Home"}`,
+    de: `{}`,
+  });
+  installParaglideCompiler(
+    nodePath.dirname(path),
+    `export async function collectContext() {
+  throw new Error("oxc-parser has no binary for this platform");
+}`,
+  );
+  try {
+    await translate.parseAsync(["--project", path, "--nobar"], {
+      from: "user",
+    });
+    expect(warn).toHaveBeenCalledWith(
+      "Couldn't collect the source code around each message's usages: oxc-parser has no binary for this platform",
+    );
+    expect(texts).toEqual([
+      { source: "Home", metadata: { dataFormat: "STRING" } },
+    ]);
+    expect(JSON.parse(read("de")).home).toBe("Home");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("General Translation's spellings of a placeholder and a tag are saved as the source's", async () => {
   clearProviderEnv();
   vi.stubEnv("GT_API_KEY", "gt-key");

@@ -42,6 +42,7 @@ export function createGtTranslateProvider(args: {
 }): BatchMachineTranslateProvider {
   return {
     supportsContext: true,
+    supportsSourceCode: true,
     maxTextsPerRequest: GT_TEXTS_PER_REQUEST,
     maxConcurrentRequests: GT_CONCURRENT_REQUESTS,
     async translateBatch({
@@ -58,7 +59,17 @@ export function createGtTranslateProvider(args: {
             source: entry.text,
             context: entry.context,
           };
-          return [key, { source, metadata: { dataFormat: "STRING", context } }];
+          return [
+            key,
+            {
+              source,
+              metadata: {
+                dataFormat: "STRING",
+                context,
+                sourceCode: entry.sourceCode,
+              },
+            },
+          ];
         }),
       );
 

@@ -28,6 +28,15 @@ export type TranslateTextResult =
   | { ok: true; translatedText: string }
   | TranslateFailure;
 
+/**
+ * The lines around a message's usages, by project-relative source file, as
+ * General Translation's `metadata.sourceCode` takes them.
+ */
+export type SourceCodeByFile = Record<
+  string,
+  Array<{ before: string; target: string; after: string }>
+>;
+
 export type TranslateBatchArgs = {
   sourceLocale: string;
   targetLocale: string;
@@ -37,6 +46,7 @@ export type TranslateBatchArgs = {
     {
       text: string;
       context?: string;
+      sourceCode?: SourceCodeByFile;
       /**
        * Whether the translation may write a count in words instead of its
        * placeholder: German "Eine Datei" for "{count} file".
@@ -61,6 +71,8 @@ export type MachineTranslateProvider = {
 export type BatchMachineTranslateProvider = {
   /** Whether this provider uses translator guidance. */
   supportsContext?: boolean;
+  /** Whether this provider uses the source code around a message's usages. */
+  supportsSourceCode?: boolean;
   /** Texts per request, if not the CLI's default. */
   maxTextsPerRequest?: number;
   /** Requests in flight at once, if not the CLI's default. */

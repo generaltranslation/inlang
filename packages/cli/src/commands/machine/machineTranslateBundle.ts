@@ -32,6 +32,7 @@ import {
 import type {
   AnyMachineTranslateProvider,
   BatchMachineTranslateProvider,
+  SourceCodeByFile,
   TranslateBatchResult,
   TranslateFailure,
 } from "./providers/types.js";
@@ -136,6 +137,8 @@ export type MissingTranslation = {
   text: string;
   /** The bundle description, and the plural form if it isn't the source's. */
   context?: string;
+  /** The source code around the bundle's usages (see `sourceCodeByBundle`). */
+  sourceCode?: SourceCodeByFile;
   /** Whether the translation may write a count in words, not its placeholder. */
   mayOmitPlaceholder?: boolean;
 };
@@ -1069,14 +1072,17 @@ export async function translateMissing(args: {
                 sourceLocale,
                 targetLocale,
                 texts: Object.fromEntries(
-                  chunk.map(({ text, context, mayOmitPlaceholder }, index) => [
-                    String(index),
-                    {
-                      text,
-                      context,
-                      ...(mayOmitPlaceholder ? { mayOmitPlaceholder } : {}),
-                    },
-                  ]),
+                  chunk.map(
+                    ({ text, context, sourceCode, mayOmitPlaceholder }, index) => [
+                      String(index),
+                      {
+                        text,
+                        context,
+                        ...(sourceCode ? { sourceCode } : {}),
+                        ...(mayOmitPlaceholder ? { mayOmitPlaceholder } : {}),
+                      },
+                    ],
+                  ),
                 ),
               }),
             args.wait ?? sleep,
