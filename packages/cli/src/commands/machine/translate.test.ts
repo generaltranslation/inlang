@@ -2420,6 +2420,44 @@ test("General Translation, the default provider, gets every plural form", async 
   }
 });
 
+test("General Translation's spellings of a placeholder and a tag are saved as the source's", async () => {
+  clearProviderEnv();
+  vi.stubEnv("GT_API_KEY", "gt-key");
+  const sources: string[] = [];
+  // answers with the spaces GT's check accepts: `{ name }`, `</link >`
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    const { requests } = JSON.parse(String(init!.body));
+    return Response.json(
+      Object.fromEntries(
+        Object.entries<{ source: string }>(requests).map(([key, request]) => {
+          sources.push(request.source);
+          const translation = request.source
+            .replace("Hi", "Hallo")
+            .replace("{name}", "{ name }")
+            .replace("</link>", "</link >");
+          return [key, { success: true, translation }];
+        }),
+      ),
+    );
+  });
+  vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+  const { path, read, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hi { name }, {#link}read this{/link}"}`,
+    de: `{}`,
+  });
+  try {
+    await translate.parseAsync(["--project", path, "--nobar"], {
+      from: "user",
+    });
+    expect(sources).toEqual(["Hi {name}, <link>read this</link>"]);
+    expect(JSON.parse(read("de")).greeting).toBe(
+      "Hallo { name }, {#link}read this{/link}",
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
 /** `{name}` as a placeholder of a pattern. */
 const name = {
   type: "expression" as const,

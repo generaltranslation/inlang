@@ -127,6 +127,14 @@ export function deserializePattern(text: string): VariantRow["pattern"] {
   return result;
 }
 
+/**
+ * A serialized text with real line feeds, which `deserializePattern` reads as
+ * they are. After a `<inlang-LineFeed>`, it drops a space a provider may add.
+ */
+export function withLineFeeds(text: string): string {
+  return text.replaceAll("<inlang-LineFeed>", "\n");
+}
+
 // Decode only after finding placeholder boundaries: a literal span in the
 // source, or a closing span inside JSON, must never become a delimiter.
 function escapeHtml(value: string): string {

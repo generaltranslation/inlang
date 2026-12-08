@@ -32,7 +32,18 @@ export type TranslateBatchArgs = {
   sourceLocale: string;
   targetLocale: string;
   /** The texts to translate, by a key unique in the batch. */
-  texts: Record<string, { text: string; context?: string }>;
+  texts: Record<
+    string,
+    {
+      text: string;
+      context?: string;
+      /**
+       * Whether the translation may write a count in words instead of its
+       * placeholder: German "Eine Datei" for "{count} file".
+       */
+      mayOmitPlaceholder?: boolean;
+    }
+  >;
 };
 
 /** Fails if any text of the batch failed, with the texts it did translate. */

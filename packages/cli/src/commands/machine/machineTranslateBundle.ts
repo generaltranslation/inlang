@@ -135,6 +135,8 @@ export type MissingTranslation = {
   text: string;
   /** The bundle description, and the plural form if it isn't the source's. */
   context?: string;
+  /** Whether the translation may write a count in words, not its placeholder. */
+  mayOmitPlaceholder?: boolean;
 };
 
 /** What a bundle's plurals tell the user. */
@@ -421,13 +423,20 @@ export function planBundleTranslation(
         continue;
       }
 
+      // an empty Arabic `zero` for the source's `=0` is filled, not added again
+      const matches = existingVariant?.matches ?? sourceVariant.matches;
       missing.push({
         sourceVariant,
-        // an empty Arabic `zero` for the source's `=0` is filled, not added again
-        matches: existingVariant?.matches ?? sourceVariant.matches,
+        matches,
         targetLocale,
         text: serializePattern(sourceVariant.pattern, {}),
         context: args.bundle.description || undefined,
+        mayOmitPlaceholder: mayOmitPlaceholder(
+          sourceVariant.pattern,
+          matches,
+          declarations,
+          targetLocale,
+        ),
       });
     }
     if (missing.length > missingBefore && unknownRules) {
@@ -554,6 +563,40 @@ export function planBundleTranslation(
 }
 
 /**
+ * Whether a translation may write a placeholder in words: a count of one of
+ * the `spelledOut` inputs. Plain counts and ICU # can be; currency and unit
+ * formatters still carry meaning beyond the selected number.
+ */
+function maySpellOut(
+  part: VariantRow["pattern"][number],
+  spelledOut: string[],
+  declarations: BundleNested["declarations"],
+): boolean {
+  if (part.type !== "expression" || part.arg.type !== "variable-reference")
+    return false;
+  const annotation =
+    part.annotation ?? resolveAnnotation(part.arg.name, declarations);
+  return (
+    spelledOut.includes(resolveInputVariable(part.arg.name, declarations)) &&
+    (annotation === undefined || annotation.name === "icu:pound")
+  );
+}
+
+/**
+ * Whether a translation of `pattern` into the form `matches` may leave out a
+ * placeholder, writing a count the form selects one number of in words.
+ */
+function mayOmitPlaceholder(
+  pattern: VariantRow["pattern"],
+  matches: VariantRow["matches"],
+  declarations: BundleNested["declarations"],
+  locale: string,
+): boolean {
+  const spelledOut = spelledOutInputs({ matches }, declarations, locale);
+  return pattern.some((part) => maySpellOut(part, spelledOut, declarations));
+}
+
+/**
  * Why a translation can't be written, compared with the variant it was
  * translated from: `empty`, or the placeholders (`{count}`, `</b>`) it
  * dropped, added or changed (a fixed count may be spelled out), and its markup
@@ -572,20 +615,9 @@ function rejectionReasons(
   const placeholders = pattern.filter((part) => part.type !== "text");
   const sourcePlaceholders = source.filter((part) => part.type !== "text");
   const changed = [
-    ...without(sourcePlaceholders, placeholders).filter((part) => {
-      if (part.type !== "expression" || part.arg.type !== "variable-reference")
-        return true;
-      // Plain counts and ICU # can be written in words; currency and unit
-      // formatters still carry meaning beyond the selected number.
-      const annotation =
-        part.annotation ?? resolveAnnotation(part.arg.name, declarations);
-      return (
-        !spelledOut.includes(
-          resolveInputVariable(part.arg.name, declarations),
-        ) ||
-        (annotation !== undefined && annotation.name !== "icu:pound")
-      );
-    }),
+    ...without(sourcePlaceholders, placeholders).filter(
+      (part) => !maySpellOut(part, spelledOut, declarations),
+    ),
     ...without(placeholders, sourcePlaceholders),
   ];
   // a changed placeholder says enough, while markup that only moved can
@@ -880,6 +912,12 @@ function missingForms(args: {
         targetLocale: target.locale,
         text: serializePattern(sourceVariant.pattern, {}),
         context,
+        mayOmitPlaceholder: mayOmitPlaceholder(
+          sourceVariant.pattern,
+          matches,
+          declarations,
+          target.locale,
+        ),
       });
     }
   }
@@ -1027,9 +1065,13 @@ export async function translateMissing(args: {
                 sourceLocale,
                 targetLocale,
                 texts: Object.fromEntries(
-                  chunk.map(({ text, context }, index) => [
+                  chunk.map(({ text, context, mayOmitPlaceholder }, index) => [
                     String(index),
-                    { text, context },
+                    {
+                      text,
+                      context,
+                      ...(mayOmitPlaceholder ? { mayOmitPlaceholder } : {}),
+                    },
                   ]),
                 ),
               }),

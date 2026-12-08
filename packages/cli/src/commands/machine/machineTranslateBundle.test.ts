@@ -910,6 +910,51 @@ test("expanded Arabic forms may spell out their count, as the SDK check allows",
   ).toEqual([]);
 });
 
+test("a batch provider learns which forms may spell out their count", async () => {
+  const sent = async (targetLocale: string, supportsContext: boolean) => {
+    const plan = planBundleTranslation({
+      bundle: withPlaceholders(
+        formsBundle(countPlural, ["countPlural"], { en: itemCount }),
+      ),
+      sourceLocale: "en",
+      targetLocales: [targetLocale],
+      supportsContext,
+    });
+    if ("error" in plan) throw Error(plan.error);
+    let texts: TranslateBatchArgs["texts"] = {};
+    await translateMissing({
+      provider: {
+        translateBatch: async (args) => {
+          texts = args.texts;
+          return { ok: true, translatedTexts: {} };
+        },
+      },
+      sourceLocale: "en",
+      missing: plan.missing,
+    });
+    return plan.missing.map((translation, index) => [
+      translation.matches
+        .map((match) => (match.type === "literal-match" ? match.value : "*"))
+        .join(),
+      texts[String(index)]?.mayOmitPlaceholder === true,
+    ]);
+  };
+  // each form of the language, from its source form
+  expect(await sent("ar", true)).toEqual([
+    ["zero", true],
+    ["one", true],
+    ["two", true],
+    ["few", false],
+    ["many", false],
+    ["*", false],
+  ]);
+  // the source's forms
+  expect(await sent("de", false)).toEqual([
+    ["one", true],
+    ["*", false],
+  ]);
+});
+
 test("a German singular and an exact number may omit their own count", async () => {
   const singular = await translateEditing(
     withPlaceholders(
