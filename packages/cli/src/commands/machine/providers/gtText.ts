@@ -22,11 +22,17 @@ export type GtText = {
 };
 
 /**
+ * Markup as GT's check finds it. GT would require text like that, such as
+ * "Press <Enter>", in the translation as it is.
+ */
+const GT_TAG = /<\/?[A-Za-z0-9]/;
+
+/**
  * A text as General Translation's own libraries send text: placeholders as
  * `{name}`, markup as tags, no HTML escaping. GT checks and corrects such
  * placeholders, and translates a `&` as text. Undefined, and the text is sent
- * as is, when a token could be read two ways or GT would require a count the
- * translation may write in words.
+ * as is, when its text reads as a tag or token to GT, or GT would require a
+ * count the translation may write in words.
  */
 export function toGtText({
   text,
@@ -43,6 +49,7 @@ export function toGtText({
   let source = "";
   for (const part of pattern) {
     if (part.type === "text") {
+      if (GT_TAG.test(part.value)) return undefined;
       source += part.value;
       continue;
     }

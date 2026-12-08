@@ -130,6 +130,9 @@ describe("createGtTranslateProvider", () => {
           terms: translated("AGB"),
           ready: translated("Fertig.\nSieben Tage verfügbar."),
           two: translated("ملفان"),
+          enter: translated(
+            `Eingabetaste drücken, um ${span("query")} zu suchen`,
+          ),
         },
         200,
       ),
@@ -147,6 +150,8 @@ describe("createGtTranslateProvider", () => {
         ready: { text: "Ready.<inlang-LineFeed>Available for 7 days." },
         // GT would require the {count} that Arabic `two` writes in words
         two: { text: `${span("count")} files`, mayOmitPlaceholder: true },
+        // GT would require the text "<Enter>" as a tag
+        enter: { text: `Press &lt;Enter&gt; to search ${span("query")}` },
       },
     });
 
@@ -168,6 +173,10 @@ describe("createGtTranslateProvider", () => {
         source: `${span("count")} files`,
         metadata: { dataFormat: "STRING" },
       },
+      enter: {
+        source: `Press &lt;Enter&gt; to search ${span("query")}`,
+        metadata: { dataFormat: "STRING" },
+      },
     });
     expect(result).toEqual({
       ok: true,
@@ -176,6 +185,7 @@ describe("createGtTranslateProvider", () => {
         terms: "AGB",
         ready: "Fertig.\nSieben Tage verfügbar.",
         two: "ملفان",
+        enter: `Eingabetaste drücken, um ${span("query")} zu suchen`,
       },
     });
   });
