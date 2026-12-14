@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
 import { isEmptyPattern, type BundleNested } from "@inlang/sdk";
+import { planBundleTranslation } from "./machineTranslateBundle.js";
 
 type Message = BundleNested["messages"][number];
 
@@ -101,9 +102,8 @@ export type Hashes = { source: string; target: string; texts: string };
 
 /**
  * The hashes of the translations in `locales` that aren't missing, by
- * `lockKey`. A blank translation is missing when every form of its source has
- * text, as `planBundleTranslation` then fills it; with a blank source form, the
- * locale may use only that one.
+ * `lockKey`. A blank translation is missing if translating would fill one of
+ * its forms from source text (see `fillsFromText`).
  */
 export function hashesOf(args: {
   bundles: BundleNested[];
@@ -111,20 +111,15 @@ export function hashesOf(args: {
   locales: string[];
 }): Map<string, Hashes> {
   const hashes = new Map<string, Hashes>();
-  const blank = (variant: Message["variants"][number]) =>
-    isEmptyPattern(variant.pattern);
   for (const bundle of args.bundles) {
-    const sourceMessage = bundle.messages.find(
-      (m) => m.locale === args.sourceLocale,
-    );
-    if (!sourceMessage) continue;
+    if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
     const source = sourceHash(bundle, args.sourceLocale);
-    const sourceHasBlank = sourceMessage.variants.some(blank);
     for (const locale of args.locales) {
       if (locale === args.sourceLocale) continue;
       const message = bundle.messages.find((m) => m.locale === locale);
       if (!message?.variants.length) continue;
-      if (message.variants.every(blank) && !sourceHasBlank) continue;
+      const blank = message.variants.every((v) => isEmptyPattern(v.pattern));
+      if (blank && fillsFromText(bundle, args.sourceLocale, locale)) continue;
       hashes.set(lockKey(locale, bundle.id), {
         source,
         target: targetHash(bundle, message),
@@ -133,6 +128,30 @@ export function hashesOf(args: {
     }
   }
   return hashes;
+}
+
+/**
+ * Whether translating would fill a form of the bundle's `locale` from source
+ * text, planned as for the default provider, which uses context. A blank
+ * source form can't fill one, and the locale may use only that form.
+ */
+function fillsFromText(
+  bundle: BundleNested,
+  sourceLocale: string,
+  locale: string,
+): boolean {
+  const plan = planBundleTranslation({
+    bundle,
+    sourceLocale,
+    targetLocales: [locale],
+    supportsContext: true,
+  });
+  return (
+    "missing" in plan &&
+    plan.missing.some(
+      ({ sourceVariant }) => !isEmptyPattern(sourceVariant.pattern),
+    )
+  );
 }
 
 /**

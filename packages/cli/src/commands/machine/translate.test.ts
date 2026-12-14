@@ -1469,19 +1469,21 @@ test.each([
   },
 );
 
+/** A message-format plural with the forms in `match`. */
+const itemsPlural = (match: Record<string, string>) =>
+  JSON.stringify({
+    items: [
+      {
+        declarations: ["input count", "local countPlural = count: plural"],
+        selectors: ["countPlural"],
+        match,
+      },
+    ],
+  });
+
 test("a translation edited by hand where its source form is blank is kept when another source form changes", async () => {
-  const items = (match: Record<string, string>) =>
-    JSON.stringify({
-      items: [
-        {
-          declarations: ["input count", "local countPlural = count: plural"],
-          selectors: ["countPlural"],
-          match,
-        },
-      ],
-    });
   const en = (one: string) =>
-    items({ "countPlural=one": one, "countPlural=*": "" });
+    itemsPlural({ "countPlural=one": one, "countPlural=*": "" });
   const { path, read, cleanup } = await projectOnDisk({
     en: en("One item"),
     ja: `{}`,
@@ -1493,11 +1495,36 @@ test("a translation edited by hand where its source form is blank is kept when a
     await translateFromDisk(path);
     fs.writeFileSync(
       nodePath.join(root, "messages/ja.json"),
-      items({ "countPlural=*": "アイテム" }),
+      itemsPlural({ "countPlural=*": "アイテム" }),
     );
     fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("One thing"));
     await translateFromDisk(path);
     expect(read("ja")).toContain("アイテム");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a blank plural counts as missing when a source form it uses has text, also next to a blank one", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const en = (other: string) =>
+    itemsPlural({ "countPlural=one": "", "countPlural=*": other });
+  const { path, cleanup } = await projectOnDisk({
+    en: en("Items"),
+    ja: itemsPlural({ "countPlural=*": "" }),
+  });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/ja.json"),
+      itemsPlural({ "countPlural=*": "アイテム" }),
+    );
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("Products"));
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
   } finally {
     await cleanup();
   }
