@@ -510,6 +510,18 @@ describe("signInToGt", () => {
     ).rejects.toThrow(
       "Couldn't create a General Translation API key for project prj_b: Forbidden. If you are a member of its organization, ask a project admin for project:api_keys:write. If you aren't, ask to be invited, or unset GT_PROJECT_ID in the shell to create your own project, or set GT_PROJECT_ID to another project's ID, then run again.",
     );
+    // With the ID in gt.config.json too, another ID in the shell would be a
+    // mismatch, so only removing both is offered.
+    await expect(
+      signIn({
+        dir: tree({ "gt.config.json": '{"projectId":"prj_b"}' }),
+        env: { GT_PROJECT_ID: "prj_b" },
+        interactive: false,
+        account: gt.account,
+      }),
+    ).rejects.toThrow(
+      /, or remove the project ID from gt\.config\.json and unset GT_PROJECT_ID in the shell to create your own project, then run again\.$/,
+    );
   });
 
   const teamProjects = [

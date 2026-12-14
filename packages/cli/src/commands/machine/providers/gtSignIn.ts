@@ -478,7 +478,8 @@ function removeProjectIdSteps({
   if (steps.length === 0) {
     return "remove the project ID from gt.config.json and the .env files to create your own project, then run again";
   }
-  return `${steps.join(" and ")} to create your own project${variable ? `, or set ${variable} to another project's ID` : ""}, then run again`;
+  // Another ID in the shell than a file's fails as a mismatch.
+  return `${steps.join(" and ")} to create your own project${variable && files.length === 0 ? `, or set ${variable} to another project's ID` : ""}, then run again`;
 }
 
 /** Codes of a request that never reached the server, as in a sandbox without network access. */
