@@ -39,6 +39,8 @@ export function createGtTranslateProvider(args: {
   apiKey: string;
   projectId?: string;
   userAgent: string;
+  /** Added to the error when General Translation can't be reached, as for a coding agent whose sandbox may block network access. */
+  unreachableHint?: string;
 }): BatchMachineTranslateProvider {
   return {
     supportsContext: true,
@@ -102,7 +104,7 @@ export function createGtTranslateProvider(args: {
           ok: false,
           error:
             typeof code === "string"
-              ? `General Translation could not be reached (${code}).`
+              ? `General Translation could not be reached (${code}).${args.unreachableHint ? ` ${args.unreachableHint}` : ""}`
               : "The General Translation API key or project ID contains characters that can't be sent.",
         };
       }

@@ -8,6 +8,7 @@ import type { ProjectSettings } from "@inlang/sdk";
 import { log } from "../../../utilities/log.js";
 import {
   findGtProjectId,
+  isNetworkFailure,
   readGtCredentials,
   shareGtProjectId,
   signInToGt,
@@ -283,6 +284,27 @@ function signIn(
 const read = (dir: string, file: string) =>
   fs.readFileSync(nodePath.join(dir, file), "utf8");
 
+describe("isNetworkFailure", () => {
+  const offline = Object.assign(new Error("getaddrinfo ENOTFOUND"), {
+    code: "ENOTFOUND",
+  });
+  test.each([
+    ["a network code in the causes", new Error("Couldn't create the General Translation project: fetch failed", { cause: new TypeError("fetch failed", { cause: offline }) })],
+    // The auth package drops the network error and blames the server.
+    ["the auth package's failure without an HTTP status", new UserAuthError("oauth", "Could not complete device sign in", "Check the authorization server and try again")],
+  ])("is true for %s", (_, error) => {
+    expect(isNetworkFailure(error)).toBe(true);
+  });
+  test.each([
+    ["an HTTP error from the server", new UserAuthError("oauth", "Could not complete device sign in (HTTP 500)", "Check the authorization server and try again")],
+    ["a denied sign-in", new UserAuthError("oauth", "Sign in was denied in the browser", "Run `gt login` again")],
+    ["another error", new Error("Your General Translation account has no organization.")],
+    ["a non-error", "ENOTFOUND"],
+  ])("is false for %s", (_, error) => {
+    expect(isNetworkFailure(error)).toBe(false);
+  });
+});
+
 describe("shareGtProjectId", () => {
   /** The key and project ID in ENV_LOCAL. */
   const KEY = { apiKey: API_KEY, projectId: "prj_1" };
@@ -465,6 +487,30 @@ describe("signInToGt", () => {
     ]);
     expect(read(dir, ".env.local")).toBe(
       `GT_PROJECT_ID=prj_c\nGT_DEV_API_KEY=${API_KEY}\n`,
+    );
+  });
+
+  // Onboarding gives each new organization a project, and the free plan
+  // allows only one.
+  test("uses the account's only project without asking, and makes the key for it", async () => {
+    const output = captureLog();
+    const dir = tree();
+    const gt = fakeAccount(fakeApi({ projects: [teamProjects[0]!] }));
+    const { prompts, prompt } = fakePrompt("");
+    expect(await signIn({ dir, prompt, account: gt.account })).toEqual({
+      apiKey: API_KEY,
+      projectId: "prj_a",
+    });
+    expect(prompts).toEqual([]);
+    expect(gt.requests.map((request) => request.path)).toEqual([
+      "/v2/projects",
+      "/v2/projects/prj_a/api-keys",
+    ]);
+    expect(read(dir, ".env.local")).toBe(
+      `GT_PROJECT_ID=prj_a\nGT_DEV_API_KEY=${API_KEY}\n`,
+    );
+    expect(output()).toContain(
+      "Using your General Translation project Website (organization Emails).",
     );
   });
 
@@ -1104,6 +1150,21 @@ describe("signInToGt", () => {
       expect(read(dir, ".env.local")).toBe(
         `GT_PROJECT_ID=prj_new\nGT_DEV_API_KEY=${API_KEY}\n`,
       );
+    });
+
+    test("makes the key for the account's only project instead of failing", async () => {
+      captureLog();
+      const dir = tree();
+      const gt = fakeAccount(fakeApi({ projects: [teamProjects[1]!] }), {
+        signedIn: true,
+      });
+      expect(
+        await signIn({ dir, interactive: false, account: gt.account }),
+      ).toEqual({ apiKey: API_KEY, projectId: "prj_b" });
+      expect(gt.requests.map((request) => request.path)).toEqual([
+        "/v2/projects",
+        "/v2/projects/prj_b/api-keys",
+      ]);
     });
 
     test("fails instead of asking which project, and creates nothing", async () => {

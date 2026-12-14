@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
+import { UserAuthError } from "@generaltranslation/auth";
 import type { ProjectSettings } from "@inlang/sdk";
 import { version } from "../../../../package.json";
 import { log } from "../../../utilities/log.js";
@@ -344,7 +345,7 @@ test.each([undefined, "  "])(
 
 const AGENT_CHOICE = [
   "No translation provider configured, so nothing was translated. Ask the user which to use:",
-  "1. General Translation (recommended): run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+  "1. General Translation (recommended): run this command again with `--provider gt --no-browser` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
   "2. Community service (no account needed): add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
   `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
 ];
@@ -442,7 +443,7 @@ test("an agent hears why no key can be saved before choosing General Translation
     env: { CLAUDECODE: "1" },
   }).catch((error) => error);
   expect(error.message.split("\n")[1]).toBe(
-    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.",
+    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
   );
 });
 
@@ -584,7 +585,7 @@ test("an explicit GT provider fails without credentials outside an interactive t
         "Machine translation needs a General Translation API key.",
         "- In a terminal: run this command directly to sign in. It can't ask through a task runner that captures its output or with CI set. Over SSH, open the printed sign-in URL in your browser.",
         "- CI: set GT_API_KEY and GT_PROJECT_ID from your project at https://dash.generaltranslation.com.",
-        "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
+        "- Agents: run this command with --no-browser in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates. If you can't, tell the user in your final message to run this command in their terminal to sign in.",
         "- Or use the community-operated service: set INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco.",
         `- Or bring your own key: ${BYOK_URL}`,
       ].join("\n"),
@@ -787,6 +788,95 @@ test("a failed sign-in outside an interactive terminal is a MachineTranslateErro
   expect(error.message).toBe(
     "Your General Translation account has several organizations.",
   );
+});
+
+// What the auth package throws for a request that never reached the server.
+const unreachableSignIn = async (): Promise<never> => {
+  throw new UserAuthError(
+    "oauth",
+    "Could not complete device sign in",
+    "Check the authorization server and try again",
+  );
+};
+const CODEX_SANDBOX = {
+  CODEX_THREAD_ID: "thread",
+  CODEX_SANDBOX: "seatbelt",
+  CODEX_SANDBOX_NETWORK_DISABLED: "1",
+};
+
+test("a sign-in that Codex's sandbox kept off the network says to ask for network access", async () => {
+  const error = await resolve({
+    env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt", ...CODEX_SANDBOX },
+    noBrowserRequested: true,
+    signIn: unreachableSignIn,
+  }).catch((error) => error);
+  expect(error).toBeInstanceOf(MachineTranslateError);
+  expect(error.message).toBe(
+    "Couldn't reach General Translation to sign in. Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it signs the user in to General Translation and saves a key that can only translate. It connects to dash.generaltranslation.com and api.gtx.dev.",
+  );
+});
+
+test("under another coding agent, a sign-in that couldn't reach General Translation names the hosts its sandbox must allow", async () => {
+  const error = await resolve({
+    env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt", CLAUDECODE: "1" },
+    noBrowserRequested: true,
+    signIn: unreachableSignIn,
+  }).catch((error) => error);
+  expect(error.message).toBe(
+    "Could not complete device sign in. Check the authorization server and try again. If your sandbox blocks network access, run this command again with access to dash.generaltranslation.com and api.gtx.dev.",
+  );
+});
+
+test("a person's sign-in that couldn't reach General Translation keeps the sign-in's own error", async () => {
+  const error = await resolve({
+    env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt" },
+    noBrowserRequested: true,
+    signIn: unreachableSignIn,
+  }).catch((error) => error);
+  expect(error).toBeInstanceOf(MachineTranslateError);
+  expect(error.message).toBe(
+    "gt Error: Could not complete device sign in. Check the authorization server and try again.",
+  );
+});
+
+test("in Codex's sandbox, a sign-in that failed for another reason keeps its error", async () => {
+  const error = await resolve({
+    env: { INLANG_MACHINE_TRANSLATE_PROVIDER: "gt", ...CODEX_SANDBOX },
+    noBrowserRequested: true,
+    signIn: async () => {
+      throw new Error(
+        "Your General Translation account has several organizations.",
+      );
+    },
+  }).catch((error) => error);
+  expect(error.message).toBe(
+    "Your General Translation account has several organizations.",
+  );
+});
+
+test("in Codex's sandbox, a translation that couldn't reach General Translation says to ask for network access", async () => {
+  const provider = await resolve({
+    env: { GT_API_KEY: "gtx-key", GT_PROJECT_ID: "prj_1", ...CODEX_SANDBOX },
+  });
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(
+    new TypeError("fetch failed", {
+      cause: Object.assign(new Error("getaddrinfo ENOTFOUND api.gtx.dev"), {
+        code: "ENOTFOUND",
+      }),
+    }),
+  );
+  if (!("translateBatch" in provider)) throw new Error("expected GT");
+  expect(
+    await provider.translateBatch({
+      sourceLocale: "en",
+      targetLocale: "de",
+      texts: { 0: { text: "Hi" } },
+    }),
+  ).toEqual({
+    ok: false,
+    error:
+      "General Translation could not be reached (ENOTFOUND). Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it sends the messages to translate to General Translation. It connects to api.gtx.dev.",
+  });
 });
 
 // A teammate without a key must not send the text of a project that chose

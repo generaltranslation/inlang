@@ -5,11 +5,16 @@ import { log } from "../../../utilities/log.js";
 import { createDeepLTranslateProvider } from "./deepl.js";
 import { createGoogleTranslateProvider } from "./google.js";
 import { createDemosjarcoTranslateProvider } from "./demosjarco.js";
-import { createGtTranslateProvider, GT_DASHBOARD_URL } from "./gt.js";
+import {
+  createGtTranslateProvider,
+  GT_API_URL,
+  GT_DASHBOARD_URL,
+} from "./gt.js";
 import {
   appendToEnvLocal,
   envLocalProblem,
   findGtProjectId,
+  isNetworkFailure,
   projectIdMismatch,
   readEnvFiles,
   readGtConfigProjectId,
@@ -76,6 +81,36 @@ export const CODING_AGENT_ENV = [
 /** Whether a coding agent runs this command, as opposed to a person or CI. */
 export function isCodingAgent(env: Env): boolean {
   return CODING_AGENT_ENV.some((name) => env[name]?.trim());
+}
+
+/** What a run that can't reach General Translation was doing, for an agent to ask for network access. */
+const TRANSLATE_NETWORK = {
+  purpose: "sends the messages to translate to General Translation",
+  hosts: new URL(GT_API_URL).host,
+};
+const SIGN_IN_NETWORK = {
+  purpose:
+    "signs the user in to General Translation and saves a key that can only translate",
+  hosts: `${new URL(GT_DASHBOARD_URL).host} and ${new URL(GT_API_URL).host}`,
+};
+
+/**
+ * What a coding agent should do when General Translation can't be reached:
+ * its sandbox may block network access. Codex says so in its environment, so
+ * it gets the step to take, worded so the user, or Codex's reviewer, can
+ * approve it; other agents get the condition. Nothing for a person or CI.
+ */
+export function blockedNetworkHint(
+  env: Env,
+  { purpose, hosts }: { purpose: string; hosts: string },
+): string | undefined {
+  if (env.CODEX_SANDBOX_NETWORK_DISABLED?.trim()) {
+    return `Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it ${purpose}. It connects to ${hosts}.`;
+  }
+  if (isCodingAgent(env)) {
+    return `If your sandbox blocks network access, run this command again with access to ${hosts}.`;
+  }
+  return undefined;
 }
 
 const PROVIDER_NAMES: readonly MachineTranslateProviderName[] = [
@@ -272,7 +307,18 @@ export async function resolveMachineTranslateProvider(args: {
       interactive,
       login: interactive || Boolean(args.noBrowserRequested),
       noBrowser: args.noBrowser,
-    }).catch(userError);
+    }).catch((error: Error) => {
+      // The auth package blames the server for a request a sandbox blocked.
+      const hint =
+        isNetworkFailure(error) &&
+        blockedNetworkHint(args.env, SIGN_IN_NETWORK);
+      if (!hint) return userError(error);
+      throw new MachineTranslateError(
+        args.env.CODEX_SANDBOX_NETWORK_DISABLED?.trim()
+          ? `Couldn't reach General Translation to sign in. ${hint}`
+          : `${error.message.replace(/^gt Error: /, "")} ${hint}`,
+      );
+    });
     if (!signedIn) {
       throw interactive
         ? noProviderError()
@@ -293,6 +339,7 @@ export async function resolveMachineTranslateProvider(args: {
     apiKey: credentials.apiKey,
     projectId: credentials.projectId,
     userAgent: `inlang-cli/${version}`,
+    unreachableHint: blockedNetworkHint(args.env, TRANSLATE_NETWORK),
   });
 }
 
@@ -335,7 +382,7 @@ async function missingGtKeyError(
       `- CI: set GT_API_KEY and GT_PROJECT_ID from your project at ${GT_DASHBOARD_URL}.`,
       problem
         ? `- Agents: a development key can't be saved: ${problem}, then run this command again.`
-        : "- Agents: run this command with --no-browser, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates. Or have the user run this command in their terminal.",
+        : "- Agents: run this command with --no-browser in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates. If you can't, tell the user in your final message to run this command in their terminal to sign in.",
       ...(fromFlag
         ? [
             `- To use another provider, remove \`--provider gt\` from the command (for example the machine-translate script in package.json), then set ${PROVIDER_ENV}=demosjarco or bring your own key: ${BYOK_URL}`,
@@ -354,7 +401,7 @@ async function agentChoiceError(dir: string): Promise<MachineTranslateError> {
   return new MachineTranslateError(
     [
       "No translation provider configured, so nothing was translated. Ask the user which to use:",
-      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\`, and give the user the sign-in URL and code it prints. It waits until they sign in, then saves a development key to .env.local and translates.`,
+      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.`,
       // A variable set for one command would fail the next run.
       `2. Community service (no account needed): add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`,
       `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,

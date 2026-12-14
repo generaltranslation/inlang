@@ -138,8 +138,9 @@ const defaultAccount: GtAccount = {
 /**
  * Signs the user in to General Translation, unless a `gt` sign-in on this
  * machine is still valid, and makes a key for the project `dir`'s .env files,
- * gt.config.json or `env` name, creating one in the user's organization
- * otherwise. The key may only translate. It and its project ID are appended
+ * gt.config.json or `env` name, else for the account's only project, else for
+ * one the user chooses or creates in their organization. The key may only
+ * translate. It and its project ID are appended
  * to `dir/.env.local`, and the key is never printed. Resolves `undefined` if
  * the user cancels the question for the organization.
  *
@@ -245,7 +246,15 @@ async function signInAndSaveKey(args: {
     for await (const project of paginate(listProjects, { client })) {
       projects.push(project);
     }
-    if (projects.length > 0 && !interactive) {
+    // Onboarding gives every new organization a project, and the free plan
+    // allows only one, so an account's only project is the one to use: a new
+    // project would fail on the free plan.
+    const only = projects.length === 1 ? projects[0] : undefined;
+    if (only) {
+      log.info(
+        `Using your General Translation project ${only.name} (organization ${only.orgName}).`,
+      );
+    } else if (projects.length > 0 && !interactive) {
       // An agent can't answer the menu, but can ask the user and set the ID.
       throw new Error(
         [
@@ -258,8 +267,9 @@ async function signInAndSaveKey(args: {
         ].join("\n"),
       );
     }
-    const choice =
-      projects.length === 0
+    const choice = only
+      ? only.id
+      : projects.length === 0
         ? NEW_PROJECT
         : await prompt(
             "Which General Translation project should this inlang project use?",
@@ -406,6 +416,44 @@ async function isSignedIn(account: GtAccount): Promise<boolean> {
       throw error;
     },
   );
+}
+
+/** Codes of a request that never reached the server, as in a sandbox without network access. */
+const NETWORK_ERROR_CODES = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EPERM",
+  "EACCES",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/**
+ * Whether a sign-in failed because General Translation couldn't be reached:
+ * a network error code anywhere in the error's causes, or the auth package's
+ * failure without an HTTP status, which doesn't keep the network error.
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  let cause = error;
+  // A few levels: wrappers add one each.
+  for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
+    const code = (cause as { code?: unknown }).code;
+    if (typeof code === "string" && NETWORK_ERROR_CODES.has(code)) return true;
+    if (
+      cause instanceof UserAuthError &&
+      code === "oauth" &&
+      cause.message.includes("Check the authorization server") &&
+      !/\(HTTP \d+\)/.test(cause.message)
+    ) {
+      return true;
+    }
+    cause = cause.cause;
+  }
+  return false;
 }
 
 /**
