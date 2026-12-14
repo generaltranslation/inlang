@@ -1432,32 +1432,68 @@ test("a translation edited by hand is kept and listed once, and a deleted one is
   }
 });
 
-test("a translation a coding agent writes after a run without a key is translated again once its source changes", async () => {
+test.each([
+  `{}`,
+  `{"greeting": "", "bye": ""}`,
+  `{"greeting": " ", "bye": " "}`,
+])(
+  "a translation a coding agent writes after a run without a key is translated again once its source changes (de: %s)",
+  async (de) => {
+    clearProviderEnv();
+    vi.stubEnv("CODEX_THREAD_ID", "thread");
+    const { path, cleanup } = await projectOnDisk({
+      en: `{"greeting": "Hello", "bye": "Bye"}`,
+      de,
+    });
+    const root = nodePath.dirname(path);
+    try {
+      await expect(translateFromDisk(path)).rejects.toThrow(
+        MachineTranslateError,
+      );
+      // the agent writes the translations itself, then the user adds a key
+      // and the agent changes a source message
+      fs.writeFileSync(
+        nodePath.join(root, "messages/de.json"),
+        `{"greeting": "Hallo", "bye": "Tschüss"}`,
+      );
+      fs.writeFileSync(
+        nodePath.join(root, "messages/en.json"),
+        `{"greeting": "Hi", "bye": "Bye"}`,
+      );
+      const sources = stubGtTranslation();
+      await translateFromDisk(path);
+      expect(sources).toEqual(["Hi"]);
+    } finally {
+      await cleanup();
+    }
+  },
+);
+
+test("a lock that can't be written doesn't hide how to set up a provider", async () => {
   clearProviderEnv();
   vi.stubEnv("CODEX_THREAD_ID", "thread");
   const { path, cleanup } = await projectOnDisk({
-    en: `{"greeting": "Hello", "bye": "Bye"}`,
+    en: `{"greeting": "Hello"}`,
     de: `{}`,
   });
-  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(
+    nodePath.dirname(path),
+    "project.translations.lock.json",
+  );
+  fs.writeFileSync(lockFile, "{}\n");
+  fs.chmodSync(lockFile, 0o444);
+  const warn = vi.spyOn(log, "warn");
   try {
     await expect(translateFromDisk(path)).rejects.toThrow(
-      MachineTranslateError,
+      /^No translation provider configured/,
     );
-    // the agent writes the translations itself, then the user adds a key
-    // and the agent changes a source message
-    fs.writeFileSync(
-      nodePath.join(root, "messages/de.json"),
-      `{"greeting": "Hallo", "bye": "Tschüss"}`,
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^Couldn't write project\.translations\.lock\.json: /,
+      ),
     );
-    fs.writeFileSync(
-      nodePath.join(root, "messages/en.json"),
-      `{"greeting": "Hi", "bye": "Bye"}`,
-    );
-    const sources = stubGtTranslation();
-    await translateFromDisk(path);
-    expect(sources).toEqual(["Hi"]);
   } finally {
+    fs.chmodSync(lockFile, 0o644);
     await cleanup();
   }
 });

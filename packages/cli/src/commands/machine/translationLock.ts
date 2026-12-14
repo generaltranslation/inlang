@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import nodePath from "node:path";
-import type { BundleNested } from "@inlang/sdk";
+import { isEmptyPattern, type BundleNested } from "@inlang/sdk";
 
 type Message = BundleNested["messages"][number];
 
@@ -99,20 +99,30 @@ export function lockKey(locale: string, id: string): string {
  */
 export type Hashes = { source: string; target: string; texts: string };
 
-/** The hashes of the translations in `locales` that have forms, by `lockKey`. */
+/**
+ * The hashes of the translations in `locales` that aren't missing, by
+ * `lockKey`. A blank translation is missing unless its source is blank too, as
+ * for `planBundleTranslation`.
+ */
 export function hashesOf(args: {
   bundles: BundleNested[];
   sourceLocale: string;
   locales: string[];
 }): Map<string, Hashes> {
   const hashes = new Map<string, Hashes>();
+  const blank = (message: Message) =>
+    message.variants.every((variant) => isEmptyPattern(variant.pattern));
   for (const bundle of args.bundles) {
-    if (!bundle.messages.some((m) => m.locale === args.sourceLocale)) continue;
+    const sourceMessage = bundle.messages.find(
+      (m) => m.locale === args.sourceLocale,
+    );
+    if (!sourceMessage) continue;
     const source = sourceHash(bundle, args.sourceLocale);
     for (const locale of args.locales) {
       if (locale === args.sourceLocale) continue;
       const message = bundle.messages.find((m) => m.locale === locale);
       if (!message?.variants.length) continue;
+      if (blank(message) && !blank(sourceMessage)) continue;
       hashes.set(lockKey(locale, bundle.id), {
         source,
         target: targetHash(bundle, message),

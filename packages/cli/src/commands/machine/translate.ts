@@ -363,8 +363,11 @@ export async function translateCommandAction(args: {
             noBrowserRequested: !options.browser,
             provider: options.provider,
           }).catch(async (error: unknown) => {
-            // records the sources of the missing translations
-            await saveLock();
+            // records the sources of the missing translations; a lock that
+            // can't be written doesn't hide how to set up a provider
+            await saveLock().catch((lockError: Error) =>
+              log.warn(lockError.message),
+            );
             reportLock();
             throw error;
           })));
