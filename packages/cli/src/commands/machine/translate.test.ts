@@ -1469,6 +1469,40 @@ test.each([
   },
 );
 
+test("a translation edited by hand where its source form is blank is kept when another source form changes", async () => {
+  const items = (match: Record<string, string>) =>
+    JSON.stringify({
+      items: [
+        {
+          declarations: ["input count", "local countPlural = count: plural"],
+          selectors: ["countPlural"],
+          match,
+        },
+      ],
+    });
+  const en = (one: string) =>
+    items({ "countPlural=one": one, "countPlural=*": "" });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One item"),
+    ja: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  stubGtTranslation();
+  try {
+    // Japanese uses only the catch-all, so it gets the blank source form
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(root, "messages/ja.json"),
+      items({ "countPlural=*": "アイテム" }),
+    );
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("One thing"));
+    await translateFromDisk(path);
+    expect(read("ja")).toContain("アイテム");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a lock that can't be written doesn't hide how to set up a provider", async () => {
   clearProviderEnv();
   vi.stubEnv("CODEX_THREAD_ID", "thread");

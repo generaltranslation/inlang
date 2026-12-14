@@ -101,8 +101,9 @@ export type Hashes = { source: string; target: string; texts: string };
 
 /**
  * The hashes of the translations in `locales` that aren't missing, by
- * `lockKey`. A blank translation is missing unless its source is blank too, as
- * for `planBundleTranslation`.
+ * `lockKey`. A blank translation is missing when every form of its source has
+ * text, as `planBundleTranslation` then fills it; with a blank source form, the
+ * locale may use only that one.
  */
 export function hashesOf(args: {
   bundles: BundleNested[];
@@ -110,19 +111,20 @@ export function hashesOf(args: {
   locales: string[];
 }): Map<string, Hashes> {
   const hashes = new Map<string, Hashes>();
-  const blank = (message: Message) =>
-    message.variants.every((variant) => isEmptyPattern(variant.pattern));
+  const blank = (variant: Message["variants"][number]) =>
+    isEmptyPattern(variant.pattern);
   for (const bundle of args.bundles) {
     const sourceMessage = bundle.messages.find(
       (m) => m.locale === args.sourceLocale,
     );
     if (!sourceMessage) continue;
     const source = sourceHash(bundle, args.sourceLocale);
+    const sourceHasBlank = sourceMessage.variants.some(blank);
     for (const locale of args.locales) {
       if (locale === args.sourceLocale) continue;
       const message = bundle.messages.find((m) => m.locale === locale);
       if (!message?.variants.length) continue;
-      if (blank(message) && !blank(sourceMessage)) continue;
+      if (message.variants.every(blank) && !sourceHasBlank) continue;
       hashes.set(lockKey(locale, bundle.id), {
         source,
         target: targetHash(bundle, message),
