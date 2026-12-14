@@ -329,6 +329,13 @@ describe("isNetworkFailure", () => {
       "another error",
       new Error("Your General Translation account has no organization."),
     ],
+    [
+      "a file error, as for an unreadable stored sign-in",
+      Object.assign(
+        new Error("EACCES: permission denied, open 'credentials.json'"),
+        { code: "EACCES", syscall: "open", path: "credentials.json" },
+      ),
+    ],
     ["a non-error", "ENOTFOUND"],
   ])("is false for %s", (_, error) => {
     expect(isNetworkFailure(error)).toBe(false);
@@ -542,6 +549,18 @@ describe("signInToGt", () => {
     expect(output()).toContain(
       "Using your General Translation project Website (organization Emails).",
     );
+  });
+
+  test("with a saved sign-in, asks even when the account has one project", async () => {
+    captureLog();
+    const gt = fakeAccount(fakeApi({ projects: [teamProjects[0]!] }), {
+      signedIn: true,
+    });
+    const { prompts, prompt } = fakePrompt("prj_a");
+    await signIn({ dir: tree(), prompt, account: gt.account });
+    expect(prompts.map(([message]) => message)).toEqual([
+      "Which General Translation project should this inlang project use?",
+    ]);
   });
 
   test("creates a project when the user chooses to, asking for the organization only then", async () => {
@@ -1182,19 +1201,70 @@ describe("signInToGt", () => {
       );
     });
 
-    test("makes the key for the account's only project instead of failing", async () => {
-      captureLog();
+    test("after signing in, makes the key for the account's only project instead of failing", async () => {
+      const output = captureLog();
       const dir = tree();
-      const gt = fakeAccount(fakeApi({ projects: [teamProjects[1]!] }), {
-        signedIn: true,
-      });
+      const gt = fakeAccount(fakeApi({ projects: [teamProjects[1]!] }));
       expect(
-        await signIn({ dir, interactive: false, account: gt.account }),
+        await signIn({
+          dir,
+          interactive: false,
+          login: true,
+          noBrowser: true,
+          account: gt.account,
+        }),
       ).toEqual({ apiKey: API_KEY, projectId: "prj_b" });
       expect(gt.requests.map((request) => request.path)).toEqual([
         "/v2/projects",
         "/v2/projects/prj_b/api-keys",
       ]);
+      expect(output()).toContain(
+        "Using your General Translation project App (organization Acme).",
+      );
+    });
+
+    // A sign-in saved for another repository may have a client's project
+    // as its only one.
+    test("with a saved sign-in, doesn't choose the only project for this repository", async () => {
+      captureLog();
+      const dir = tree();
+      const gt = fakeAccount(fakeApi({ projects: [teamProjects[1]!] }), {
+        signedIn: true,
+      });
+      await expect(
+        signIn({ dir, interactive: false, account: gt.account }),
+      ).rejects.toThrow(
+        "Your General Translation account has projects. Ask the user which one this inlang project should use:\n- App (organization Acme): prj_b\n",
+      );
+      expect(gt.requests.map((request) => request.path)).toEqual([
+        "/v2/projects",
+      ]);
+      expect(fs.readdirSync(dir)).toEqual([]);
+    });
+
+    test("when the only project after signing in denies a key, says how to choose another instead of removing an ID that was never set", async () => {
+      captureLog();
+      const gt = fakeAccount(
+        fakeApi({
+          projects: [teamProjects[1]!],
+          fail: {
+            path: "/v2/projects/prj_b/api-keys",
+            status: 403,
+            body: { error: "Forbidden", code: "forbidden" },
+          },
+        }),
+      );
+      await expect(
+        signIn({
+          dir: tree(),
+          interactive: false,
+          login: true,
+          noBrowser: true,
+          account: gt.account,
+        }),
+      ).rejects.toThrow(
+        "Couldn't create a General Translation API key for project prj_b: Forbidden. If you are a member of its organization, ask a project admin for project:api_keys:write. If you aren't, ask to be invited, or run this command again to choose another project, or create one at https://dash.generaltranslation.com and run it with GT_PROJECT_ID=<its ID>.",
+      );
     });
 
     test("fails instead of asking which project, and creates nothing", async () => {

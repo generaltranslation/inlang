@@ -206,6 +206,9 @@ async function signInAndSaveKey(args: {
     );
   }
   let projectId = await findGtProjectId(dir, env);
+  // A project ID from the project or the environment, as opposed to one this
+  // run chose: only that one can be removed to choose another.
+  const configuredProject = Boolean(projectId);
 
   if (!signedIn) {
     await account.login({
@@ -247,9 +250,11 @@ async function signInAndSaveKey(args: {
       projects.push(project);
     }
     // Onboarding gives every new organization a project, and the free plan
-    // allows only one, so an account's only project is the one to use: a new
-    // project would fail on the free plan.
-    const only = projects.length === 1 ? projects[0] : undefined;
+    // allows only one, so after signing in, as a new account does, the only
+    // project is the one to use: a new project would fail on the free plan.
+    // A sign-in saved earlier, as for another repository, doesn't choose for
+    // this one: its only project may be a client's.
+    const only = !signedIn && projects.length === 1 ? projects[0] : undefined;
     if (only) {
       log.info(
         `Using your General Translation project ${only.name} (organization ${only.orgName}).`,
@@ -366,7 +371,11 @@ async function signInAndSaveKey(args: {
               error.status === 403
                 ? "If you are a member of its organization, ask a project admin for project:api_keys:write. If you aren't, ask to be invited"
                 : "If you aren't a member of its organization, ask to be invited"
-            }, or remove the project ID from gt.config.json and the .env files to create your own project, then run again.`
+            }, or ${
+              configuredProject
+                ? "remove the project ID from gt.config.json and the .env files to create your own project, then run again"
+                : `run this command again to choose another project, or create one at ${GT_DASHBOARD_URL} and run it with GT_PROJECT_ID=<its ID>`
+            }.`
           : error.message
       }`,
       { cause: error },
@@ -442,7 +451,10 @@ export function isNetworkFailure(error: unknown): boolean {
   // A few levels: wrappers add one each.
   for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
     const code = (cause as { code?: unknown }).code;
-    if (typeof code === "string" && NETWORK_ERROR_CODES.has(code)) return true;
+    // A file error, such as an unreadable stored sign-in, names its path.
+    const fileError = typeof (cause as { path?: unknown }).path === "string";
+    if (typeof code === "string" && NETWORK_ERROR_CODES.has(code) && !fileError)
+      return true;
     if (
       cause instanceof UserAuthError &&
       code === "oauth" &&

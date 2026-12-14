@@ -812,7 +812,7 @@ test("a sign-in that Codex's sandbox kept off the network says to ask for networ
   }).catch((error) => error);
   expect(error).toBeInstanceOf(MachineTranslateError);
   expect(error.message).toBe(
-    "Couldn't reach General Translation to sign in. Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it signs the user in to General Translation and saves a key that can only translate. It connects to dash.generaltranslation.com and api.gtx.dev.",
+    "Couldn't reach General Translation to sign in. Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it signs the user in to General Translation, saves a key that can only translate, then sends the messages to translate, with snippets of the code around their usages, to General Translation. It connects to dash.generaltranslation.com and api.gtx.dev.",
   );
 });
 
@@ -823,7 +823,7 @@ test("under another coding agent, a sign-in that couldn't reach General Translat
     signIn: unreachableSignIn,
   }).catch((error) => error);
   expect(error.message).toBe(
-    "Could not complete device sign in. Check the authorization server and try again. If your sandbox blocks network access, run this command again with access to dash.generaltranslation.com and api.gtx.dev: it signs the user in to General Translation and saves a key that can only translate.",
+    "Could not complete device sign in. Check the authorization server and try again. If your sandbox blocks network access, run this command again with access to dash.generaltranslation.com and api.gtx.dev: it signs the user in to General Translation, saves a key that can only translate, then sends the messages to translate, with snippets of the code around their usages, to General Translation.",
   );
 });
 
@@ -846,8 +846,23 @@ test("under another coding agent, a translation that couldn't reach General Tran
   ).toEqual({
     ok: false,
     error:
-      "General Translation could not be reached (EPERM). If your sandbox blocks network access, run this command again with access to api.gtx.dev: it sends the messages to translate to General Translation.",
+      "General Translation could not be reached (EPERM). If your sandbox blocks network access, run this command again with access to api.gtx.dev: it sends the messages to translate, with snippets of the code around their usages, to General Translation.",
   });
+});
+
+test("a sign-in that couldn't reach a GT_AUTH_URL server names that host", async () => {
+  const error = await resolve({
+    env: {
+      INLANG_MACHINE_TRANSLATE_PROVIDER: "gt",
+      CLAUDECODE: "1",
+      GT_AUTH_URL: "https://auth.staging.example/api/auth",
+    },
+    noBrowserRequested: true,
+    signIn: unreachableSignIn,
+  }).catch((error) => error);
+  expect(error.message).toContain(
+    "run this command again with access to auth.staging.example and api.gtx.dev:",
+  );
 });
 
 test("a person's sign-in that couldn't reach General Translation keeps the sign-in's own error", async () => {
@@ -898,7 +913,7 @@ test("in Codex's sandbox, a translation that couldn't reach General Translation 
   ).toEqual({
     ok: false,
     error:
-      "General Translation could not be reached (ENOTFOUND). Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it sends the messages to translate to General Translation. It connects to api.gtx.dev.",
+      "General Translation could not be reached (ENOTFOUND). Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it sends the messages to translate, with snippets of the code around their usages, to General Translation. It connects to api.gtx.dev.",
   });
 });
 

@@ -83,16 +83,30 @@ export function isCodingAgent(env: Env): boolean {
   return CODING_AGENT_ENV.some((name) => env[name]?.trim());
 }
 
-/** What a run that can't reach General Translation was doing, for an agent to ask for network access. */
+/**
+ * What a run that can't reach General Translation was doing, for an agent to
+ * ask for network access: all that leaves the repository. Translation sends
+ * the code around a message's usages too, where Paraglide JS records them.
+ */
+const SENDS_MESSAGES =
+  "sends the messages to translate, with snippets of the code around their usages, to General Translation";
 const TRANSLATE_NETWORK = {
-  purpose: "sends the messages to translate to General Translation",
+  purpose: SENDS_MESSAGES,
   hosts: new URL(GT_API_URL).host,
 };
-const SIGN_IN_NETWORK = {
-  purpose:
-    "signs the user in to General Translation and saves a key that can only translate",
-  hosts: `${new URL(GT_DASHBOARD_URL).host} and ${new URL(GT_API_URL).host}`,
-};
+/** Sign-in goes on to translate. Its server is GT_AUTH_URL's, as the auth package's is. */
+function signInNetwork(env: Env) {
+  let authHost = new URL(GT_DASHBOARD_URL).host;
+  try {
+    if (env.GT_AUTH_URL?.trim()) authHost = new URL(env.GT_AUTH_URL).host;
+  } catch {
+    // The sign-in reports an invalid GT_AUTH_URL itself.
+  }
+  return {
+    purpose: `signs the user in to General Translation, saves a key that can only translate, then ${SENDS_MESSAGES}`,
+    hosts: `${authHost} and ${new URL(GT_API_URL).host}`,
+  };
+}
 
 /**
  * What a coding agent should do when General Translation can't be reached:
@@ -313,7 +327,7 @@ export async function resolveMachineTranslateProvider(args: {
       // The auth package blames the server for a request a sandbox blocked.
       const hint =
         isNetworkFailure(error) &&
-        blockedNetworkHint(args.env, SIGN_IN_NETWORK);
+        blockedNetworkHint(args.env, signInNetwork(args.env));
       if (!hint) return userError(error);
       throw new MachineTranslateError(
         args.env.CODEX_SANDBOX_NETWORK_DISABLED?.trim()
