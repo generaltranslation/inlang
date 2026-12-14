@@ -357,13 +357,17 @@ async function signInAndSaveKey(args: {
       permissions: [ProjectApiKeyPermission["PROJECT:TRANSLATIONS:GENERATE"]],
     },
     throwOnError: true,
-  }).catch((error: Error) => {
+  }).catch(async (error: Error) => {
     // A teammate's sign-in for the project gt.config.json shares fails here
     // if they aren't in its organization, on every run until they act.
     const noAccess =
       !createdProject &&
       error instanceof ApiError &&
       (error.status === 403 || error.status === 404);
+    const configuredIn =
+      noAccess && configuredProject
+        ? await projectIdSources(dir, env, projectId!)
+        : undefined;
     throw new Error(
       `Couldn't create a General Translation API key for project ${projectId}: ${
         noAccess
@@ -372,8 +376,8 @@ async function signInAndSaveKey(args: {
                 ? "If you are a member of its organization, ask a project admin for project:api_keys:write. If you aren't, ask to be invited"
                 : "If you aren't a member of its organization, ask to be invited"
             }, or ${
-              configuredProject
-                ? "remove the project ID from gt.config.json and the .env files to create your own project, then run again"
+              configuredIn
+                ? removeProjectIdSteps(configuredIn)
                 : `run this command again to choose another project, or create one at ${GT_DASHBOARD_URL} and run it with GT_PROJECT_ID=<its ID>`
             }.`
           : error.message
@@ -425,6 +429,56 @@ async function isSignedIn(account: GtAccount): Promise<boolean> {
       throw error;
     },
   );
+}
+
+/**
+ * Where a configured project ID is set: gt.config.json and the .env files
+ * that name it, and a variable that only the shell sets, as agents are told
+ * to set GT_PROJECT_ID. `env` holds the .env files' variables too.
+ */
+async function projectIdSources(
+  dir: string,
+  env: Record<string, string | undefined>,
+  projectId: string,
+): Promise<{ files: string[]; variable?: string }> {
+  const files: string[] = [];
+  if ((await readGtConfigProjectId(dir).catch(() => undefined)) === projectId) {
+    files.push("gt.config.json");
+  }
+  const fromFiles = new Set<string>();
+  for (const file of [".env.local", ".env"]) {
+    const variables = await readEnvFile(dir, file).catch(() => ({}));
+    for (const [name, value] of Object.entries(variables)) {
+      if (!PROJECT_ID.test(name) || value !== projectId) continue;
+      fromFiles.add(name);
+      if (!files.includes(file)) files.push(file);
+    }
+  }
+  const variable = Object.entries(env).find(
+    ([name, value]) =>
+      PROJECT_ID.test(name) && value === projectId && !fromFiles.has(name),
+  )?.[0];
+  return { files, variable };
+}
+
+/** How to stop using a configured project, for the places `projectIdSources` found. */
+function removeProjectIdSteps({
+  files,
+  variable,
+}: {
+  files: string[];
+  variable?: string;
+}): string {
+  const steps = [
+    ...(files.length > 0
+      ? [`remove the project ID from ${files.join(" and ")}`]
+      : []),
+    ...(variable ? [`unset ${variable} in the shell`] : []),
+  ];
+  if (steps.length === 0) {
+    return "remove the project ID from gt.config.json and the .env files to create your own project, then run again";
+  }
+  return `${steps.join(" and ")} to create your own project${variable ? `, or set ${variable} to another project's ID` : ""}, then run again`;
 }
 
 /** Codes of a request that never reached the server, as in a sandbox without network access. */

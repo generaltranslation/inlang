@@ -482,10 +482,35 @@ describe("signInToGt", () => {
           account: gt.account,
         }),
       ).rejects.toThrow(
-        `Couldn't create a General Translation API key for project prj_team: Forbidden. ${advice}, or remove the project ID from gt.config.json and the .env files to create your own project, then run again.`,
+        `Couldn't create a General Translation API key for project prj_team: Forbidden. ${advice}, or remove the project ID from gt.config.json to create your own project, then run again.`,
       );
     },
   );
+
+  // The saved-login errors tell agents to set GT_PROJECT_ID in the shell.
+  test("when the key for a project set only in the shell is denied, says to change the shell variable", async () => {
+    captureLog();
+    const gt = fakeAccount(
+      fakeApi({
+        fail: {
+          path: "/v2/projects/prj_b/api-keys",
+          status: 403,
+          body: { error: "Forbidden", code: "forbidden" },
+        },
+      }),
+      { signedIn: true },
+    );
+    await expect(
+      signIn({
+        dir: tree(),
+        env: { GT_PROJECT_ID: "prj_b" },
+        interactive: false,
+        account: gt.account,
+      }),
+    ).rejects.toThrow(
+      "Couldn't create a General Translation API key for project prj_b: Forbidden. If you are a member of its organization, ask a project admin for project:api_keys:write. If you aren't, ask to be invited, or unset GT_PROJECT_ID in the shell to create your own project, or set GT_PROJECT_ID to another project's ID, then run again.",
+    );
+  });
 
   const teamProjects = [
     { id: "prj_a", name: "Website", orgId: "org_1", orgName: "Emails" },
