@@ -1432,6 +1432,63 @@ test("a translation edited by hand is kept and listed once, and a deleted one is
   }
 });
 
+test("a translation a coding agent writes after a run without a key is translated again once its source changes", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello", "bye": "Bye"}`,
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow(
+      MachineTranslateError,
+    );
+    // the agent writes the translations itself, then the user adds a key
+    // and the agent changes a source message
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"greeting": "Hallo", "bye": "Tschüss"}`,
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hi", "bye": "Bye"}`,
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Hi"]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a missing translation counts as made from its source as it was when the last run found it missing", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const { path, cleanup } = await projectOnDisk({
+    en: `{"greeting": "Hello"}`,
+    de: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"greeting": "Hi"}`,
+    );
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"greeting": "Servus"}`,
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
+
 test.each(["<<<<<<< HEAD", "null", "[]", '"lock"', "1"])(
   "an unreadable lock (%s) is reported and left as it is",
   async (content) => {

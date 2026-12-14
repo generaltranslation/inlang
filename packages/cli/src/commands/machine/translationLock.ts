@@ -14,7 +14,9 @@ type Message = BundleNested["messages"][number];
  * the source message it was translated from and of the translation as it was
  * written. A source hash that differs from the current source's marks the
  * translation outdated; a target hash that differs from the current
- * translation's marks it edited by a person.
+ * translation's marks it edited by a person. An entry without a target hash,
+ * of a missing translation or of one a run didn't confirm as saved, counts
+ * whatever is there later as made from its source.
  */
 export type TranslationLock = Record<
   string,
@@ -123,12 +125,12 @@ export function hashesOf(args: {
 
 /**
  * Compares the translations in `locales` with the lock. A translation without
- * an entry gets one as it is now, and entries of translations or bundles that
- * no longer exist are removed, so that a translation deleted to be translated
- * again is new; `changed` says whether the lock changed. Returns the hashes
- * of the translations as they are, the translations made from an older
- * source message, and the ids of the messages edited since they were made
- * (see `TranslationLock`).
+ * an entry gets one as it is now; a missing one gets the current source (see
+ * `recordMissing`), so that a translation deleted to be translated again is
+ * new; and entries of bundles that no longer exist are removed. `changed`
+ * says whether the lock changed. Returns the hashes of the translations as
+ * they are, the translations made from an older source message, and the ids
+ * of the messages edited since they were made (see `TranslationLock`).
  */
 export function compareWithLock(args: {
   lock: TranslationLock;
@@ -149,17 +151,7 @@ export function compareWithLock(args: {
     edited: new Set<string>(),
     changed: false,
   };
-  const ids = new Set(args.bundles.map((bundle) => bundle.id));
-  for (const [locale, entries] of Object.entries(args.lock)) {
-    for (const id of Object.keys(entries)) {
-      // a deleted bundle, or a translation deleted to be translated again
-      const deleted = !ids.has(id) || !hashes.has(lockKey(locale, id));
-      if (deleted && (!ids.has(id) || args.locales.includes(locale))) {
-        delete entries[id];
-        result.changed = true;
-      }
-    }
-  }
+  result.changed = recordMissing({ ...args, hashes });
   for (const bundle of args.bundles) {
     // a locale given twice is compared once
     for (const locale of new Set(args.locales)) {
@@ -175,7 +167,8 @@ export function compareWithLock(args: {
         continue;
       }
       // written by a run that stopped before it confirmed the translation as
-      // saved (see `reconcileLock`): from the source it records, not edited
+      // saved (see `reconcileLock`), or added where a translation was missing
+      // (see `recordMissing`): from the source it records, not edited
       if (!entry.target) {
         entry.target = current.target;
         result.changed = true;
@@ -194,6 +187,55 @@ export function compareWithLock(args: {
     }
   }
   return result;
+}
+
+/**
+ * Gives each missing translation in `locales` an entry with the current source
+ * and no target, so that one added by hand later, as while no provider is set
+ * up, is translated again once its source changes. Removes the entries of
+ * deleted bundles and, in `locales`, of bundles without a source message and
+ * of the source locale. Returns whether the lock changed.
+ */
+function recordMissing(args: {
+  lock: TranslationLock;
+  bundles: BundleNested[];
+  sourceLocale: string;
+  locales: string[];
+  hashes: Map<string, Hashes>;
+}): boolean {
+  let changed = false;
+  /** the source hashes of the bundles with a source message, by id */
+  const sources = new Map<string, string>();
+  for (const bundle of args.bundles) {
+    if (bundle.messages.some((m) => m.locale === args.sourceLocale)) {
+      sources.set(bundle.id, sourceHash(bundle, args.sourceLocale));
+    }
+  }
+  const ids = new Set(args.bundles.map((bundle) => bundle.id));
+  for (const [locale, entries] of Object.entries(args.lock)) {
+    const compared = args.locales.includes(locale);
+    for (const id of Object.keys(entries)) {
+      const unmade =
+        compared &&
+        !args.hashes.has(lockKey(locale, id)) &&
+        (!sources.has(id) || locale === args.sourceLocale);
+      if (!ids.has(id) || unmade) {
+        delete entries[id];
+        changed = true;
+      }
+    }
+  }
+  for (const [id, source] of sources) {
+    for (const locale of args.locales) {
+      if (locale === args.sourceLocale) continue;
+      if (args.hashes.has(lockKey(locale, id))) continue;
+      const entry = args.lock[locale]?.[id];
+      if (entry && !entry.target && entry.source === source) continue;
+      (args.lock[locale] ??= Object.create(null))[id] = { source, target: "" };
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /**
