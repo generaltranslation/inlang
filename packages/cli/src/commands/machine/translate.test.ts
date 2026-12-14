@@ -1505,55 +1505,30 @@ test("a translation edited by hand where its source form is blank is kept when a
   }
 });
 
-test.each([
-  {
-    placeholder: "a blank catch-all next to a blank source `one`",
-    locale: "ja",
-    blank: itemsPlural({ "countPlural=*": "" }),
-    filled: { "countPlural=*": "アイテム" } as Record<string, string>,
-    before: { "countPlural=one": "", "countPlural=*": "Items" },
-    after: { "countPlural=one": "", "countPlural=*": "Products" },
-    sent: ["Products"],
-  },
-  {
-    placeholder: "an empty string for a plural source",
-    locale: "de",
-    blank: `{"items": ""}`,
-    filled: { "countPlural=one": "Ein Artikel", "countPlural=*": "Artikel" },
-    before: { "countPlural=one": "One item", "countPlural=*": "Items" },
-    after: { "countPlural=one": "One product", "countPlural=*": "Products" },
-    sent: ["One product", "Products"],
-  },
-])(
-  "a blank placeholder counts as missing when a new translation would have text: $placeholder",
-  async ({ locale, blank, filled, before, after, sent }) => {
-    clearProviderEnv();
-    vi.stubEnv("CODEX_THREAD_ID", "thread");
-    const { path, cleanup } = await projectOnDisk({
-      en: itemsPlural(before),
-      [locale]: blank,
-    });
-    const root = nodePath.dirname(path);
-    try {
-      // without a key: it fails only with something the planner translates,
-      // and the planner skips a placeholder without the source's selectors
-      await translateFromDisk(path).catch(() => undefined);
-      fs.writeFileSync(
-        nodePath.join(root, `messages/${locale}.json`),
-        itemsPlural(filled),
-      );
-      fs.writeFileSync(
-        nodePath.join(root, "messages/en.json"),
-        itemsPlural(after),
-      );
-      const sources = stubGtTranslation();
-      await translateFromDisk(path);
-      expect(sources).toEqual(sent);
-    } finally {
-      await cleanup();
-    }
-  },
-);
+test("a blank plural counts as missing when a source form it uses has text, also next to a blank one", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const en = (other: string) =>
+    itemsPlural({ "countPlural=one": "", "countPlural=*": other });
+  const { path, cleanup } = await projectOnDisk({
+    en: en("Items"),
+    ja: itemsPlural({ "countPlural=*": "" }),
+  });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/ja.json"),
+      itemsPlural({ "countPlural=*": "アイテム" }),
+    );
+    fs.writeFileSync(nodePath.join(root, "messages/en.json"), en("Products"));
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+  } finally {
+    await cleanup();
+  }
+});
 
 test("a lock that can't be written doesn't hide how to set up a provider", async () => {
   clearProviderEnv();

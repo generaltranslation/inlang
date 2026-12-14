@@ -102,8 +102,8 @@ export type Hashes = { source: string; target: string; texts: string };
 
 /**
  * The hashes of the translations in `locales` that aren't missing, by
- * `lockKey`. A blank translation is missing if a new translation in its place
- * would have text (see `newTranslationHasText`).
+ * `lockKey`. A blank translation is missing if translating would fill one of
+ * its forms from source text (see `fillsFromText`).
  */
 export function hashesOf(args: {
   bundles: BundleNested[];
@@ -119,9 +119,7 @@ export function hashesOf(args: {
       const message = bundle.messages.find((m) => m.locale === locale);
       if (!message?.variants.length) continue;
       const blank = message.variants.every((v) => isEmptyPattern(v.pattern));
-      if (blank && newTranslationHasText(bundle, args.sourceLocale, locale)) {
-        continue;
-      }
+      if (blank && fillsFromText(bundle, args.sourceLocale, locale)) continue;
       hashes.set(lockKey(locale, bundle.id), {
         source,
         target: targetHash(bundle, message),
@@ -133,21 +131,17 @@ export function hashesOf(args: {
 }
 
 /**
- * Whether a new translation of the bundle into `locale` would have text,
- * planned as for the default provider, which uses context: a blank
- * translation is a placeholder, whatever its forms. A locale may use only a
- * blank source form, as Japanese uses only a plural's catch-all.
+ * Whether translating would fill a form of the bundle's `locale` from source
+ * text, planned as for the default provider, which uses context. A blank
+ * source form can't fill one, and the locale may use only that form.
  */
-function newTranslationHasText(
+function fillsFromText(
   bundle: BundleNested,
   sourceLocale: string,
   locale: string,
 ): boolean {
   const plan = planBundleTranslation({
-    bundle: {
-      ...bundle,
-      messages: bundle.messages.filter((m) => m.locale !== locale),
-    },
+    bundle,
     sourceLocale,
     targetLocales: [locale],
     supportsContext: true,
