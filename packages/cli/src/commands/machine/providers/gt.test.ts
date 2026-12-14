@@ -509,6 +509,67 @@ describe("createGtTranslateProvider", () => {
     });
   });
 
+  // As fetch rejects when the proxy in HTTPS_PROXY refuses the tunnel, as a
+  // coding agent's sandbox does for a host it doesn't allow.
+  test("says that the network proxy refused General Translation", async () => {
+    const refused = Object.assign(
+      new Error("Proxy response (403) !== 200 when HTTP Tunneling"),
+      { name: "AbortError", code: "UND_ERR_ABORTED" },
+    );
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("fetch failed", {
+        cause: Object.assign(
+          new Error("Request was cancelled.", { cause: refused }),
+          { code: 0 },
+        ),
+      }),
+    );
+
+    const result = await createGtTranslateProvider({
+      apiKey: "gtx-dev-key-12",
+      userAgent: "inlang-cli/0.0.12",
+    }).translateBatch({
+      sourceLocale: "en",
+      targetLocale: "de",
+      texts: { greeting: { text: "Hello" } },
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error:
+        "General Translation could not be reached: the network proxy refused the connection to api.gtx.dev (HTTP 403). Allow api.gtx.dev in that proxy, such as in your coding agent's sandbox network settings.",
+    });
+  });
+
+  test("finds a network error's code below other causes", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new TypeError("fetch failed", {
+        cause: Object.assign(
+          new Error("Request was cancelled.", {
+            cause: Object.assign(new Error("connect ECONNREFUSED"), {
+              code: "ECONNREFUSED",
+            }),
+          }),
+          { code: 0 },
+        ),
+      }),
+    );
+
+    const result = await createGtTranslateProvider({
+      apiKey: "gtx-dev-key-13",
+      userAgent: "inlang-cli/0.0.13",
+    }).translateBatch({
+      sourceLocale: "en",
+      targetLocale: "de",
+      texts: { greeting: { text: "Hello" } },
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "General Translation could not be reached (ECONNREFUSED).",
+    });
+  });
+
   test("gives up on a request that doesn't answer", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(
       new DOMException("The operation timed out.", "TimeoutError"),

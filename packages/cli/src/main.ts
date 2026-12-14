@@ -3,6 +3,7 @@ import { machine } from "./commands/machine/index.js";
 import { plugin } from "./commands/plugin/index.js";
 import { version } from "../package.json";
 import { silenceKnownShutdownNoise } from "./utilities/silenceKnownShutdownNoise.js";
+import { useProxyFromEnv } from "./utilities/proxyFromEnv.js";
 import { validate } from "./commands/validate/index.js";
 import { lint } from "./commands/lint/index.js";
 import { check } from "./commands/check/index.js";
@@ -11,6 +12,8 @@ import { cloud } from "./commands/cloud/index.js";
 // --------------- INIT ---------------
 
 silenceKnownShutdownNoise();
+// Before any request: plugins, translation providers and sign-in.
+useProxyFromEnv();
 // checks whether the gitOrigin corresponds to the pattern
 
 // beautiful logging

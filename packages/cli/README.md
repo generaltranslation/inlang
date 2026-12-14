@@ -124,6 +124,10 @@ Minimum node version: `v20.3.0`
 
 If one of the commands can't be found, you probably use an outdated CLI version. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
 
+## Network proxies
+
+The CLI sends its requests through the proxy in `HTTPS_PROXY` or `HTTP_PROXY` (lowercase names work too), except to hosts in `NO_PROXY`, as curl, npm and git do. Coding agents' sandboxes, such as Claude Code's, Cursor's and Gemini CLI's proxied profiles, allow network access only through such a proxy, so allow `api.gtx.dev` there for General Translation. This needs Node.js 24.14 or later; on Node.js 22.21 or later, set `NODE_USE_ENV_PROXY=1` instead.
+
 # Commands
 
 | Name            | Command                                       | Description                                                                                                                                                         |

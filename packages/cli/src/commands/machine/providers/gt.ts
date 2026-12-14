@@ -97,13 +97,19 @@ export function createGtTranslateProvider(args: {
         // Never quote the message: it can contain the Authorization header.
         // Network errors carry a code; errors without one are thrown before
         // sending, typically for a header value fetch can't encode.
-        const code = (error as { cause?: { code?: unknown } }).cause?.code;
+        const { code, proxyStatus } = networkFailureOf(error);
+        if (proxyStatus) {
+          const host = new URL(GT_API_URL).host;
+          return {
+            ok: false,
+            error: `General Translation could not be reached: the network proxy refused the connection to ${host} (HTTP ${proxyStatus}). Allow ${host} in that proxy, such as in your coding agent's sandbox network settings.`,
+          };
+        }
         return {
           ok: false,
-          error:
-            typeof code === "string"
-              ? `General Translation could not be reached (${code}).`
-              : "The General Translation API key or project ID contains characters that can't be sent.",
+          error: code
+            ? `General Translation could not be reached (${code}).`
+            : "The General Translation API key or project ID contains characters that can't be sent.",
         };
       }
 
@@ -214,6 +220,27 @@ export function createGtTranslateProvider(args: {
       return { ok: true, translatedTexts: Object.fromEntries(translations) };
     },
   };
+}
+
+/**
+ * Why a request never got an answer, from its error's causes: a network error
+ * code, or the status a proxy (HTTPS_PROXY) refused the connection with, as a
+ * coding agent's sandbox does for a host it doesn't allow. fetch nests the
+ * proxy's refusal two causes deep, under a cancellation with a numeric code.
+ */
+function networkFailureOf(error: unknown): {
+  code?: string;
+  proxyStatus?: number;
+} {
+  let cause = (error as Error | undefined)?.cause;
+  for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
+    const proxy = /^Proxy response \((\d+)\)/.exec(cause.message);
+    if (proxy) return { proxyStatus: Number(proxy[1]) };
+    const code = (cause as { code?: unknown }).code;
+    if (typeof code === "string") return { code };
+    cause = cause.cause;
+  }
+  return {};
 }
 
 /**
