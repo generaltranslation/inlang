@@ -96,9 +96,11 @@ const SIGN_IN_NETWORK = {
 
 /**
  * What a coding agent should do when General Translation can't be reached:
- * its sandbox may block network access. Codex says so in its environment, so
- * it gets the step to take, worded so the user, or Codex's reviewer, can
- * approve it; other agents get the condition. Nothing for a person or CI.
+ * its sandbox may block network access. Every agent hears what the command
+ * sends and where, which the user or an approval reviewer needs to allow it.
+ * Codex says in its environment that its sandbox blocks network access, so it
+ * gets the step to take; other agents get the condition. Nothing for a person
+ * or CI.
  */
 export function blockedNetworkHint(
   env: Env,
@@ -108,7 +110,7 @@ export function blockedNetworkHint(
     return `Codex's sandbox blocks network access for this command. Run it again with network access: request escalated permissions, and say that it ${purpose}. It connects to ${hosts}.`;
   }
   if (isCodingAgent(env)) {
-    return `If your sandbox blocks network access, run this command again with access to ${hosts}.`;
+    return `If your sandbox blocks network access, run this command again with access to ${hosts}: it ${purpose}.`;
   }
   return undefined;
 }

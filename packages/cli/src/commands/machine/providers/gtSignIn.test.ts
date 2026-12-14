@@ -289,16 +289,46 @@ describe("isNetworkFailure", () => {
     code: "ENOTFOUND",
   });
   test.each([
-    ["a network code in the causes", new Error("Couldn't create the General Translation project: fetch failed", { cause: new TypeError("fetch failed", { cause: offline }) })],
+    [
+      "a network code in the causes",
+      new Error(
+        "Couldn't create the General Translation project: fetch failed",
+        { cause: new TypeError("fetch failed", { cause: offline }) },
+      ),
+    ],
     // The auth package drops the network error and blames the server.
-    ["the auth package's failure without an HTTP status", new UserAuthError("oauth", "Could not complete device sign in", "Check the authorization server and try again")],
+    [
+      "the auth package's failure without an HTTP status",
+      new UserAuthError(
+        "oauth",
+        "Could not complete device sign in",
+        "Check the authorization server and try again",
+      ),
+    ],
   ])("is true for %s", (_, error) => {
     expect(isNetworkFailure(error)).toBe(true);
   });
   test.each([
-    ["an HTTP error from the server", new UserAuthError("oauth", "Could not complete device sign in (HTTP 500)", "Check the authorization server and try again")],
-    ["a denied sign-in", new UserAuthError("oauth", "Sign in was denied in the browser", "Run `gt login` again")],
-    ["another error", new Error("Your General Translation account has no organization.")],
+    [
+      "an HTTP error from the server",
+      new UserAuthError(
+        "oauth",
+        "Could not complete device sign in (HTTP 500)",
+        "Check the authorization server and try again",
+      ),
+    ],
+    [
+      "a denied sign-in",
+      new UserAuthError(
+        "oauth",
+        "Sign in was denied in the browser",
+        "Run `gt login` again",
+      ),
+    ],
+    [
+      "another error",
+      new Error("Your General Translation account has no organization."),
+    ],
     ["a non-error", "ENOTFOUND"],
   ])("is false for %s", (_, error) => {
     expect(isNetworkFailure(error)).toBe(false);

@@ -823,8 +823,31 @@ test("under another coding agent, a sign-in that couldn't reach General Translat
     signIn: unreachableSignIn,
   }).catch((error) => error);
   expect(error.message).toBe(
-    "Could not complete device sign in. Check the authorization server and try again. If your sandbox blocks network access, run this command again with access to dash.generaltranslation.com and api.gtx.dev.",
+    "Could not complete device sign in. Check the authorization server and try again. If your sandbox blocks network access, run this command again with access to dash.generaltranslation.com and api.gtx.dev: it signs the user in to General Translation and saves a key that can only translate.",
   );
+});
+
+test("under another coding agent, a translation that couldn't reach General Translation says what it sends where", async () => {
+  const provider = await resolve({
+    env: { GT_API_KEY: "gtx-key", GT_PROJECT_ID: "prj_1", CURSOR_AGENT: "1" },
+  });
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(
+    new TypeError("fetch failed", {
+      cause: Object.assign(new Error("connect EPERM"), { code: "EPERM" }),
+    }),
+  );
+  if (!("translateBatch" in provider)) throw new Error("expected GT");
+  expect(
+    await provider.translateBatch({
+      sourceLocale: "en",
+      targetLocale: "de",
+      texts: { 0: { text: "Hi" } },
+    }),
+  ).toEqual({
+    ok: false,
+    error:
+      "General Translation could not be reached (EPERM). If your sandbox blocks network access, run this command again with access to api.gtx.dev: it sends the messages to translate to General Translation.",
+  });
 });
 
 test("a person's sign-in that couldn't reach General Translation keeps the sign-in's own error", async () => {
