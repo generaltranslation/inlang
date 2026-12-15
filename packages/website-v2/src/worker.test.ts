@@ -134,6 +134,56 @@ describe("worker", () => {
     ]);
   });
 
+  it.each([
+    ["/en/docs/introduction", "none"],
+    ["/guide.md", "explicit_url"],
+    ["/guide.mdx", "explicit_url"],
+  ])(
+    "logs the requested and returned formats independently for %s",
+    async (path, reason) => {
+      const { response, events } = await get(
+        path + "?ignored=1",
+        "OAI-SearchBot/1.0",
+        undefined,
+        { accept: "text/markdown, text/html;q=0.9", cookie: "private=yes" },
+      );
+      expect(await response.text()).toBe("ssr");
+      expect(JSON.stringify(events)).not.toContain("private=yes");
+      expect(events).toMatchObject([
+        {
+          properties: {
+            $pathname: path,
+            accept: "text/markdown, text/html;q=0.9",
+            response_content_type: "text/plain;charset=UTF-8",
+            markdown_reason: reason,
+          },
+        },
+      ]);
+    },
+  );
+
+  it("observes a coding agent without forcing a Markdown response", async () => {
+    const { response, events } = await get("/en/docs/introduction", "OpenCode/1.0", undefined, {
+      accept: "text/markdown",
+    });
+    expect(await response.text()).toBe("ssr");
+    expect(events).toHaveLength(1);
+  });
+
+  it("keeps missing request and response headers null on a redirect", async () => {
+    const { events } = await get("/blog", GPTBOT);
+    expect(events).toMatchObject([
+      {
+        properties: {
+          status_code: 307,
+          accept: null,
+          response_content_type: null,
+          markdown_reason: "none",
+        },
+      },
+    ]);
+  });
+
   it("doesn't log a browser's request", async () => {
     const { events } = await get("/llms.txt");
     expect(events).toEqual([]);
