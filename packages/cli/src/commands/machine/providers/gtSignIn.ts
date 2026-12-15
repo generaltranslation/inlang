@@ -138,9 +138,9 @@ const defaultAccount: GtAccount = {
 /**
  * Signs the user in to General Translation, unless a `gt` sign-in on this
  * machine is still valid, and makes a key for the project `dir`'s .env files,
- * gt.config.json or `env` name, else for the account's only project, else for
- * one the user chooses or creates in their organization. The key may only
- * translate. It and its project ID are appended
+ * gt.config.json or `env` name, else for one the user chooses or creates in
+ * their organization. The key may only translate. It and its project ID are
+ * appended
  * to `dir/.env.local`, and the key is never printed. Resolves `undefined` if
  * the user cancels the question for the organization.
  *
@@ -249,17 +249,11 @@ async function signInAndSaveKey(args: {
     for await (const project of paginate(listProjects, { client })) {
       projects.push(project);
     }
-    // Onboarding gives every new organization a project, and the free plan
-    // allows only one, so after signing in, as a new account does, the only
-    // project is the one to use: a new project would fail on the free plan.
-    // A sign-in saved earlier, as for another repository, doesn't choose for
-    // this one: its only project may be a client's.
-    const only = !signedIn && projects.length === 1 ? projects[0] : undefined;
-    if (only) {
-      log.info(
-        `Using your General Translation project ${only.name} (organization ${only.orgName}).`,
-      );
-    } else if (projects.length > 0 && !interactive) {
+    // Even an account's only project is asked for: it may be a client's. A
+    // sign-in during this run doesn't make the account new, since a saved
+    // sign-in that can't be refreshed signs in again, and the API can't say
+    // which project onboarding just made.
+    if (projects.length > 0 && !interactive) {
       // An agent can't answer the menu, but can ask the user and set the ID.
       throw new Error(
         [
@@ -272,9 +266,8 @@ async function signInAndSaveKey(args: {
         ].join("\n"),
       );
     }
-    const choice = only
-      ? only.id
-      : projects.length === 0
+    const choice =
+      projects.length === 0
         ? NEW_PROJECT
         : await prompt(
             "Which General Translation project should this inlang project use?",
@@ -461,7 +454,12 @@ async function projectIdSources(
   return { files, variable };
 }
 
-/** How to stop using a configured project, for the places `projectIdSources` found. */
+/**
+ * How to stop using a configured project, for the places `projectIdSources`
+ * found. The run after it must name General Translation: without a project
+ * ID, a run without a terminal, as through a task runner, would use the
+ * community service.
+ */
 function removeProjectIdSteps({
   files,
   variable,
@@ -469,6 +467,8 @@ function removeProjectIdSteps({
   files: string[];
   variable?: string;
 }): string {
+  const rerun =
+    "run this command again with --provider gt to choose or create another project";
   const steps = [
     ...(files.length > 0
       ? [`remove the project ID from ${files.join(" and ")}`]
@@ -476,10 +476,13 @@ function removeProjectIdSteps({
     ...(variable ? [`unset ${variable} in the shell`] : []),
   ];
   if (steps.length === 0) {
-    return "remove the project ID from gt.config.json and the .env files to create your own project, then run again";
+    return `remove the project ID from gt.config.json and the .env files, then ${rerun}`;
   }
   // Another ID in the shell than a file's fails as a mismatch.
-  return `${steps.join(" and ")} to create your own project${variable && files.length === 0 ? `, or set ${variable} to another project's ID` : ""}, then run again`;
+  if (variable && files.length === 0) {
+    return `set ${variable} to another project's ID and run again, or ${steps[0]} and ${rerun}`;
+  }
+  return `${steps.join(" and ")}, then ${rerun}`;
 }
 
 /** Codes of a request that never reached the server, as in a sandbox without network access. */
