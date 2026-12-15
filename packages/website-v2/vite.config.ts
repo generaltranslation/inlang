@@ -96,7 +96,9 @@ const config = defineConfig(({ mode, command }) => {
             enabled: true,
             autoSubfolderIndex: false,
             autoStaticPathsDiscovery: true,
-            crawlLinks: true,
+            // The TOCs and registry already enumerate the localized pages.
+            // Crawling old links also publishes redirects and soft 404s as pages.
+            crawlLinks: false,
             concurrency: 8,
             retryCount: 2,
             retryDelay: 1000,

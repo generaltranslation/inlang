@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { getGithubStars } from "../github-stars-cache";
 import { m } from "../paraglide/messages";
+import { docsHome } from "../documentation/docsHome";
 import { stripLocalePrefix } from "../i18n/config";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
@@ -61,7 +62,7 @@ export default function Header() {
 
         <nav className="hidden items-center gap-[22px] text-sm font-medium md:flex">
           <Link
-            to="/docs"
+            {...docsHome}
             className={
               pathname.startsWith("/docs")
                 ? "text-cyan-700"
@@ -151,7 +152,7 @@ export default function Header() {
         <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
           <nav className="mx-auto flex max-w-[1200px] flex-col gap-1 text-sm font-medium">
             <Link
-              to="/docs"
+              {...docsHome}
               className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
               onClick={() => setMobileMenuOpen(false)}
             >

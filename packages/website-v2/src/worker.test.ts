@@ -71,6 +71,19 @@ describe("worker", () => {
     );
   });
 
+  it.each([
+    ["/docs", "/ja/docs/introduction"],
+    ["/docs/", "/ja/docs/introduction"],
+    ["/fr/docs", "/fr/docs/introduction"],
+    ["/en/docs/", "/en/docs/introduction"],
+  ])("redirects %s to the first doc in one hop", async (from, to) => {
+    const { response } = await get(`${from}?ref=start`, CHROME, undefined, {
+      "accept-language": "ja",
+    });
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`https://inlang.com${to}?ref=start`);
+  });
+
   it("redirects legacy marketplace UIDs in a single 301 hop", async () => {
     const { response } = await get("/m/dxnzrydw");
     expect(response.status).toBe(301);
@@ -116,6 +129,20 @@ describe("worker", () => {
     const { response } = await get("/en/m/abc/plugin-foo");
     expect(await response.text()).toBe("ssr");
   });
+
+  it.each(["/en/docs/introduction", "/fr/docs/settings", "/sitemap-docs.xml"])(
+    "keeps %s directly accessible to OpenAI search",
+    async (path) => {
+      const { response, events } = await get(
+        path,
+        "Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot)",
+        undefined,
+        { "accept-language": "ja" },
+      );
+      expect(response.status).toBe(200);
+      expect(events).toHaveLength(1);
+    },
+  );
 
   it("logs a bot's request with its status", async () => {
     const { events } = await get("/llms.txt", GPTBOT);
@@ -172,6 +199,7 @@ describe("worker", () => {
     ["/zh/blog/inlang-check", 1],
     ["/robots.txt", 1],
     ["/sitemap.xml", 1],
+    ["/sitemap-docs.xml", 1],
     ["/blog/inlang-check/cover.png", 0],
     ["/favicon.ico", 0],
     ["/manifest.json", 0],

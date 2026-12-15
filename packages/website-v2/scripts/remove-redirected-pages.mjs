@@ -111,4 +111,15 @@ if (existsSync(sitemapPath)) {
     },
   );
   writeFileSync(sitemapPath, cleaned);
+
+  // Keep the section sitemap at the root so it covers every locale prefix.
+  // Reuse the final entries, including their exclusions and hreflang links.
+  const docsSitemap = cleaned.replace(
+    /\s*<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g,
+    (entry, loc) => {
+      const route = stripLocale(new URL(loc).pathname);
+      return route.startsWith("/docs/") ? entry : "";
+    },
+  );
+  writeFileSync(path.join(clientDist, "sitemap-docs.xml"), docsSitemap);
 }

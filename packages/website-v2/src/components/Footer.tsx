@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import CookieSettingsDialog from "./CookieSettingsDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { m } from "../paraglide/messages";
+import { docsHome } from "../documentation/docsHome";
 
 const socialMediaLinks = [
   {
@@ -62,8 +63,8 @@ export default function Footer() {
   const [showCookieSettings, setShowCookieSettings] = useState(false);
 
   const resourceLinks = [
-    { name: m.footer_documentation(), href: "/docs" as const },
-    { name: m.footer_blog(), href: "/blog" as const },
+    { name: m.footer_documentation(), link: docsHome },
+    { name: m.footer_blog(), link: { to: "/blog" as const } },
   ];
 
   const categoriesLinks = [
@@ -112,13 +113,13 @@ export default function Footer() {
           <p className="pb-3 font-semibold text-slate-900">
             {m.footer_resources()}
           </p>
-          {resourceLinks.map((link) => (
-            <div key={link.href} className="w-fit opacity-80">
+          {resourceLinks.map(({ link, name }) => (
+            <div key={link.to} className="w-fit opacity-80">
               <Link
-                to={link.href}
+                {...link}
                 className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
               >
-                {link.name}
+                {name}
               </Link>
             </div>
           ))}

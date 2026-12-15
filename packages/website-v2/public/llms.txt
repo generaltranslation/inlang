@@ -36,23 +36,24 @@ Key facts:
 
 ## Docs
 
-- [CLI: setup, check and machine translate](https://inlang.com/m/2qj2w8pu/app-inlang-cli): the fastest way to start with an existing i18n library
-- [inlang check: find missing translations and unused keys in CI](https://inlang.com/blog/inlang-check): what each check finds, GitHub Actions example
-- [Paraglide JS](https://paraglidejs.com): compiler-based i18n library with typed, tree-shakable message functions
-- [Introduction](https://inlang.com/docs/introduction): the .inlang format and how tools share it
-- [Getting started with the SDK](https://inlang.com/docs/getting-started): read and write inlang projects from code
-- [Plugins](https://inlang.com/c/plugins): one plugin per file format. Each lists the settings key and `pathPattern` for `project.inlang/settings.json` (i18next, next-intl, inlang message format JSON, ICU, Android strings.xml, Apple .strings and .xcstrings)
-- [Tools](https://inlang.com/c/tools): Fink, Sherlock, the inlang CLI, Paraglide JS and community tools, with who each one is for
+- [All documentation pages by language](https://inlang.com/sitemap-docs.xml)
+- [CLI: setup, check and machine translate](https://inlang.com/en/m/2qj2w8pu/app-inlang-cli): the fastest way to start with an existing i18n library
+- [inlang check: find missing translations and unused keys in CI](https://inlang.com/en/blog/inlang-check): what each check finds, GitHub Actions example
+- [Paraglide JS](https://paraglidejs.com/en): compiler-based i18n library with typed, tree-shakable message functions
+- [Introduction](https://inlang.com/en/docs/introduction): the .inlang format and how tools share it
+- [Getting started with the SDK](https://inlang.com/en/docs/getting-started): read and write inlang projects from code
+- [Plugins](https://inlang.com/en/c/plugins): one plugin per file format. Each lists the settings key and `pathPattern` for `project.inlang/settings.json` (i18next, next-intl, inlang message format JSON, ICU, Android strings.xml, Apple .strings and .xcstrings)
+- [Tools](https://inlang.com/en/c/tools): Fink, Sherlock, the inlang CLI, Paraglide JS and community tools, with who each one is for
 
 ## Tools
 
 - [Fink](https://fink.inlang.com): web translation editor for translators. It reads and writes the repository through GitHub
-- [Sherlock](https://inlang.com/m/r7kp499g/app-inlang-ideExtension): VS Code extension with inline previews, editing and string extraction
+- [Sherlock](https://inlang.com/en/m/r7kp499g/app-inlang-ideExtension): VS Code extension with inline previews, editing and string extraction
 - [Parrot](https://www.figma.com/community/plugin/1205803482754362456/parrot-localization-language-translation-no-lorem-ipsum-translator-i18n-l10n-html-global): Figma plugin that uses the project's messages
-- [inlang CLI](https://inlang.com/m/2qj2w8pu/app-inlang-cli): `check` for CI and `machine translate`
+- [inlang CLI](https://inlang.com/en/m/2qj2w8pu/app-inlang-cli): `check` for CI and `machine translate`
 - [@inlang/sdk](https://www.npmjs.com/package/@inlang/sdk): build custom tools on the .inlang format
 
 ## Optional
 
 - [GitHub README](https://github.com/opral/inlang/blob/main/README.md)
-- [Blog](https://inlang.com/blog)
+- [Blog](https://inlang.com/en/blog)

@@ -2,6 +2,7 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from "@tanstack/react-start/server";
+import { docsHomePath } from "./documentation/docsHome";
 import { getParaglideBlogRedirectForPath } from "./blog/paraglideBlogRedirects";
 import {
   getLegacyRedirect,
@@ -113,13 +114,22 @@ async function route(request: Request, url: URL, env?: Env) {
 
   // Always-prefixed URLs: redirect unprefixed page requests to /:locale/...
   const { locale: pathLocale } = extractLocaleFromPathname(url.pathname);
-  if (!pathLocale && (request.method === "GET" || request.method === "HEAD")) {
+  // Resolve the docs index in the same hop, preserving an explicit locale.
+  const docsIndex = unprefixedPath === "/docs" || unprefixedPath === "/docs/";
+  if (
+    (!pathLocale || docsIndex) &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
     const preferredLocale =
+      pathLocale ??
       getCookieLocale(request) ??
       pickLocaleFromAcceptLanguage(request.headers.get("accept-language")) ??
       DEFAULT_LOCALE;
     const target = new URL(url.toString());
-    target.pathname = withLocalePrefix(url.pathname, preferredLocale);
+    target.pathname = withLocalePrefix(
+      docsIndex ? docsHomePath : url.pathname,
+      preferredLocale,
+    );
     return new Response(null, {
       status: 307,
       headers: {

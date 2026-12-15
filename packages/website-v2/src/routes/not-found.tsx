@@ -3,7 +3,10 @@ import { m } from "../paraglide/messages";
 
 export const Route = createFileRoute("/not-found")({
   head: () => ({
-    meta: [{ title: m.not_found_meta_title() }],
+    meta: [
+      { title: m.not_found_meta_title() },
+      { name: "robots", content: "noindex, follow" },
+    ],
   }),
   component: NotFoundPage,
 });
