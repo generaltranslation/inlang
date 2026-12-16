@@ -1530,6 +1530,66 @@ test("a blank plural counts as missing when a source form it uses has text, also
   }
 });
 
+test("an unconfirmed blank placeholder is translated again after a hand fill and a source change", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const en = (one: string, other: string) =>
+    itemsPlural({ "countPlural=one": one, "countPlural=*": other });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One item", "Items"),
+    de: `{"items": ""}`,
+  });
+  const root = nodePath.dirname(path);
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      itemsPlural({
+        "countPlural=one": "Ein Artikel",
+        "countPlural=*": "Artikel",
+      }),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      en("One product", "Products"),
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["One product", "Products"]);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(read("de")).toContain("One product *");
+    expect(read("de")).toContain("Products *");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a confirmed blank translation keeps its history when the source becomes plain text", async () => {
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { path, read, cleanup } = await projectOnDisk({ en, ja: `{}` });
+  const root = nodePath.dirname(path);
+  const sources = stubGtTranslation();
+  try {
+    await translateFromDisk(path);
+    expect(JSON.parse(read("ja")).items[0].match["countPlural=*"]).toBe("");
+    sources.length = 0;
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a lock that can't be written doesn't hide how to set up a provider", async () => {
   clearProviderEnv();
   vi.stubEnv("CODEX_THREAD_ID", "thread");
