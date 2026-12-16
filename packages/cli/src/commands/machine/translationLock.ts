@@ -155,6 +155,41 @@ function fillsFromText(
 }
 
 /**
+ * Excludes unconfirmed blank placeholders that the normal planner skips only
+ * because their selectors differ from the source's. The locale-less plan is
+ * just for this check; a confirmed blank keeps its lock history and follows
+ * the normal outdated-translation path.
+ */
+function excludeUnconfirmedBlankPlaceholders(args: {
+  lock: TranslationLock;
+  bundles: BundleNested[];
+  sourceLocale: string;
+  locales: string[];
+  hashes: Map<string, Hashes>;
+}): void {
+  for (const bundle of args.bundles) {
+    for (const locale of new Set(args.locales)) {
+      if (locale === args.sourceLocale) continue;
+      const key = lockKey(locale, bundle.id);
+      if (!args.hashes.has(key)) continue;
+      const message = bundle.messages.find((m) => m.locale === locale);
+      if (
+        !message?.variants.length ||
+        message.variants.some((v) => !isEmptyPattern(v.pattern)) ||
+        args.lock[locale]?.[bundle.id]?.target
+      )
+        continue;
+      const withoutLocale = {
+        ...bundle,
+        messages: bundle.messages.filter((m) => m.locale !== locale),
+      };
+      if (fillsFromText(withoutLocale, args.sourceLocale, locale))
+        args.hashes.delete(key);
+    }
+  }
+}
+
+/**
  * Compares the translations in `locales` with the lock. A translation without
  * an entry gets one as it is now; a missing one gets the current source (see
  * `recordMissing`), so that a translation deleted to be translated again is
@@ -170,6 +205,7 @@ export function compareWithLock(args: {
   locales: string[];
 }) {
   const hashes = hashesOf(args);
+  excludeUnconfirmedBlankPlaceholders({ ...args, hashes });
   const result = {
     hashes,
     outdated: [] as Array<{
