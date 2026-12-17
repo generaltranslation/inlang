@@ -141,10 +141,22 @@ async function route(request: Request, url: URL, env?: Env) {
 }
 
 async function logBotRequest(request: Request, url: URL, served: Response) {
-  // A negotiated response identifies the selected file via Content-Location.
-  // A Markdown preference alone can also produce an HTML page or redirect.
-  const negotiated = served.headers.get("content-location")?.endsWith(".md") &&
-    served.headers.get("content-type")?.toLowerCase().startsWith("text/markdown");
+  const accept = request.headers.get("accept");
+  const contentType = served.headers.get("content-type");
+  // The Worker sets Content-Location when it selects a Markdown asset.
+  // Check the actual media type and request too, including revalidation.
+  const negotiated =
+    (served.ok || served.status === 304) &&
+    served.headers.get("content-location")?.endsWith(".md") &&
+    contentType?.split(";", 1)[0]?.trim().toLowerCase() === "text/markdown" &&
+    accept?.split(",").some((range) => {
+      const [type, ...params] = range.toLowerCase().split(";");
+      if (type?.trim() !== "text/markdown") return false;
+      const q = params.find((part) => /^\s*q\s*=/.test(part));
+      if (!q) return true;
+      const weight = Number(q.slice(q.indexOf("=") + 1));
+      return weight > 0 && weight <= 1;
+    });
   const response = await fetch(POSTHOG_CAPTURE_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -158,11 +170,13 @@ async function logBotRequest(request: Request, url: URL, served: Response) {
         $raw_user_agent: request.headers.get("user-agent"),
         method: request.method,
         status_code: served.status,
-        accept: request.headers.get("accept")?.slice(0, 1024) ?? null,
-        response_content_type: served.headers.get("content-type"),
+        accept: accept?.slice(0, 1024) ?? null,
+        response_content_type: contentType,
         markdown_reason: /\.mdx?$/i.test(url.pathname)
           ? "explicit_url"
-          : negotiated ? "accept_header" : "none",
+          : negotiated
+            ? "accept_header"
+            : "none",
         tracking_source: "cloudflare_inlang_worker",
         is_tracking_test: false,
         $process_person_profile: false,
