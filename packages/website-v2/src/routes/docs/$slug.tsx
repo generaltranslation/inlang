@@ -201,6 +201,11 @@ export const Route = createFileRoute("/docs/$slug")({
       links: [
         { rel: "stylesheet", href: markdownCss },
         ...buildLocalizedLinks(canonicalPath, locale),
+        ...(slug ? [{
+          rel: "alternate",
+          type: "text/markdown",
+          href: withLocalePrefix(canonicalPath, locale) + ".md",
+        }] : []),
       ],
     };
   },

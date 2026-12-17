@@ -53,6 +53,11 @@ Key facts:
 - [inlang CLI](https://inlang.com/en/m/2qj2w8pu/app-inlang-cli): `check` for CI and `machine translate`
 - [@inlang/sdk](https://www.npmjs.com/package/@inlang/sdk): build custom tools on the .inlang format
 
+## Markdown
+
+- [Full English documentation](https://inlang.com/llms-full.txt)
+- Each documentation page links to its Markdown version. For example, [Introduction](https://inlang.com/en/docs/introduction.md) and [Introduction in French](https://inlang.com/fr/docs/introduction.md).
+
 ## Optional
 
 - [GitHub README](https://github.com/opral/inlang/blob/main/README.md)

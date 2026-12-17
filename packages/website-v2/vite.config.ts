@@ -9,6 +9,7 @@ import viteTsConfigPaths from "vite-tsconfig-paths";
 import tailwindcss from "@tailwindcss/vite";
 import { registry } from "@inlang/marketplace-registry";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { docsMarkdownPlugin } from "./src/ssg/docs-markdown-plugin";
 import { githubStarsPlugin } from "./src/ssg/github-stars-plugin";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { getStandaloneSiteRedirectForPath } from "./src/marketplace/legacyRedirects";
@@ -74,6 +75,7 @@ const config = defineConfig(({ mode, command }) => {
           },
         ],
       }),
+      !isTest && docsMarkdownPlugin(websiteDir),
       !isTest && cloudflare({ viteEnvironment: { name: "ssr" } }),
       // this is the plugin that enables path aliases
       viteTsConfigPaths({
@@ -150,6 +152,8 @@ function getLocalizedStaticPages() {
     }
   }
 
+  // Keep old bookmarks working without advertising retired registry entries.
+  const deprecatedPaths = new Set<string>();
   // Marketplace pages
   for (const entry of registry as any[]) {
     const slug = entry.slug
@@ -158,6 +162,7 @@ function getLocalizedStaticPages() {
     const basePath = `/m/${entry.uniqueID}/${slug}`;
     if (getStandaloneSiteRedirectForPath(basePath)) continue;
     canonicalPaths.add(basePath);
+    if (entry.deprecated) deprecatedPaths.add(basePath);
 
     if (!entry.pages) continue;
     const flatPages = flattenPages(entry.pages);
@@ -169,6 +174,7 @@ function getLocalizedStaticPages() {
       const normalized = route.startsWith("/") ? route : `/${route}`;
       const fullPath = `${basePath}${normalized === "/" ? "" : normalized}`;
       canonicalPaths.add(fullPath);
+      if (entry.deprecated) deprecatedPaths.add(fullPath);
     }
   }
 
@@ -176,7 +182,7 @@ function getLocalizedStaticPages() {
   for (const locale of SUPPORTED_LOCALES) {
     for (const canonicalPath of canonicalPaths) {
       const localizedPath = withLocalePrefix(canonicalPath, locale);
-      if (canonicalPath === "/not-found") {
+      if (canonicalPath === "/not-found" || deprecatedPaths.has(canonicalPath)) {
         localizedPages.push({
           path: localizedPath,
           sitemap: { exclude: true },
