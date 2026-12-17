@@ -162,6 +162,31 @@ describe("worker", () => {
     },
   );
 
+  it("records a negotiated response separately from a direct Markdown URL", async () => {
+    const send = vi.fn(async () => new Response("ok"));
+    vi.stubGlobal("fetch", send);
+    await worker.fetch(
+      new Request("https://inlang.com/fr/docs/settings", {
+        headers: { accept: "text/markdown", "user-agent": GPTBOT },
+      }),
+      {
+        ASSETS: {
+          fetch: async () => new Response("# Settings", {
+            headers: {
+              "Content-Location": "/fr/docs/settings.md",
+              "Content-Type": "text/markdown; charset=utf-8",
+            },
+          }),
+        },
+      },
+      { waitUntil() {} },
+    );
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      body: expect.stringContaining('"markdown_reason":"accept_header"'),
+    }));
+  });
+
   it("observes a coding agent without forcing a Markdown response", async () => {
     const { response, events } = await get("/en/docs/introduction", "OpenCode/1.0", undefined, {
       accept: "text/markdown",

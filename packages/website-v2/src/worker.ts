@@ -141,6 +141,10 @@ async function route(request: Request, url: URL, env?: Env) {
 }
 
 async function logBotRequest(request: Request, url: URL, served: Response) {
+  // A negotiated response identifies the selected file via Content-Location.
+  // A Markdown preference alone can also produce an HTML page or redirect.
+  const negotiated = served.headers.get("content-location")?.endsWith(".md") &&
+    served.headers.get("content-type")?.toLowerCase().startsWith("text/markdown");
   const response = await fetch(POSTHOG_CAPTURE_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -158,7 +162,7 @@ async function logBotRequest(request: Request, url: URL, served: Response) {
         response_content_type: served.headers.get("content-type"),
         markdown_reason: /\.mdx?$/i.test(url.pathname)
           ? "explicit_url"
-          : "none",
+          : negotiated ? "accept_header" : "none",
         tracking_source: "cloudflare_inlang_worker",
         is_tracking_test: false,
         $process_person_profile: false,
