@@ -77,7 +77,12 @@ if (existsSync(pagesPath)) {
 
 const sitemapPath = path.join(clientDist, "sitemap.xml");
 if (existsSync(sitemapPath)) {
-  let sitemap = readFileSync(sitemapPath, "utf8");
+  // TanStack emits HTTPS here. XML namespace identifiers must match the
+  // Sitemaps protocol exactly, independently of the page URLs.
+  let sitemap = readFileSync(sitemapPath, "utf8").replace(
+    /(<urlset\b[^>]*?\sxmlns=")https:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"/,
+    '$1http://www.sitemaps.org/schemas/sitemap/0.9"',
+  );
   if (!sitemap.includes("xmlns:xhtml=")) {
     sitemap = sitemap.replace(
       "<urlset ",

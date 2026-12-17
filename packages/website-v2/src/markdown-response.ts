@@ -2,20 +2,31 @@
 // range overrides a wildcard, and a tie between explicit types favors HTML.
 export function prefersMarkdown(accept: string | null) {
   if (!accept || !/text\/markdown/i.test(accept)) return false;
+  // Both representations use UTF-8. A matching charset parameter is
+  // more specific than the bare media type, regardless of header order.
   const weights = new Map<string, number>();
+  const utf8 = new Map<string, number>();
   for (const range of accept.toLowerCase().split(",")) {
     const [type, ...params] = range.split(";").map((part) => part.trim());
     if (!type) continue;
     const q = params.find((part) => /^q\s*=/.test(part));
+    const mediaParams = params.filter((part) => part && part !== q);
+    if (mediaParams.some((part) => !/^charset\s*=\s*(?:utf-8|"utf-8")$/.test(part))) {
+      continue;
+    }
     const weight = q ? Number(q.slice(q.indexOf("=") + 1)) : 1;
-    weights.set(type, weight >= 0 && weight <= 1 ? weight : 0);
+    const target = mediaParams.length ? utf8 : weights;
+    const quality = weight >= 0 && weight <= 1 ? weight : 0;
+    // At equal specificity, honor an explicit exclusion in either order.
+    target.set(type, Math.min(target.get(type) ?? 1, quality));
   }
-  const markdown = weights.get("text/markdown") ?? 0;
-  const html = weights.get("text/html");
+  const qualityFor = (type: string) => utf8.get(type) ?? weights.get(type);
+  const markdown = qualityFor("text/markdown") ?? 0;
+  const html = qualityFor("text/html");
   if (html !== undefined) return markdown > html;
   return (
     markdown > 0 &&
-    markdown >= (weights.get("text/*") ?? weights.get("*/*") ?? 0)
+    markdown >= (qualityFor("text/*") ?? qualityFor("*/*") ?? 0)
   );
 }
 

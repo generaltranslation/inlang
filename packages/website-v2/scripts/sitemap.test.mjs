@@ -43,7 +43,7 @@ it("publishes only canonical docs entries with the main sitemap's alternates", (
     ];
     writeFileSync(
       join(dist, "sitemap.xml"),
-      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      `<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">
       ${paths.map((path) => `<url><loc>${origin}${path}</loc><lastmod>2026-12-01</lastmod></url>`).join("\n")}
     </urlset>`,
     );
@@ -53,7 +53,9 @@ it("publishes only canonical docs entries with the main sitemap's alternates", (
       const xml = readFileSync(join(dist, name), "utf8");
       const { document } = new JSDOM(xml, { contentType: "application/xml" })
         .window;
-      return [...document.querySelectorAll("url")];
+      return Array.from(
+        document.getElementsByTagNameNS("http://www.sitemaps.org/schemas/sitemap/0.9", "url"),
+      );
     };
     const loc = (entry) => entry.querySelector("loc").textContent;
     const main = entries("sitemap.xml");

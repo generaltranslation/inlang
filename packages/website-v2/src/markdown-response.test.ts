@@ -18,6 +18,13 @@ it.each([
   ["text/html, text/markdown;q=0.8", false],
   ["Text/Markdown; charset=utf-8", true],
   ["text/markdown, */*", true],
+  ["text/markdown;charset=utf-8;q=0, text/markdown, text/html;q=0.8", false],
+  ["text/markdown, text/markdown;charset=utf-8;q=0, text/html;q=0.8", false],
+  ['text/markdown; charset="UTF-8";q=1, text/markdown;q=0', true],
+  ["text/markdown;charset=iso-8859-1", false],
+  ["text/markdown;variant=other", false],
+  ["text/html;charset=utf-8, text/html;q=0, text/markdown;q=0.8", false],
+  ["text/markdown;q=0, text/markdown", false],
   ["text/markdown, text/html;q=0.7", true],
 ])("negotiates %s", (value, expected) => {
   expect(prefersMarkdown(value)).toBe(expected);

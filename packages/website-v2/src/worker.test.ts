@@ -76,6 +76,10 @@ describe("worker", () => {
     ["/docs/", "/ja/docs/introduction"],
     ["/fr/docs", "/fr/docs/introduction"],
     ["/en/docs/", "/en/docs/introduction"],
+    ["/documentation", "/ja/docs/introduction"],
+    ["/fr/documentation/", "/fr/docs/introduction"],
+    ["/zh-CN/docs", "/zh/docs/introduction"],
+    ["/zh-CN/documentation", "/zh/docs/introduction"],
   ])("redirects %s to the first doc in one hop", async (from, to) => {
     const { response } = await get(`${from}?ref=start`, CHROME, undefined, {
       "accept-language": "ja",

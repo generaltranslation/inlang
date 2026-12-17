@@ -116,19 +116,24 @@ async function route(request: Request, url: URL, env?: Env) {
     return Response.redirect(location.toString(), redirect.statusCode);
   }
 
-  // Regional / cased locale prefixes (e.g. /zh-CN/docs -> /zh/docs).
+  // Resolve both docs aliases together with any regional or cased prefix.
+  const docsIndex = /^\/(?:docs|documentation)\/?$/;
+  // Regional / cased locale prefixes (e.g. /zh-CN/blog -> /zh/blog).
   const variantRedirect = resolveLocaleVariantRedirect(url.pathname);
   if (variantRedirect) {
     const target = new URL(url.toString());
-    target.pathname = variantRedirect.target;
+    const { locale, pathWithoutLocale } = extractLocaleFromPathname(variantRedirect.target);
+    target.pathname = read && locale && docsIndex.test(pathWithoutLocale)
+      ? withLocalePrefix(docsHomePath, locale)
+      : variantRedirect.target;
     return Response.redirect(target.toString(), variantRedirect.status);
   }
 
   // Always-prefixed URLs: redirect unprefixed page requests to /:locale/...
   // Old lint-rule links now point to the CLI guide for translation checks.
   const retiredRules = /^\/c\/lint-rules\/?$/.test(unprefixedPath);
-  const docsIndex = unprefixedPath === "/docs" || unprefixedPath === "/docs/";
-  if (read && (!pathLocale || docsIndex || retiredRules)) {
+  const isDocsIndex = docsIndex.test(unprefixedPath);
+  if (read && (!pathLocale || isDocsIndex || retiredRules)) {
     const preferredLocale =
       pathLocale ??
       getCookieLocale(request) ??
@@ -136,7 +141,7 @@ async function route(request: Request, url: URL, env?: Env) {
       DEFAULT_LOCALE;
     const target = new URL(url.toString());
     target.pathname = withLocalePrefix(
-      retiredRules ? "/blog/inlang-check" : docsIndex ? docsHomePath : url.pathname,
+      retiredRules ? "/blog/inlang-check" : isDocsIndex ? docsHomePath : url.pathname,
       preferredLocale,
     );
     return new Response(null, {
