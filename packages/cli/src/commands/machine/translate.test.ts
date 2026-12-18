@@ -32,9 +32,11 @@ import {
   loadProjectFromDirectory,
   loadProjectInMemory,
   newProject,
+  saveProjectToDirectory,
   selectBundleNested,
   type NewBundleNested,
 } from "@inlang/sdk";
+import { sourceHash } from "./translationLock.js";
 
 const BYOK_URL = "https://inlang.com/m/2qj2w8pu/app-inlang-cli/byok";
 
@@ -1525,6 +1527,148 @@ test("a blank plural counts as missing when a source form it uses has text, also
     const sources = stubGtTranslation();
     await translateFromDisk(path);
     expect(sources).toEqual(["Products"]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("an unconfirmed blank placeholder is translated again after a hand fill and a source change", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const en = (one: string, other: string) =>
+    itemsPlural({ "countPlural=one": one, "countPlural=*": other });
+  const { path, read, cleanup } = await projectOnDisk({
+    en: en("One item", "Items"),
+    de: `{"items": ""}`,
+  });
+  const root = nodePath.dirname(path);
+  const warn = vi.spyOn(log, "warn");
+  try {
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      itemsPlural({
+        "countPlural=one": "Ein Artikel",
+        "countPlural=*": "Artikel",
+      }),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      en("One product", "Products"),
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["One product", "Products"]);
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("Kept these translations"),
+    );
+    expect(read("de")).toContain("One product *");
+    expect(read("de")).toContain("Products *");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a confirmed blank translation keeps its history when the source becomes plain text", async () => {
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { path, read, cleanup } = await projectOnDisk({ en, ja: `{}` });
+  const root = nodePath.dirname(path);
+  const sources = stubGtTranslation();
+  try {
+    await translateFromDisk(path);
+    expect(JSON.parse(read("ja")).items[0].match["countPlural=*"]).toBe("");
+    sources.length = 0;
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a saved blank keeps its history when reload fails and the source changes", async () => {
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { project, path, read, cleanup } = await projectOnDisk({
+    en,
+    ja: `{}`,
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  const sources = stubGtTranslation();
+  try {
+    await expect(
+      translateCommandAction({
+        project,
+        save: () => saveProjectToDirectory({ fs: fs.promises, path, project }),
+        lockFile: {
+          path: lockFile,
+          reload: async () => {
+            throw new Error("reload failed");
+          },
+        },
+      }),
+    ).rejects.toThrow("reload failed");
+    expect(JSON.parse(read("ja")).items[0].match["countPlural=*"]).toBe("");
+
+    sources.length = 0;
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+    sources.length = 0;
+    await translateFromDisk(path);
+    expect(sources).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a legacy unconfirmed blank lock entry keeps its history when the source changes", async () => {
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { project, path, cleanup } = await projectOnDisk({
+    en,
+    ja: itemsPlural({ "countPlural=*": "" }),
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  const sources = stubGtTranslation();
+  try {
+    const bundles = await selectBundleNested(project.db).selectAll().execute();
+    fs.writeFileSync(
+      lockFile,
+      JSON.stringify({
+        ja: {
+          items: {
+            source: sourceHash(bundles[0]!, "en"),
+            target: "",
+          },
+        },
+      }),
+    );
+
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+    sources.length = 0;
+    await translateFromDisk(path);
+    expect(sources).toEqual([]);
   } finally {
     await cleanup();
   }
