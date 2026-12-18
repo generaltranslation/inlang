@@ -36,6 +36,7 @@ import {
   selectBundleNested,
   type NewBundleNested,
 } from "@inlang/sdk";
+import { sourceHash } from "./translationLock.js";
 
 const BYOK_URL = "https://inlang.com/m/2qj2w8pu/app-inlang-cli/byok";
 
@@ -1619,6 +1620,46 @@ test("a saved blank keeps its history when reload fails and the source changes",
     expect(JSON.parse(read("ja")).items[0].match["countPlural=*"]).toBe("");
 
     sources.length = 0;
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+    sources.length = 0;
+    await translateFromDisk(path);
+    expect(sources).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a legacy unconfirmed blank lock entry keeps its history when the source changes", async () => {
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { project, path, cleanup } = await projectOnDisk({
+    en,
+    ja: itemsPlural({ "countPlural=*": "" }),
+  });
+  const root = nodePath.dirname(path);
+  const lockFile = nodePath.join(root, "project.translations.lock.json");
+  const sources = stubGtTranslation();
+  try {
+    const bundles = await selectBundleNested(project.db).selectAll().execute();
+    fs.writeFileSync(
+      lockFile,
+      JSON.stringify({
+        ja: {
+          items: {
+            source: sourceHash(bundles[0]!, "en"),
+            target: "",
+          },
+        },
+      }),
+    );
+
     fs.writeFileSync(
       nodePath.join(root, "messages/en.json"),
       `{"items": "Products"}`,

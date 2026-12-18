@@ -629,9 +629,8 @@ export async function translateCommandAction(args: {
             await args.save?.();
             saved.push(locale);
             // Until `reconcile` hashes them as saved, the translations get
-            // their source and no hash of their own. `saved` says the run
-            // wrote them, so a blank isn't mistaken for a placeholder, and a
-            // run that is killed leaves them up to date, not edited (see
+            // their source and no hash of their own: a run that is killed
+            // before leaves them up to date, not edited (see
             // `compareWithLock`).
             for (const [key, translation] of written) {
               const [keyLocale, id] = key.split("\0") as [string, string];
@@ -640,7 +639,6 @@ export async function translateCommandAction(args: {
               (lock![locale] ??= Object.create(null))[id] = {
                 source: translation.source,
                 target: "",
-                saved: true,
               };
               lockChanged = true;
             }
