@@ -7,7 +7,7 @@ description: "Import and export Apple .strings files, with positional variables,
 
 Reads and writes Apple `.strings` files through Inlang's v2 message model.
 
-Supported: exact message keys, quoted-string escaping, Unicode, and positional variables. Apple `.strings` has no plural construct, so selector/plural messages fail explicitly. Use a future `.xcstrings` or `.stringsdict` plugin for Apple plurals.
+Supported: exact message keys, quoted and unquoted strings (`InfoPlist.strings`), string escaping, Unicode, and positional variables. Apple `.strings` has no plural construct, so selector/plural messages fail explicitly. Use a future `.xcstrings` or `.stringsdict` plugin for Apple plurals.
 
 ```json
 {

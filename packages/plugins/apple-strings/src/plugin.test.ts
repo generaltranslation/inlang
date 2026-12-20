@@ -110,11 +110,41 @@ describe("Apple strings plugin", () => {
     expect(output).toContain('"types/key"');
   });
 
-  test("rejects duplicates and unsupported format syntax", async () => {
+  test("reads unquoted strings and escaped punctuation like Foundation", async () => {
+    const imported = await plugin.importFiles!({
+      settings,
+      files: [
+        {
+          locale: "en",
+          content: new TextEncoder().encode(
+            `NSCameraUsageDescription = "It\\'s 50\\% faster";
+CFBundleName=My-App_1.0; /* key only */ com.example/key;`,
+          ),
+        },
+      ],
+    });
+    expect(
+      imported.variants.map((variant) => [
+        variant.messageBundleId,
+        variant.pattern,
+      ]),
+    ).toEqual([
+      [
+        "NSCameraUsageDescription",
+        [{ type: "text", value: "It's 50% faster" }],
+      ],
+      ["CFBundleName", [{ type: "text", value: "My-App_1.0" }]],
+      ["com.example/key", [{ type: "text", value: "com.example/key" }]],
+    ]);
+  });
+
+  test("rejects duplicates and unsupported syntax", async () => {
     for (const source of [
       '"same" = "a"; "same" = "b";',
       '"bad" = "%1$Q";',
       '"bad" = "\\a";',
+      "bad key = value;",
+      "bad = ä;",
     ]) {
       expect(() =>
         plugin.importFiles!({
