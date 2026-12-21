@@ -174,8 +174,7 @@ function excludeUnconfirmedBlankPlaceholders(args: {
   sourceLocale: string;
   locales: string[];
   hashes: Map<string, Hashes>;
-}): Set<string> {
-  const placeholders = new Set<string>();
+}): void {
   for (const bundle of args.bundles) {
     for (const locale of new Set(args.locales)) {
       if (locale === args.sourceLocale) continue;
@@ -196,11 +195,9 @@ function excludeUnconfirmedBlankPlaceholders(args: {
       };
       if (fillsFromText(withoutLocale, args.sourceLocale, locale)) {
         args.hashes.delete(key);
-        placeholders.add(key);
       }
     }
   }
-  return placeholders;
 }
 
 /**
@@ -219,7 +216,7 @@ export function compareWithLock(args: {
   locales: string[];
 }) {
   const hashes = hashesOf(args);
-  const placeholders = excludeUnconfirmedBlankPlaceholders({ ...args, hashes });
+  excludeUnconfirmedBlankPlaceholders({ ...args, hashes });
   const result = {
     hashes,
     outdated: [] as Array<{
@@ -232,7 +229,7 @@ export function compareWithLock(args: {
     edited: new Set<string>(),
     changed: false,
   };
-  result.changed = recordMissing({ ...args, hashes, placeholders });
+  result.changed = recordMissing({ ...args, hashes });
   for (const bundle of args.bundles) {
     // a locale given twice is compared once
     for (const locale of new Set(args.locales)) {
@@ -287,7 +284,6 @@ function recordMissing(args: {
   sourceLocale: string;
   locales: string[];
   hashes: Map<string, Hashes>;
-  placeholders: ReadonlySet<string>;
 }): boolean {
   let changed = false;
   /** the source hashes of the bundles with a source message, by id */
@@ -316,19 +312,21 @@ function recordMissing(args: {
       if (locale === args.sourceLocale) continue;
       const key = lockKey(locale, id);
       if (args.hashes.has(key)) continue;
-      const placeholder = args.placeholders.has(key);
       const entry = args.lock[locale]?.[id];
       if (
         entry &&
         !entry.target &&
-        Boolean(entry.placeholder) === placeholder &&
+        entry.placeholder === true &&
         entry.source === source
       )
         continue;
+      // Mark entries written for missing translations or detected placeholders
+      // positively so a blank added later is still treated as a placeholder,
+      // while leaving legacy unmarked save checkpoints untouched.
       (args.lock[locale] ??= Object.create(null))[id] = {
         source,
         target: "",
-        ...(placeholder ? { placeholder: true } : {}),
+        placeholder: true,
       };
       changed = true;
     }
