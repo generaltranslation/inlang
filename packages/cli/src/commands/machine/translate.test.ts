@@ -1674,6 +1674,38 @@ test("a legacy unconfirmed blank lock entry keeps its history when the source ch
   }
 });
 
+test("a blank placeholder added after a missing key is still retranslated after hand edit", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const en = itemsPlural({
+    "countPlural=one": "One item",
+    "countPlural=*": "",
+  });
+  const { path, cleanup } = await projectOnDisk({ en, de: `{}` });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"items": ""}`,
+    );
+    await translateFromDisk(path);
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      `{"items": "Hand edit"}`,
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      `{"items": "Products"}`,
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["Products"]);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a lock that can't be written doesn't hide how to set up a provider", async () => {
   clearProviderEnv();
   vi.stubEnv("CODEX_THREAD_ID", "thread");
