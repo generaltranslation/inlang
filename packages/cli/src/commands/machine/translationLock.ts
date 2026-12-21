@@ -18,8 +18,9 @@ type Message = BundleNested["messages"][number];
  * translation's marks it edited by a person. An entry without a target hash,
  * of a missing translation or of one a run didn't confirm as saved, counts
  * whatever is there later as made from its source. `placeholder` marks an
- * unconfirmed blank placeholder whose selectors differ from a plural
- * source's, distinguishing it from a saved blank awaiting confirmation.
+ * unconfirmed entry written by `recordMissing` (both absent keys and blank
+ * placeholders whose selectors differ from a plural source), distinguishing
+ * it from a saved translation awaiting reload confirmation.
  */
 export type TranslationLock = Record<
   string,
@@ -162,11 +163,11 @@ function fillsFromText(
 
 /**
  * Excludes unconfirmed blank placeholders that the normal planner skips only
- * because their selectors differ from the source's, and returns their lock
- * keys. The locale-less plan is just for this check; a confirmed blank, or an
- * existing unconfirmed entry without `placeholder: true` (such as a blank
- * saved before reload confirmed it), keeps its lock history and follows the
- * normal outdated-translation path.
+ * because their selectors differ from the source's, removing their keys from
+ * `hashes` in place. The locale-less plan is just for this check; a confirmed
+ * blank, or an existing unconfirmed entry without `placeholder: true` (such as
+ * a blank saved before reload confirmed it), keeps its lock history and follows
+ * the normal outdated-translation path.
  */
 function excludeUnconfirmedBlankPlaceholders(args: {
   lock: TranslationLock;
