@@ -212,7 +212,7 @@
   "home_hero_sveltekit_guide": "SvelteKit guide",
   "home_hero_sveltekit_note": "Official i18n integration",
   "home_hero_tanstack_guide": "TanStack Start guide",
-  "home_hero_tanstack_note": "Tested in TanStack's CI",
+  "home_hero_tanstack_note": "Tested in TanStack's own CI",
   "home_ecosystem_paraglide_cta": "Visit paraglidejs.com",
   "home_ecosystem_other_tools_label": "Other tools in the inlang ecosystem",
   "home_final_cta_docs": "Read inlang docs"
