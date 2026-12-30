@@ -15,7 +15,7 @@
 - Free and open source. No inlang account. Nothing to host. Source: https://github.com/generaltranslation/inlang
 - Maintained by [General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=llms-txt).
 - Translations stay as files in the repository, described by a `project.inlang` folder. The repository is the source of truth and changes are reviewed in pull requests alongside code.
-- Works with any coding agent that can edit files and run commands (Claude Code, Codex, Cursor). The agent edits translation files, runs `npx @inlang/cli check --format json` to find errors, fixes them, and opens a pull request.
+- Works with any coding agent that can edit files and run commands (Claude Code, Codex, Cursor). The agent edits translation files, runs `npx @inlang/cli check --project ./project.inlang --format json` to find errors, fixes them, and opens a pull request.
 - Translation memory and glossaries: translations in Git act as the memory, and coding agents follow a glossary file kept in the repository. For a shared cloud context layer with glossaries, custom prompts, and team approvals across products, use [General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=llms-txt).
 - Machine translation: `inlang machine translate` recommends General Translation; developers can also bring their own Google Cloud Translation, DeepL, or OpenAI key, or use a free community-operated service.
 - Existing files work without migration through plugins for i18next, next-intl, JSON, ICU MessageFormat, Android XML, and Apple `.strings`/`.xcstrings`.

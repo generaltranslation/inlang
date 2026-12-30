@@ -151,7 +151,7 @@
   "home_when_hosted_3": "You want cloud AI translation (Locadex) and APIs across apps, docs, and websites in 130+ locales.",
   "home_faq_heading": "FAQ",
   "home_faq_q1": "Which AI agents work with inlang?",
-  "home_faq_a1": "Any coding agent that can edit files and run a command, like Claude Code, Codex or Cursor. The agent edits the translation files and runs npx @inlang/cli check --format json. No inlang account or API key.",
+  "home_faq_a1": "Any coding agent that can edit files and run a command, like Claude Code, Codex or Cursor. The agent edits the translation files and runs npx @inlang/cli check --project ./project.inlang --format json. No inlang account or API key.",
   "home_faq_q2": "How good are agent translations?",
   "home_faq_a2": "Agents translate with your code and a glossary file in your repo as context. Generic machine translation has no such context. inlang check catches missing and empty translations, missing variables, missing plural forms and unused messages. People review the wording in the pull request.",
   "home_faq_q3": "How do I move existing translations into inlang?",
