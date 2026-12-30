@@ -1,6 +1,22 @@
 @import "tailwindcss";
 @import "./markdown.css";
 
+/* Keep the first paint's line breaks if Inter arrives late. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("inter-ui/variable/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("inter-ui/variable/InterVariable-Italic.woff2") format("woff2");
+}
+
 @theme {
   --color-paper: #ffffff;
   --color-ink: var(--color-slate-900);
@@ -24,6 +40,7 @@
 body {
   @apply m-0;
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: none;
   color: #1f2328;
   background-color: #ffffff;
   -webkit-font-smoothing: antialiased;

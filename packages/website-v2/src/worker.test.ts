@@ -282,6 +282,43 @@ describe("worker", () => {
     },
   );
 
+  it.each([
+    ["/fr/blog/inlang-check.md", "*/*", "/fr/blog/inlang-check"],
+    ["/blog/inlang-check.md", "*/*", "/en/blog/inlang-check"],
+    ["/fr/blog/inlang-check", "text/markdown", "/fr/blog/inlang-check"],
+    ["/docs/settings.md", "*/*", "/en/docs/settings"],
+  ])("serves %s for %s with a canonical link", async (path, accept, page) => {
+    const requested: string[] = [];
+    const response = await worker.fetch(
+      new Request(`https://inlang.com${path}`, {
+        headers: { accept, cookie: "PARAGLIDE_LOCALE=ja" },
+      }),
+      {
+        ASSETS: {
+          fetch: async (request) => {
+            requested.push(new URL(request.url).pathname);
+            return new Response("# Markdown");
+          },
+        },
+      },
+    );
+    expect(await response.text()).toBe("# Markdown");
+    expect(requested).toEqual([`${page}.md`]);
+    expect(response.headers.get("link")).toBe(
+      `<https://inlang.com${page}>; rel="canonical"`,
+    );
+  });
+
+  it("still redirects posts that moved to paraglidejs.com", async () => {
+    const { response } = await get("/en/blog/tanstack-ci", CHROME, undefined, {
+      accept: "text/markdown",
+    });
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://paraglidejs.com/blog/tanstack-ci",
+    );
+  });
+
   it("observes a coding agent without forcing a Markdown response", async () => {
     const { response, events } = await get("/en/docs/introduction", "OpenCode/1.0", undefined, {
       accept: "text/markdown",

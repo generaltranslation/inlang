@@ -51,8 +51,9 @@
 
 ## Markdown
 
-- [Full English documentation](https://inlang.com/llms-full.txt)
+- [Full English documentation and blog posts](https://inlang.com/llms-full.txt)
 - Each documentation page links to its Markdown version. For example, [Introduction](https://inlang.com/en/docs/introduction.md) and [Introduction in French](https://inlang.com/fr/docs/introduction.md).
+- Blog posts have Markdown versions too. For example, [inlang check](https://inlang.com/en/blog/inlang-check.md).
 
 ## Optional
 

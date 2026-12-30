@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { initMarkdownInteractive } from "../../components/markdown-interactive";
 import { PageActions } from "../../components/PageActions";
 import markdownCss from "../../markdown.css?url";
-import { docsMarkdown } from "../../documentation/docsMarkdown";
 import {
   buildDocsJsonLd,
   getDocDescription,
@@ -15,6 +14,7 @@ import {
   extractHeadingsAndInjectIds,
   type DocsHeading,
 } from "../../documentation/headings";
+import { pageMarkdown } from "../../documentation/pageMarkdown";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import {
@@ -426,7 +426,11 @@ function DocumentationPage() {
                     key={pageUrl}
                     pageUrl={pageUrl}
                     markdownUrl={`${pageUrl}.md`}
-                    markdown={docsMarkdown(rawMarkdown, doc.slug, locale)}
+                    markdown={pageMarkdown(
+                      rawMarkdown,
+                      `/docs/${doc.slug}`,
+                      locale,
+                    )}
                   />
                 );
 

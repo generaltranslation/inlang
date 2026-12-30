@@ -89,6 +89,11 @@ const config = defineConfig(({ mode, command }) => {
               src: "../../blog/**",
               dest: command === "serve" ? "blog" : "../client/blog",
             },
+            {
+              src: "node_modules/inter-ui/LICENSE.txt",
+              dest: command === "serve" ? "assets" : "../client/assets",
+              rename: "inter-license.txt",
+            },
           ],
           watch: command === "serve" ? { reloadPageOnChange: true } : undefined,
         }),

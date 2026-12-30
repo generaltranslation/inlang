@@ -253,10 +253,17 @@ export const Route = createFileRoute("/blog/$slug")({
       });
     }
 
-    const links = [
+    const links: Array<{ rel: string; href: string; type?: string }> = [
       { rel: "stylesheet", href: markdownCss },
       ...buildLocalizedLinks(canonicalPath, locale),
     ];
+    if (slug) {
+      links.push({
+        rel: "alternate",
+        type: "text/markdown",
+        href: `${withLocalePrefix(canonicalPath, locale)}.md`,
+      });
+    }
     if (loaderData?.prevPost?.slug) {
       links.push({
         rel: "prev",
