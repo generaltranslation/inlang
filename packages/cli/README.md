@@ -130,6 +130,7 @@ If one of the commands can't be found, you probably use an outdated CLI version.
 | --------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **CLI Version** | `npx @inlang/cli@latest [command]`            | Get the latest version of the inlang CLI.                                                                                                                           |
 | **Check**       | `npx @inlang/cli check [options]`             | Check translations for missing, empty or inconsistent messages, and source code for unused messages. Exits with 1 on findings, for CI.                              |
+| **Remove unused** | `npx @inlang/cli remove-unused [options]`   | Preview unused messages and add `--write` to remove them from every locale. |
 | **Machine**     | `npx @inlang/cli machine translate [options]` | Automate translation processes. Options include `--project <path>` and `--targetLocales <targets...>`                                                               |
 | **Cloud**       | `npx @inlang/cli cloud`                       | See what's coming in inlang Cloud and tell us what your team needs.                                                                                                 |
 | **Plugin**      | `npx @inlang/cli plugin [command]`            | Interact with Inlang plugins, including initialization and building. `build [options]` build an inlang module. Options include `--type`, `--entry`, and `--outdir`. |
@@ -153,17 +154,20 @@ Usage: inlang [options] [command]
 CLI for inlang.
 
 Options:
-  -V, --version      output the version number
-  -h, --help         display help for command
+  -V, --version            output the version number
+  -h, --help               display help for command
 
 Commands:
-  check [options]    Check translations for missing, empty or inconsistent
-                     messages, and source code for unused messages.
-  machine [command]  Commands for automating translations.
-  plugin [command]   Commands for inlang plugins.
-  cloud [options]    See what's coming in inlang Cloud and tell us what you
-                     need.
-  help [command]     display help for command
+  check [options]          Check translations for missing, empty or
+                           inconsistent messages, and source code for unused
+                           messages.
+  remove-unused [options]  Preview unused messages or remove them from all
+                           locales with --write.
+  machine [command]        Commands for automating translations.
+  plugin [command]         Commands for inlang plugins.
+  cloud [options]          See what's coming in inlang Cloud and tell us what
+                           you need.
+  help [command]           display help for command
 
 Coming soon: hosted AI translation and handoff between design, translation and code. Run `inlang cloud`.
 ```
@@ -242,6 +246,24 @@ When a source message changes, the command translates it again in every locale. 
 
 A translation edited by hand after it was translated is never overwritten. When its source message changes, the command lists it once and keeps it; delete it to have it translated again. Translations that existed before the first run count as translated, so they are translated again when their source changes. Each run records the source of the translations it leaves missing, also when it stops for want of a provider or key, so a translation added there later by hand is translated again once that source changes. To only add missing translations, run with `--no-update-changed`. If the lock file can't be read, for example after a merge conflict, the command says so, leaves it as it is and translates nothing again.
 
+## `remove-unused`
+
+Preview the messages that [the unused-message check](#unused-messages) found in your project. The preview lists the keys and the source paths it scanned. It leaves translation files unchanged.
+
+```sh
+npx @inlang/cli remove-unused --project ./project.inlang
+```
+
+Review the list before deleting anything. By default the scan starts in the directory containing `project.inlang`. If other apps or packages use these translations, include **every** source directory with `--source`, for example `--source ./app ./shared`. A key used only outside the scan can appear unused.
+
+Run the same command with `--write` to scan again and remove the unused keys, including all their variants, from every locale.
+
+```sh
+npx @inlang/cli remove-unused --project ./project.inlang --write
+```
+
+The command exits with `0` on a successful preview or removal, including when there is nothing to remove. Project errors, missing usage analysis, or unresolved usages such as dynamic keys stop the command before deletion and return `1`.
+
 ## `check`
 
 Checks the project's translations and, for Paraglide JS, i18next and next-intl projects, finds messages the source code no longer uses.
@@ -294,7 +316,7 @@ The project's settings and plugin errors are always reported.
 | Missing and empty translations, variables, plural forms |   yes   |    yes    |     yes      |             yes             |
 | Unused messages (`--unused-messages`)                   |   yes   |    yes    |     yes      |             no              |
 
-Unused messages need a plugin that can read your source code. See [Unused messages](#unused-messages).
+Unused messages need a plugin that can read your source code. See [Unused messages](#unused-messages). To preview and delete unused keys, use [`remove-unused`](#remove-unused).
 
 ### Coming from `validate` or `lint`?
 

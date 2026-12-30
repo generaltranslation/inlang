@@ -150,7 +150,7 @@ function describeStatus(
   if (issues.length > MAX_ISSUES)
     lines.push(
       s.dim(
-        `  …and ${issues.length - MAX_ISSUES} more. Use --format json to list all.`,
+        `  …and ${issues.length - MAX_ISSUES} more. Run inlang check with --format json to list all.`,
       ),
     );
   if (unused && located.length)

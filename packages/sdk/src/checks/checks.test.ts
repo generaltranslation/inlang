@@ -4,7 +4,7 @@ import { openProject } from "../project/openProject.js";
 import type { InlangPlugin } from "../plugin/schema.js";
 import type { InlangProject } from "../project/api.js";
 import { checkProject } from "./checkProject.js";
-import { applyFix } from "./applyFix.js";
+import { applyFix, applyFixes } from "./applyFix.js";
 import { findUsages } from "./findUsages.js";
 import type { CheckDiagnostic, SourceFile, UsageAnalysis } from "./types.js";
 
@@ -231,6 +231,35 @@ test("applies deletion across all locales and variants; repeated fixes are skipp
 			})
 		).status
 	).toBe("skipped");
+});
+test("batch deletion rechecks usage once and skips the whole selection if one message changed", async () => {
+	const project = await setup();
+	await project.db
+		.insertInto("inlang_bundle")
+		.values({ id: "extra" })
+		.execute();
+	const check = () =>
+		checkProject({ project, files, checks: ["unused-message"] });
+	const { diagnostics } = await check();
+	expect(diagnostics).toHaveLength(2);
+	const apply = (diagnostics: CheckDiagnostic[]) =>
+		applyFixes({ project, files, diagnostics, fixId: "delete-unused-message" });
+	await project.db
+		.updateTable("inlang_variant")
+		.set({ pattern: [{ type: "text", value: "Changed" }] })
+		.where("id", "=", "old-en-v")
+		.execute();
+	expect((await apply(diagnostics)).status).toBe("skipped");
+	const fresh = await check();
+	expect(fresh.diagnostics).toHaveLength(2);
+	analyze.mockClear();
+	const result = await apply(fresh.diagnostics);
+	expect(analyze).toHaveBeenCalledTimes(1);
+	expect(result.status).toBe("applied");
+	expect((await check()).diagnostics).toEqual([]);
+	expect(
+		await project.db.selectFrom("inlang_bundle").select("id").execute()
+	).toEqual([{ id: "used" }]);
 });
 test.each(["variant", "message", "bundle", "new-variant", "new-locale"])(
 	"rejects a stale fix after %s changes",

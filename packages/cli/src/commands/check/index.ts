@@ -6,7 +6,7 @@ import {
 } from "../../utilities/getInlangProject.js";
 import { log } from "../../utilities/log.js";
 import { exit } from "../../utilities/exit.js";
-import { projectOption } from "../../utilities/globalFlags.js";
+import { projectOption, sourceOption } from "../../utilities/globalFlags.js";
 import {
   CHECKS,
   CheckUsageError,
@@ -36,10 +36,7 @@ export const check = new Command()
     "Only report findings for these locales (comma or space separated).",
   )
   .addOption(new Option("--languageTags <tags...>").hideHelp())
-  .option(
-    "--source <paths...>",
-    "Files or directories to search for message usages (default: the project's parent directory). Directories skip git-ignored files, node_modules, Paraglide's output and build tool configs.",
-  )
+  .option(sourceOption.flags, sourceOption.description)
   .addOption(
     new Option("--format <format>", "Output format.")
       .choices(["text", "json"])
@@ -81,7 +78,7 @@ export async function checkCommandAction(
     const checks = CHECKS.filter(({ flag }) => options[optionKey(flag)]).map(
       ({ id }) => id as CheckId,
     );
-    const report: CheckReport = await runCheck({
+    const { report } = await runCheck({
       project,
       projectPath: options.project,
       cwd: process.cwd(),

@@ -6,6 +6,7 @@ import { silenceKnownShutdownNoise } from "./utilities/silenceKnownShutdownNoise
 import { validate } from "./commands/validate/index.js";
 import { lint } from "./commands/lint/index.js";
 import { check } from "./commands/check/index.js";
+import { removeUnused } from "./commands/remove-unused/index.js";
 import { cloud } from "./commands/cloud/index.js";
 
 // --------------- INIT ---------------
@@ -25,6 +26,7 @@ export const cli = new Command()
   .description("CLI for inlang.")
   // Commands
   .addCommand(check)
+  .addCommand(removeUnused)
   .addCommand(machine)
   .addCommand(plugin)
   .addCommand(cloud)

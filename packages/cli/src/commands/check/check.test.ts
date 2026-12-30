@@ -1,5 +1,5 @@
 /**
- * End-to-end tests of the built CLI (`check`, `cloud`, `--help` and the
+ * End-to-end tests of the built CLI (`check`, `remove-unused`, `cloud`, `--help` and the
  * deprecated commands). Builds the CLI and runs it against a Paraglide-style
  * fixture (`test/fixtures/check-app`) with the workspace's message-format and
  * m-function-matcher plugins as local modules, against a next-intl app
@@ -477,6 +477,135 @@ describe("inlang check", { timeout: 60_000 }, () => {
     expect(code).toBe(1);
     expect(stdout).toContain("Project errors (1)\n  PluginImportError:");
     expect(stdout).toContain("1 finding\n  project errors  1");
+  });
+});
+
+describe("inlang remove-unused", { timeout: 60_000 }, () => {
+  const command = ["remove-unused", ...project];
+  const write = [...command, "--write"];
+  const read = (root: string, path: string) =>
+    fs.readFileSync(nodePath.join(root, path), "utf8");
+
+  test("previews by default, removes only unused keys across locales and can run again", async () => {
+    const root = app({ files: { "src/Field.tsx": null } });
+    const messages = () =>
+      ["en-US", "pt-BR"].map((locale) => read(root, `messages/${locale}.json`));
+    const before = messages();
+    const preview = await run(root, command);
+    expect(preview.code).toBe(0);
+    expect(preview.stdout).toContain(
+      "unused-message (2)\n  email_label\n  password_label",
+    );
+    expect(preview.stdout).toContain("Preview only");
+    expect(messages()).toEqual(before);
+
+    const removed = await run(root, write);
+    expect(removed.code).toBe(0);
+    expect(removed.stdout).toContain(
+      "Removed 2 unused messages from all locales.",
+    );
+    const after = messages();
+    for (const [index, original] of before.entries()) {
+      const expected = JSON.parse(original);
+      delete expected.email_label;
+      delete expected.password_label;
+      expect(JSON.parse(after[index]!)).toEqual(expected);
+    }
+    const again = await run(root, write);
+    expect(again.code).toBe(0);
+    expect(again.stdout).toContain("No findings");
+    expect(messages()).toEqual(after);
+  });
+
+  test("deletes across batches even when a locale loses its last key", async () => {
+    const unused = Object.fromEntries(
+      Array.from({ length: 501 }, (_, i) => [`unused_${i}`, "Old"]),
+    );
+    const root = app({
+      files: {
+        "src/Field.tsx": null,
+        "messages/en-US.json": JSON.stringify({ some_key: "Keep", ...unused }),
+        "messages/pt-BR.json": JSON.stringify(unused),
+      },
+    });
+    const result = await run(root, write);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("Removed 501 unused messages");
+    expect(JSON.parse(read(root, "messages/en-US.json"))).toEqual({
+      some_key: "Keep",
+    });
+    expect(JSON.parse(read(root, "messages/pt-BR.json"))).toEqual({});
+  });
+
+  test("an empty source directory cannot make every message look unused", async () => {
+    const root = app();
+    fs.mkdirSync(nodePath.join(root, "empty"));
+    const before = read(root, "messages/en-US.json");
+    const result = await run(root, [...write, "--source", "empty"]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain("No source files found in empty.");
+    expect(read(root, "messages/en-US.json")).toBe(before);
+  });
+
+  test("honors --source and preserves i18next namespaces and plurals", async () => {
+    const root = app({ fixture: "i18next-app" });
+    const result = await run(root, [...write, "--source", "src/App.tsx"]);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("Removed 3 unused messages");
+    for (const locale of ["en", "de"]) {
+      const resource = (name: string) =>
+        JSON.parse(read(root, `locales/${locale}/${name}.json`));
+      expect(Object.keys(resource("admin"))).toEqual(["users"]);
+      expect(resource("common")).toEqual({
+        title: expect.any(String),
+        nav: { home: expect.any(String) },
+        item_one: expect.any(String),
+        item_other: expect.any(String),
+      });
+    }
+  });
+
+  test("removes nested next-intl keys and leaves used siblings", async () => {
+    const root = app({
+      fixture: "next-intl-app",
+      files: { "src/components/Status.tsx": null },
+    });
+    const result = await run(root, write);
+    expect(result.code).toBe(0);
+    for (const locale of ["en", "de"]) {
+      const messages = JSON.parse(read(root, `messages/${locale}.json`));
+      expect(messages.Home).toEqual({
+        title: expect.any(String),
+        terms: expect.any(String),
+      });
+      expect(messages).not.toHaveProperty("Status");
+    }
+  });
+
+  test.each([
+    ["dynamic keys", app, "unused-message incomplete"],
+    [
+      "no usage plugin",
+      () => app({ settings: (settings) => settings.modules.pop() }),
+      "unused-message not checked",
+    ],
+    [
+      "project errors",
+      () =>
+        app({
+          settings: (settings) =>
+            settings.modules.push("./project.inlang/plugins/missing.js"),
+        }),
+      "PluginImportError",
+    ],
+  ] as const)("refuses to write with %s", async (_, setup, reason) => {
+    const root = setup();
+    const before = read(root, "messages/en-US.json");
+    const result = await run(root, write);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain(reason);
+    expect(result.stderr).toContain("No messages removed");
+    expect(read(root, "messages/en-US.json")).toBe(before);
   });
 });
 
