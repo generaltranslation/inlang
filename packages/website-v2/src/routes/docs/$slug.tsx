@@ -3,11 +3,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { parse } from "@opral/markdown-wc";
 import { useEffect, useState } from "react";
 import { initMarkdownInteractive } from "../../components/markdown-interactive";
+import { PageActions } from "../../components/PageActions";
 import markdownCss from "../../markdown.css?url";
+import { docsMarkdown } from "../../documentation/docsMarkdown";
 import {
+  buildDocsJsonLd,
   getDocDescription,
   getDocTitle,
 } from "../../documentation/docsMetadata";
+import {
+  extractHeadingsAndInjectIds,
+  type DocsHeading,
+} from "../../documentation/headings";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import {
@@ -25,12 +32,6 @@ import {
   localizeInternalHtmlLinks,
 } from "../../i18n/contentLoader";
 
-type DocHeading = {
-  id: string;
-  text: string;
-  level: number;
-};
-
 type TocEntry = {
   path: string;
   slug: string;
@@ -41,6 +42,8 @@ type TocSection = {
   title: string;
   pages: TocEntry[];
 };
+
+const DOCS_IMAGE = `${SITE_URL}/images/og-image.png`;
 
 const docSlugAliases: Record<string, string> = {
   "installing-plugins": "install-plugin",
@@ -120,8 +123,20 @@ const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
     frontmatter: parsed.frontmatter,
   });
 
+  // Translated pages reuse the English anchors, so links work in every language.
+  const englishHeadings =
+    locale === DEFAULT_LOCALE
+      ? undefined
+      : extractHeadingsAndInjectIds(
+          (
+            await parse(
+              await getLocalizedDocsMarkdown(relativePath, DEFAULT_LOCALE),
+            )
+          ).html,
+        ).allHeadings;
   const { html: markdownWithIds, headings } = extractHeadingsAndInjectIds(
     localizeInternalHtmlLinks(parsed.html, locale),
+    englishHeadings,
   );
 
   const imports = parsed.frontmatter?.imports as string[] | undefined;
@@ -179,6 +194,13 @@ export const Route = createFileRoute("/docs/$slug")({
       { property: "og:type", content: "article" },
       { property: "og:site_name", content: "inlang" },
       { property: "og:locale", content: OG_LOCALE_MAP[locale] },
+      { property: "og:image", content: DOCS_IMAGE },
+      { property: "og:image:alt", content: m.home_social_image_alt() },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: DOCS_IMAGE },
+      { name: "twitter:image:alt", content: m.home_social_image_alt() },
+      { name: "twitter:site", content: "@paraglidejs" },
+      { name: "twitter:creator", content: "@paraglidejs" },
     ];
 
     if (description) {
@@ -196,8 +218,32 @@ export const Route = createFileRoute("/docs/$slug")({
       );
     }
 
+    const pages = loaderData?.toc.flatMap((section) => section.pages) ?? [];
+    const pageIndex = pages.findIndex((page) => page.slug === slug);
+    const neighbors = [
+      { rel: "prev", page: pages[pageIndex - 1] },
+      { rel: "next", page: pageIndex < 0 ? undefined : pages[pageIndex + 1] },
+    ].flatMap(({ rel, page }) =>
+      page
+        ? [{ rel, href: `${SITE_URL}${withLocalePrefix(`/docs/${page.slug}`, locale)}` }]
+        : [],
+    );
+
     return {
       meta,
+      scripts: title
+        ? buildDocsJsonLd({
+            title,
+            description,
+            url: canonicalUrl,
+            homeUrl: `${SITE_URL}${withLocalePrefix("/", locale)}`,
+            image: DOCS_IMAGE,
+            locale,
+          }).map((data) => ({
+            type: "application/ld+json",
+            children: JSON.stringify(data),
+          }))
+        : [],
       links: [
         { rel: "stylesheet", href: markdownCss },
         ...buildLocalizedLinks(canonicalPath, locale),
@@ -206,6 +252,7 @@ export const Route = createFileRoute("/docs/$slug")({
           type: "text/markdown",
           href: withLocalePrefix(canonicalPath, locale) + ".md",
         }] : []),
+        ...neighbors,
       ],
     };
   },
@@ -213,21 +260,11 @@ export const Route = createFileRoute("/docs/$slug")({
 });
 
 function DocumentationPage() {
-  const { doc, markdown, headings, toc, rawMarkdown } = Route.useLoaderData();
+  const { locale, doc, markdown, headings, toc, rawMarkdown } =
+    Route.useLoaderData();
   const [activeId, setActiveId] = useState<string>("");
-  const [copied, setCopied] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileOnThisPageOpen, setMobileOnThisPageOpen] = useState(false);
-
-  const copyMarkdown = async () => {
-    try {
-      await navigator.clipboard.writeText(rawMarkdown);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy markdown:", err);
-    }
-  };
 
   useEffect(() => {
     if (!doc.imports || doc.imports.length === 0) return;
@@ -298,6 +335,8 @@ function DocumentationPage() {
             setMobileMenuOpen(!mobileMenuOpen);
             setMobileOnThisPageOpen(false);
           }}
+          aria-controls="docs-mobile-menu"
+          aria-expanded={mobileMenuOpen}
           className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
           <svg
@@ -321,6 +360,8 @@ function DocumentationPage() {
             setMobileOnThisPageOpen(!mobileOnThisPageOpen);
             setMobileMenuOpen(false);
           }}
+          aria-controls="docs-mobile-toc"
+          aria-expanded={mobileOnThisPageOpen}
           className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900"
         >
           {m.docs_on_this_page()}
@@ -344,7 +385,7 @@ function DocumentationPage() {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div id="docs-mobile-menu" className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
             <DocsNav
               sections={toc}
@@ -357,12 +398,12 @@ function DocumentationPage() {
 
       {/* Mobile "On this page" Drawer */}
       {mobileOnThisPageOpen && (
-        <div className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div id="docs-mobile-toc" className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
-            <MobileOnThisPage
+            <OnThisPage
               headings={headings}
               activeId={activeId}
-              onClose={() => setMobileOnThisPageOpen(false)}
+              onNavigate={() => setMobileOnThisPageOpen(false)}
             />
           </div>
         </div>
@@ -379,48 +420,14 @@ function DocumentationPage() {
 
             <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-97px)]">
               {(() => {
-                const copyButton = (
-                  <button
-                    type="button"
-                    onClick={copyMarkdown}
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    {copied ? (
-                      <>
-                        <svg
-                          className="h-4 w-4 text-green-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M5 13l4 4L19 7"
-                          />
-                        </svg>
-                        {m.docs_copied()}
-                      </>
-                    ) : (
-                      <>
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                          />
-                        </svg>
-                        {m.docs_copy_markdown()}
-                      </>
-                    )}
-                  </button>
+                const pageUrl = `${SITE_URL}${withLocalePrefix(`/docs/${doc.slug}`, locale)}`;
+                const pageActions = (
+                  <PageActions
+                    key={pageUrl}
+                    pageUrl={pageUrl}
+                    markdownUrl={`${pageUrl}.md`}
+                    markdown={docsMarkdown(rawMarkdown, doc.slug, locale)}
+                  />
                 );
 
                 const hasH1 = /^<h1[\s>]/i.test(markdown.trim());
@@ -439,7 +446,7 @@ function DocumentationPage() {
                           className="marketplace-markdown w-full flex-1 min-w-0 break-words [&>h1]:!mt-0 [&>h1]:!pt-0"
                           dangerouslySetInnerHTML={{ __html: h1Html }}
                         />
-                        {copyButton}
+                        {pageActions}
                       </div>
                       <div
                         className="marketplace-markdown pb-2.5"
@@ -460,7 +467,7 @@ function DocumentationPage() {
                 return (
                   <>
                     <div className="flex justify-end pt-4 pb-2">
-                      {copyButton}
+                      {pageActions}
                     </div>
                     <div
                       className="marketplace-markdown pb-2.5"
@@ -533,11 +540,11 @@ function DocsNav({
   onNavigate?: () => void;
 }) {
   return (
-    <div>
+    <nav aria-label={m.docs_nav_aria()}>
       <div className="flex flex-col gap-1 text-sm text-slate-700">
         {sections.map((section, index) => (
           <div key={section.title} className={index === 0 ? "pt-4" : "pt-8"}>
-            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
               {section.title}
             </p>
             <div className="flex flex-col gap-1">
@@ -563,90 +570,58 @@ function DocsNav({
           </div>
         ))}
       </div>
-    </div>
+    </nav>
   );
 }
 
 function OnThisPage({
   headings,
   activeId,
+  onNavigate,
 }: {
-  headings: DocHeading[];
+  headings: DocsHeading[];
   activeId: string;
+  onNavigate?: () => void;
 }) {
   if (headings.length === 0) return null;
 
   return (
-    <div className="text-sm text-slate-700">
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+    <nav aria-label={m.docs_on_this_page()} className="text-sm text-slate-700">
+      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
         {m.docs_on_this_page()}
       </p>
       <div className="flex flex-col">
         {headings.map((heading) => {
           const isActive = heading.id === activeId;
           const indent =
-            heading.level === 3 ? "pl-3" : heading.level === 2 ? "pl-1" : "";
+            heading.level === 3
+              ? "pl-6"
+              : heading.level === 2
+                ? "pl-4"
+                : "pl-3";
           return (
-            <button
+            <a
               key={heading.id}
-              type="button"
-              className={`text-left text-sm py-1 border-l-2 pl-3 transition-colors ${indent} ${
+              href={`#${heading.id}`}
+              className={`border-l-2 py-1 text-left text-sm transition-colors ${indent} ${
                 isActive
-                  ? "border-blue-500 text-slate-900 font-medium"
-                  : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+                  ? "border-brand-bright font-medium text-slate-900"
+                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900"
               }`}
-              onClick={() => scrollToAnchor(heading.id)}
-            >
-              {heading.text}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function MobileOnThisPage({
-  headings,
-  activeId,
-  onClose,
-}: {
-  headings: DocHeading[];
-  activeId: string;
-  onClose: () => void;
-}) {
-  if (headings.length === 0) return null;
-
-  return (
-    <div className="text-sm text-slate-700">
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        {m.docs_on_this_page()}
-      </p>
-      <div className="flex flex-col">
-        {headings.map((heading) => {
-          const isActive = heading.id === activeId;
-          const indent =
-            heading.level === 3 ? "pl-3" : heading.level === 2 ? "pl-1" : "";
-          return (
-            <button
-              key={heading.id}
-              type="button"
-              className={`text-left text-sm py-2 border-l-2 pl-3 transition-colors ${indent} ${
-                isActive
-                  ? "border-blue-500 text-slate-900 font-medium"
-                  : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
-              }`}
-              onClick={() => {
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                window.history.pushState(null, "", `#${heading.id}`);
                 scrollToAnchor(heading.id);
-                onClose();
+                onNavigate?.();
               }}
             >
               {heading.text}
-            </button>
+            </a>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }
 
@@ -680,7 +655,7 @@ function DocsPageNavigation({
             params={{ slug: prevPage.slug }}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
           >
-            <span className="text-sm text-slate-400">{m.docs_previous()}</span>
+            <span className="text-sm text-slate-600">{m.docs_previous()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {prevPage.title ?? prevPage.slug}
             </span>
@@ -694,7 +669,7 @@ function DocsPageNavigation({
             params={{ slug: nextPage.slug }}
             className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
           >
-            <span className="text-sm text-slate-400">{m.docs_next()}</span>
+            <span className="text-sm text-slate-600">{m.docs_next()}</span>
             <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
               {nextPage.title ?? nextPage.slug}
             </span>
@@ -718,57 +693,4 @@ function scrollToAnchor(anchor: string) {
 function getDocsGithubLink(relativePath: string) {
   const sanitized = relativePath.replace(/^[./]+/, "");
   return `https://github.com/generaltranslation/inlang/blob/main/docs/${sanitized}`;
-}
-
-function extractHeadingsAndInjectIds(html: string): {
-  html: string;
-  headings: DocHeading[];
-} {
-  const headings: DocHeading[] = [];
-  const headingRegex = /<h([1-2])([^>]*)>(.*?)<\/h\1>/gis;
-  const updatedHtml = html.replace(
-    headingRegex,
-    (_match, level, attrs, inner) => {
-      const text = decodeHtmlEntities(stripHtml(String(inner))).trim();
-      const id = slugifyHeading(text);
-      headings.push({ id, text, level: Number(level) });
-      const cleanAttrs = String(attrs).replace(/\s+id=(["']).*?\1/i, "");
-      return `<h${level}${cleanAttrs} id="${id}">${inner}</h${level}>`;
-    },
-  );
-  return { html: updatedHtml, headings };
-}
-
-function stripHtml(value: string) {
-  return value.replace(/<[^>]*>/g, "");
-}
-
-function decodeHtmlEntities(value: string) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ");
-}
-
-function slugifyHeading(value: string) {
-  return value
-    .toLowerCase()
-    .replaceAll(" ", "-")
-    .replaceAll("/", "")
-    .replace("#", "")
-    .replaceAll("(", "")
-    .replaceAll(")", "")
-    .replaceAll("?", "")
-    .replaceAll(".", "")
-    .replaceAll("@", "")
-    .replaceAll(
-      /([\uE000-\uF8FF]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDDFF])/g,
-      "",
-    )
-    .replaceAll("✂", "")
-    .replaceAll(":", "")
-    .replaceAll("'", "");
 }

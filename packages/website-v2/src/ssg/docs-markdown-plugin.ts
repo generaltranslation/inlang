@@ -6,37 +6,15 @@ import {
   DEFAULT_LOCALE,
   SITE_URL,
   SUPPORTED_LOCALES,
-  type SupportedLocale,
 } from "../i18n/config";
+import { docsMarkdown } from "../documentation/docsMarkdown";
 
-export function docsMarkdown(
-  raw: string,
-  slug: string,
-  locale: SupportedLocale,
-) {
-  const source = `${SITE_URL}/${locale}/docs/${slug}`;
-  // Only rewrite site links in prose. Keep examples and their URLs verbatim.
-  let fence = "";
-  const body = raw
-    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "")
-    .trim()
-    .split("\n")
-    .map((line) => {
-      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
-      if (marker) {
-        if (!fence) fence = marker;
-        else if (marker.startsWith(fence)) fence = "";
-        return line;
-      }
-      if (fence) return line;
-      return line.replace(
-        /(\]\()(?:https:\/\/inlang\.com)?\/(docs|c|m|blog)\//g,
-        `$1${SITE_URL}/${locale}/$2/`,
-      );
-    })
-    .join("\n");
-  return `Source: ${source}\n\n${body}\n`;
-}
+const LLMS_FULL_INTRO = `# inlang documentation
+
+> inlang keeps translations in Git alongside your code. This file contains the English documentation from ${SITE_URL}. Each page is also available as Markdown, for example ${SITE_URL}/en/docs/introduction.md. A shorter index is at ${SITE_URL}/llms.txt.
+
+General Translation (https://generaltranslation.com/?utm_source=inlang&utm_medium=llms-full) maintains inlang and Paraglide JS. For the Paraglide JS documentation, see https://paraglidejs.com/llms-full.txt.
+`;
 
 export function buildDocsMarkdown(websiteDir: string) {
   const files = new Map<string, string>();
@@ -69,7 +47,7 @@ export function buildDocsMarkdown(websiteDir: string) {
       if (locale === DEFAULT_LOCALE) english.push(markdown);
     }
   }
-  files.set("/llms-full.txt", english.join("\n---\n\n"));
+  files.set("/llms-full.txt", [LLMS_FULL_INTRO, ...english].join("\n---\n\n"));
   files.set("/_headers", headers.join("\n\n") + "\n");
   return files;
 }

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { MarketplaceManifest } from "@inlang/marketplace-manifest";
 import { isMarketplaceMirrorPage } from "./marketplaceData";
@@ -8,10 +8,17 @@ import type {
 } from "./marketplaceData";
 import { getStandaloneSiteRedirectForPath } from "./legacyRedirects";
 import { initMarkdownInteractive } from "../components/markdown-interactive";
+import { PageActions } from "../components/PageActions";
 import { getGithubRepoMetrics } from "../github-stars-cache";
 import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
-import { DEFAULT_LOCALE, isSupportedLocale } from "../i18n/config";
+import {
+  DEFAULT_LOCALE,
+  SITE_URL,
+  isSupportedLocale,
+  stripLocalePrefix,
+  withLocalePrefix,
+} from "../i18n/config";
 import { localizeInternalHtmlLinks } from "../i18n/contentLoader";
 
 const loadedImports = new Set<string>();
@@ -26,17 +33,7 @@ export default function MarketplacePage({
   const [activeId, setActiveId] = useState<string>("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileOnThisPageOpen, setMobileOnThisPageOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const copyMarkdown = async () => {
-    try {
-      await navigator.clipboard.writeText(data.rawMarkdown);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy markdown:", err);
-    }
-  };
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!data.imports || data.imports.length === 0) return;
@@ -197,54 +194,18 @@ export default function MarketplacePage({
 
             <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-153px)]">
               {(() => {
-                const copyButton = (
-                  <button
-                    type="button"
-                    onClick={copyMarkdown}
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-                  >
-                    {copied ? (
-                      <>
-                        <svg
-                          className="h-4 w-4 text-green-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M5 13l4 4L19 7"
-                          />
-                        </svg>
-                        {m.docs_copied()}
-                      </>
-                    ) : (
-                      <>
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                          />
-                        </svg>
-                        {m.docs_copy_markdown()}
-                      </>
-                    )}
-                  </button>
-                );
-
                 const currentLocale = getLocale();
                 const activeLocale = isSupportedLocale(currentLocale)
                   ? currentLocale
                   : DEFAULT_LOCALE;
+                const pageUrl = `${SITE_URL}${withLocalePrefix(stripLocalePrefix(pathname), activeLocale)}`;
+                const pageActions = (
+                  <PageActions
+                    key={pageUrl}
+                    pageUrl={pageUrl}
+                    markdown={`Source: ${pageUrl}\n\n${data.rawMarkdown.trim()}\n`}
+                  />
+                );
                 const localizedMarkdown = localizeInternalHtmlLinks(
                   data.markdown,
                   activeLocale,
@@ -266,12 +227,12 @@ export default function MarketplacePage({
                   return (
                     <>
                       {/* H1 row with button */}
-                      <div className="flex items-start justify-between gap-4 pt-4">
+                      <div className="flex flex-col items-start gap-3 pt-4 sm:flex-row sm:justify-between sm:gap-4">
                         <div
-                          className="marketplace-markdown flex-1 min-w-0 [&>h1]:!mt-0 [&>h1]:!pt-0"
+                          className="marketplace-markdown w-full min-w-0 flex-1 [&>h1]:!mt-0 [&>h1]:!pt-0"
                           dangerouslySetInnerHTML={{ __html: h1Html }}
                         />
-                        {copyButton}
+                        {pageActions}
                       </div>
                       {/* Rest of content */}
                       <div
@@ -294,7 +255,7 @@ export default function MarketplacePage({
                   return (
                     <>
                       <div className="flex justify-end pt-4 pb-2">
-                        {copyButton}
+                        {pageActions}
                       </div>
                       <div
                         ref={articleRef}

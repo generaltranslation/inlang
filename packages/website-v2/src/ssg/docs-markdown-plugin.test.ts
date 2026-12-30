@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import { buildDocsMarkdown, docsMarkdown } from "./docs-markdown-plugin";
+import { docsMarkdown } from "../documentation/docsMarkdown";
+import { buildDocsMarkdown } from "./docs-markdown-plugin";
 import { SUPPORTED_LOCALES } from "../i18n/config";
 import toc from "../../../../docs/table_of_contents.json";
 
@@ -12,6 +13,7 @@ it("publishes every doc with its localized canonical and one English entry in ll
     fileURLToPath(new URL("../../", import.meta.url)),
   );
   const full = files.get("/llms-full.txt")!;
+  expect(full.startsWith("# inlang documentation\n")).toBe(true);
   for (const { slug } of toc.flatMap((section) => section.pages)) {
     for (const locale of SUPPORTED_LOCALES) {
       const path = `/${locale}/docs/${slug}`;

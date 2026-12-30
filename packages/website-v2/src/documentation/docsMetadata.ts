@@ -34,3 +34,46 @@ export function getDocDescription({
 
   return extractMarkdownDescription(rawMarkdown);
 }
+
+/** Breadcrumb and article structured data for a docs page. */
+export function buildDocsJsonLd({
+  title,
+  description,
+  url,
+  homeUrl,
+  image,
+  locale,
+}: {
+  title: string;
+  description?: string;
+  url: string;
+  homeUrl: string;
+  image: string;
+  locale: string;
+}) {
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "inlang", item: homeUrl },
+        { "@type": "ListItem", position: 2, name: title, item: url },
+      ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: title,
+      ...(description ? { description } : {}),
+      url,
+      image,
+      inLanguage: locale,
+      publisher: {
+        "@type": "Organization",
+        "@id": "https://generaltranslation.com/#organization",
+        name: "General Translation",
+        url: "https://generaltranslation.com",
+      },
+    },
+  ];
+}
