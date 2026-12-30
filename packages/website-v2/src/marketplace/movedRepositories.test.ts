@@ -30,6 +30,16 @@ describe("rewriteMovedRepositoryLinks", () => {
     );
   });
 
+  it("loads the XCStrings badge from the branch that still hosts it", () => {
+    expect(
+      rewriteMovedRepositoryLinks(
+        "https://cdn.jsdelivr.net/gh/opral/monorepo@main/inlang/assets/md-badges/inlang.svg",
+      ),
+    ).toBe(
+      "https://cdn.jsdelivr.net/gh/generaltranslation/inlang@inlang-v1/inlang/assets/md-badges/inlang.svg",
+    );
+  });
+
   it("leaves repositories and packages that did not move", () => {
     const unchanged = [
       "https://github.com/opral/lix/issues/239",

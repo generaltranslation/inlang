@@ -30,8 +30,14 @@ const movedRepositoryPattern = new RegExp(
  * `opral/lix` or the `@opral/markdown-wc` package, are left as they are.
  */
 export function rewriteMovedRepositoryLinks(text: string): string {
-  return text.replace(
-    movedRepositoryPattern,
-    (_match, repo: string) => `generaltranslation/${movedRepositories[repo]}`,
-  );
+  return text
+    .replace(
+      movedRepositoryPattern,
+      (_match, repo: string) => `generaltranslation/${movedRepositories[repo]}`,
+    )
+    // The XCStrings README uses the legacy badge, which only exists on inlang-v1.
+    .replaceAll(
+      "https://cdn.jsdelivr.net/gh/generaltranslation/inlang@main/inlang/assets/md-badges/inlang.svg",
+      "https://cdn.jsdelivr.net/gh/generaltranslation/inlang@inlang-v1/inlang/assets/md-badges/inlang.svg",
+    );
 }
