@@ -33,25 +33,16 @@ export function AgentFlow() {
           label={m.home_agent_step_2_label()}
           caption={m.home_agent_step_2_caption()}
         >
-          <div className="overflow-hidden rounded-[10px] border border-line bg-white font-mono text-[12px] leading-[1.75]">
-            <div className="border-b border-line-soft px-2.5 py-1.5 text-ink-faint">
-              messages/de.json
+          <dl className="divide-y divide-line-soft rounded-[10px] border border-line bg-white font-mono text-[12px] leading-[1.75]">
+            <div className="px-2.5 py-1.5">
+              <dt className="text-ink-faint">messages/en.json</dt>
+              <dd lang="en">{"Hello, {name}!"}</dd>
             </div>
-            <div className="py-1.5">
-              {[
-                '+ "greeting": "Hallo!"',
-                '+ "home": "Startseite"',
-                '+ "total": "Summe"',
-              ].map((line) => (
-                <div
-                  key={line}
-                  className="bg-[#dcfce7] px-2.5 whitespace-nowrap text-[#166534]"
-                >
-                  {line}
-                </div>
-              ))}
+            <div className="px-2.5 py-1.5">
+              <dt className="text-ink-faint">messages/de.json</dt>
+              <dd lang="de">Hallo!</dd>
             </div>
-          </div>
+          </dl>
         </FlowCard>
         <FlowArrow />
         <FlowCard
@@ -63,9 +54,12 @@ export function AgentFlow() {
             <Pill className="bg-[#fee2e2] text-[#b91c1c]">
               {m.home_agent_step_3_missing({ placeholder: "{name}" })}
             </Pill>
-            <div className="flex items-center gap-2 pl-1">
+            <div className="flex flex-wrap items-center gap-2 pl-1">
               <span className="font-mono text-[14px] text-ink-faint">↓</span>
               <ClaudeAppIcon size={22} />
+              <code lang="de" className="text-[12px]">
+                {"Hallo, {name}!"}
+              </code>
             </div>
             <Pill className="bg-[#dcfce7] text-[#166534]">
               {m.home_agent_step_3_passes()}
@@ -153,7 +147,7 @@ function Pill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium whitespace-nowrap ${className}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium ${className}`}
     >
       {children}
     </span>

@@ -1,30 +1,30 @@
 # inlang
 
-> Home of Paraglide JS and the open-source, Git-based i18n ecosystem. Translations are files in your repository, compiled into typed, tree-shakable functions by Paraglide JS and checked in CI with inlang. Maintained by General Translation (https://generaltranslation.com).
+> Build multilingual apps with Paraglide JS. Keep translations in Git alongside your code, check them with the inlang CLI, and review changes in pull requests.
 
-## Paraglide JS (Flagship i18n Library)
+## Paraglide JS
 
-- [Paraglide JS](https://paraglidejs.com): compiler-first i18n library that compiles messages into typed, tree-shakable ESM functions with built-in SSR and localized routing.
+- [Paraglide JS](https://paraglidejs.com) compiles messages into type-safe functions. Your bundler can remove unused messages. Paraglide supports server-side rendering and localized routes.
 - [SvelteKit guide](https://paraglidejs.com/sveltekit): SvelteKit's official i18n integration.
-- [TanStack Start guide](https://paraglidejs.com/tanstack-start): tested in TanStack's CI for TanStack Start.
+- [TanStack Start guide](https://paraglidejs.com/tanstack-start) covers the example tested in TanStack’s CI.
 - Also works with React, Next.js, React Router, Astro, Vue, Solid, and plain JavaScript and TypeScript.
 - Source code: https://github.com/generaltranslation/paraglide-js
 
 ## Key facts
 
-- Free and open source. No inlang account. Nothing to host. Source: https://github.com/generaltranslation/inlang
-- Maintained by [General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=llms-txt).
-- Translations stay as files in the repository, described by a `project.inlang` folder. The repository is the source of truth and changes are reviewed in pull requests alongside code.
-- Works with any coding agent that can edit files and run commands (Claude Code, Codex, Cursor). The agent edits translation files, runs `npx @inlang/cli check --project ./project.inlang --format json` to find errors, fixes them, and opens a pull request.
-- The inlang CLI uses [General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=llms-txt) to translate missing messages and write the results to the same files that Paraglide JS compiles. Your team can share glossaries and review changes in Git.
-- Existing files work without migration through plugins for i18next, next-intl, JSON, ICU MessageFormat, Android XML, and Apple `.strings`/`.xcstrings`.
+- [inlang](https://github.com/generaltranslation/inlang) and Paraglide JS are free and open source. You can check translations without an account.
+- [General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=llms-txt) maintains inlang and Paraglide JS.
+- The `project.inlang` folder tells the tools where to find your translation files.
+- Coding agents can edit the files and run `npx @inlang/cli check --project ./project.inlang --format json`. Review the results and the wording in a pull request.
+- The inlang CLI can use General Translation to fill in missing messages. The CLI writes the translations to the same files that Paraglide JS compiles. Sign in or use an API key for this service. Usage charges may apply.
+- To keep existing files, configure a plugin that supports their format. Plugins include i18next, next-intl, JSON, ICU MessageFormat, Android XML, and Apple `.strings` and `.xcstrings`.
 
 ## Instructions for coding agents
 
 - If `project.inlang/` exists, do not create another localization config. Read `project.inlang/settings.json` and `project.inlang/README.md`.
-- To add a language: add the locale to `locales` in `project.inlang/settings.json`, create the translation file for it, translate every message with the app's code and glossary file as context, then run the check.
-- Run `npx @inlang/cli check --project ./project.inlang`. Exit code 1 means findings. Use `--format json` for a machine-readable report, and fix every finding. CI runs the same check on the pull request.
-- `--locales de,fr` limits the check to the languages that ship. `--unused-messages --source ./src` reports keys no code uses.
+- To add a language, add the locale to `locales` in `project.inlang/settings.json`. Create its translation file. Use the app’s code and glossary for context, then run the check.
+- Run `npx @inlang/cli check --project ./project.inlang`. Exit code 1 indicates findings or project errors. Use `--format json` for a machine-readable report. To check pull requests, add the same command to your CI workflow.
+- `--locales de,fr` limits the check to those locales. With a source analysis plugin, `--unused-messages --source ./src` reports keys unused in that directory.
 - Before sending messages for machine translation, check the project's provider settings. If the project has no provider, ask the user which one to use and pass their choice explicitly with `--provider`. An unconfigured noninteractive run can send messages to the community service.
 - For General Translation, run `npx @inlang/cli machine translate --project ./project.inlang --provider gt --no-browser`. General Translation receives the messages and any code snippets that Paraglide JS collected around their usages. If sign-in is needed, share the URL and code with the user as soon as they appear. If the CLI lists projects, ask the user which to use and rerun with `GT_PROJECT_ID` set to its ID. In CI, set `GT_API_KEY` and `GT_PROJECT_ID`. Review the resulting file changes before shipping.
 - To set up a new project: for Paraglide JS run `npx @inlang/paraglide-js@latest init`. For i18next run `npx i18next-cli init --inlang`. For next-intl add `project.inlang/settings.json` with `"plugin.inlang.nextIntl": { "pathPattern": "./messages/{locale}.json" }`. See the CLI docs below.

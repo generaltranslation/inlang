@@ -119,6 +119,9 @@ export function DownloadsChart() {
   const areaPath = `${linePath} L${VW} ${VH} L0 ${VH} Z`;
   const last = points[points.length - 1];
   const latest = allWeeks[allWeeks.length - 1];
+  const latestDate = latest
+    ? formatDay(new Date(`${latest.weekEnding}T00:00:00Z`), intlLocale)
+    : "";
 
   const onMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     const wrap = wrapRef.current;
@@ -150,6 +153,7 @@ export function DownloadsChart() {
                 ·{" "}
                 {m.home_adoption_last_week({
                   count: formatCount(latest.downloads),
+                  date: latestDate,
                 })}
               </>
             )}
@@ -276,16 +280,13 @@ export function DownloadsChart() {
         <div className="mt-2 flex items-baseline justify-between border-t border-line-soft pt-2.5 font-mono text-xs text-ink-faint">
           <span>
             {data[0] &&
-              formatMonth(weekStart(data[0].weekEnding), intlLocale).toLowerCase()}
+              formatMonth(
+                weekStart(data[0].weekEnding),
+                intlLocale,
+              ).toLowerCase()}
           </span>
-          <span>
-            {latest &&
-              m.home_adoption_through({
-                date: formatDay(
-                  new Date(`${latest.weekEnding}T00:00:00Z`),
-                  intlLocale,
-                ),
-              })}
+          <span className="text-right">
+            {latest && m.home_adoption_through({ date: latestDate })}
           </span>
         </div>
       </div>

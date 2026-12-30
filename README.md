@@ -47,9 +47,9 @@ you ask  →  agent translates  →  inlang check  →  you review
    npx @inlang/cli check --project ./project.inlang
    ```
 
-4. CI runs the same check on the pull request. You review and merge.
+4. Add the same check to your CI workflow. Review the translations and check results in the pull request before you merge.
 
-The check exits with code 1 on findings. Use `--format json` for a machine-readable report. It finds missing and empty translations, missing variables, missing plural forms and unused messages (`--unused-messages --source ./src`). It checks structure, so you review the wording in the pull request.
+The CLI checks for missing or empty translations, missing variables and missing plural forms. With a plugin that reads your source code, it can also find unused messages (`--unused-messages --source ./src`). It exits with code 1 on findings. Use `--format json` for a machine-readable report.
 
 To translate missing messages with General Translation, run `npx @inlang/cli machine translate --project ./project.inlang --provider gt`. See the [CLI documentation](https://inlang.com/m/2qj2w8pu/app-inlang-cli) for setup instructions.
 
