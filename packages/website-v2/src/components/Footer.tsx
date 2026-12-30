@@ -108,7 +108,7 @@ export default function Footer() {
     <footer className="w-full border-t border-slate-200 bg-slate-50">
       <div className="mx-auto flex max-w-7xl flex-row flex-wrap-reverse gap-10 px-6 py-16 sm:gap-x-0 md:gap-y-10 xl:gap-0">
         {/* Brand column */}
-        <div className="flex w-full flex-col gap-3 md:w-1/4">
+        <div className="flex w-full flex-col gap-3 md:w-1/4 md:pr-5">
           <Link to="/" className="flex w-fit items-center">
             <img
               className="h-9 w-9"

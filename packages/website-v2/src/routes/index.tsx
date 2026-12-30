@@ -7,9 +7,7 @@ import { FinalCta } from "../components/home/FinalCta";
 import { Hero } from "../components/home/Hero";
 import { EcosystemSection, PluginsSection } from "../components/home/Plugins";
 import { Proof } from "../components/home/Proof";
-import { TmsSection } from "../components/home/TmsSection";
 import { TranslatorsSection } from "../components/home/TranslatorsSection";
-import { WhenToUse } from "../components/home/WhenToUse";
 import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
 import {
@@ -42,10 +40,7 @@ export const Route = createFileRoute("/")({
         description: siteDescription,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         sameAs: [
-          "https://paraglidejs.com",
           "https://github.com/generaltranslation/inlang",
-          "https://www.linkedin.com/company/paraglidejs/",
-          "https://x.com/paraglidejs",
           "https://www.npmjs.com/package/@inlang/sdk",
         ],
       },
@@ -106,12 +101,10 @@ function LandingPage() {
       <Hero stars={stars} />
       <Proof />
       <EcosystemSection />
-      <TmsSection />
       <AgentFlow />
       <PluginsSection />
       <TranslatorsSection />
       <DownloadsChart />
-      <WhenToUse />
       <Faq />
       <FinalCta />
     </div>
