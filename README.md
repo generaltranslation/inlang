@@ -29,20 +29,9 @@
 
 ---
 
-inlang is an open-source translation management system (TMS) that lives in your Git repository. Translations are plain files in your repo. There is no server to host and no vendor database.
+inlang is an open-source translation management system that keeps your translations in Git. [General Translation](https://generaltranslation.com/) maintains inlang and [Paraglide JS](https://paraglidejs.com).
 
-Your coding agent translates the files with your code as context, runs `inlang check`, fixes failures and opens a pull request. Translators edit in [Fink](https://fink.inlang.com), a web editor. You review the pull request.
-
-## What is a translation management system?
-
-A TMS stores an app's translations and manages how they are edited and reviewed. Most TMSs are hosted web apps. inlang keeps translations as files in your repo, where AI agents can read, edit and check them.
-
-|                              | Hosted TMS                                                                        | inlang                                           |
-| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| **Who does the work**        | People work in the vendor's app. Agents use the vendor's API.                     | AI agents do the work. You review it.            |
-| **Where translations live**  | In a vendor's database. The vendor keeps the main copy and syncs it to your repo. | In your Git repo. Plain files. Nothing to host.  |
-| **How mistakes are caught**  | Reviewers proofread in the vendor app.                                            | `inlang check` finds errors. AI agents fix them. |
-| **How changes are reviewed** | In a separate vendor app, apart from code review.                                 | In a pull request.                               |
+The inlang CLI can translate missing messages with General Translation and save them to your files. Translators can edit those files in [Fink](https://fink.inlang.com). You review changes in a pull request, and Paraglide JS compiles the messages into type-safe functions.
 
 ## AI agents handle your translations, with guardrails
 
@@ -62,7 +51,7 @@ you ask  →  agent translates  →  inlang check  →  you review
 
 The check exits with code 1 on findings. Use `--format json` for a machine-readable report. It finds missing and empty translations, missing variables, missing plural forms and unused messages (`--unused-messages --source ./src`). It checks structure, so you review the wording in the pull request.
 
-Machine translation is optional. `npx @inlang/cli machine translate --project ./project.inlang` adds translations with a provider you configure. See the [CLI documentation](https://inlang.com/m/2qj2w8pu/app-inlang-cli) for provider setup.
+To translate missing messages with General Translation, run `npx @inlang/cli machine translate --project ./project.inlang --provider gt`. See the [CLI documentation](https://inlang.com/m/2qj2w8pu/app-inlang-cli) for setup instructions.
 
 ## Translators edit in the browser
 
@@ -107,20 +96,6 @@ Fink · Sherlock · CLI · Paraglide · your own tool
 ```
 
 An inlang project describes messages, variants, locales and settings. Plugins connect that model to the files your app uses. Tools use the [SDK](https://www.npmjs.com/package/@inlang/sdk) instead of each building its own parser and project model.
-
-## When to use inlang
-
-Use inlang if:
-
-- Your app's text lives in your repo: i18next, next-intl, Paraglide JS, JSON, iOS or Android files.
-- Developers and AI agents do most of the translation work.
-- You want translation changes reviewed in pull requests and checked in CI.
-
-Use Crowdin or Lokalise if:
-
-- You manage agencies or freelancers in one tool.
-- Your translators cannot use a GitHub account.
-- Your text lives in a CMS, not in code.
 
 ## Get started
 

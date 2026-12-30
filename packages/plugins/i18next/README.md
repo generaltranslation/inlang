@@ -22,8 +22,6 @@ If you're using i18next for internationalization, this plugin lets you:
 
 The plugin reads and writes i18next JSON files, preserving your existing file structure (nested or flat keys, namespaces, plurals). It also tells Sherlock how to detect `t()` function calls in your code so you see inline translation previews.
 
-If you use [locize](https://locize.com/) as a hosted TMS for i18next, you can keep using the same i18next resources. The plugin lets inlang tools work alongside that setup.
-
 ## Find unused keys
 
 `inlang check --unused-messages` reads your source code and reports keys that no code uses. It understands `t("key")` from `useTranslation`, `getFixedT` and `i18next.t`, `$t("key")` of i18next-vue, `<Trans i18nKey="key">`, `<Translation>`, namespaces (`useTranslation("ns")`, `"ns:key"` and the `ns` option), plurals and context.
