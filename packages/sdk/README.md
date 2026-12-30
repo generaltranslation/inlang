@@ -38,7 +38,7 @@ Messages, variants, and locale data live in the `.inlang` database. External tra
 - 🖊️ **CRUD API**: Read, write, and query messages with SQL.
 - 🧩 **Plugin System**: Connect external translation files to the shared message structure.
 - 📦 **Import/Export**: Import and export messages in formats like JSON, XLIFF, and i18next.
-- [<img src="https://raw.githubusercontent.com/generaltranslation/inlang/refs/heads/main/lix/assets/lix-icon.svg" width="20" height="12" alt="Lix Icon">**Version control via lix**](https://lix.dev/): File-level history, merging, change proposals, reviews, and automation.
+- [**Version control via lix**](https://lix.dev/): File-level history, merging, change proposals, reviews, and automation.
 
 ### Core data model
 

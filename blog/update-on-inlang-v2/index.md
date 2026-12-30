@@ -25,8 +25,6 @@ As a sneak peek of what’s coming with v2, check out the Fink v2 demo [https://
 
 Unbeknown to many of you, inlang has been built on version control via lix over the past two years. You probably ask yourself right now: “What is lix?”.
 
-You can try out a CSV file demo of lix [here](https://csv.lix.opral.com/).
-
 Lix is a version control system, a new technology that allows controlling changes in various file formats, such as .csv, .inlang, music, video, architecture, .cad, and more. Controlling changes refers to workflows like change tracking, automation pipelines (CI/CD), or review systems. 
 
 ## Inlang needs version control via lix to succeed
