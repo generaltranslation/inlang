@@ -264,7 +264,7 @@ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
 /**
  * The paths an exported file is written to. `pathPattern` can be a string,
  * an array of strings, or a record mapping namespaces to patterns (e.g.
- * plugin-i18next). https://github.com/opral/inlang/issues/4356
+ * plugin-i18next). https://github.com/generaltranslation/inlang/issues/4356
  */
 function exportTargetPaths(args: {
 	projectPath: string;

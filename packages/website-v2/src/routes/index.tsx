@@ -6,10 +6,7 @@ import { Faq, getFaqs } from "../components/home/Faq";
 import { FinalCta } from "../components/home/FinalCta";
 import { Hero } from "../components/home/Hero";
 import { EcosystemSection, PluginsSection } from "../components/home/Plugins";
-import { Proof } from "../components/home/Proof";
-import { TmsSection } from "../components/home/TmsSection";
 import { TranslatorsSection } from "../components/home/TranslatorsSection";
-import { WhenToUse } from "../components/home/WhenToUse";
 import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
 import {
@@ -21,8 +18,7 @@ import {
   withLocalePrefix,
 } from "../i18n/config";
 
-const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+const ogImage = "https://inlang.com/images/og-image.png";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -43,7 +39,7 @@ export const Route = createFileRoute("/")({
         description: siteDescription,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         sameAs: [
-          "https://github.com/opral/inlang",
+          "https://github.com/generaltranslation/inlang",
           "https://www.npmjs.com/package/@inlang/sdk",
         ],
       },
@@ -67,13 +63,14 @@ export const Route = createFileRoute("/")({
         { property: "og:url", content: canonicalUrl },
         { property: "og:locale", content: OG_LOCALE_MAP[locale] },
         { property: "og:image", content: ogImage },
+        { property: "og:image:alt", content: m.home_social_image_alt() },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: ogImage },
-        { name: "twitter:image:alt", content: "inlang" },
+        { name: "twitter:image:alt", content: m.home_social_image_alt() },
         { name: "twitter:title", content: pageTitle },
         { name: "twitter:description", content: siteDescription },
-        { name: "twitter:site", content: "@inlanghq" },
-        { name: "twitter:creator", content: "@inlanghq" },
+        { name: "twitter:site", content: "@paraglidejs" },
+        { name: "twitter:creator", content: "@paraglidejs" },
       ],
       links: [
         ...buildLocalizedLinks("/", locale),
@@ -96,20 +93,17 @@ const formatStars = (count: number) => {
 };
 
 function LandingPage() {
-  const githubStars = getGithubStars("opral/inlang");
+  const githubStars = getGithubStars("generaltranslation/inlang");
   const stars = githubStars ? formatStars(githubStars) : "2k+";
 
   return (
     <div className="bg-paper text-ink">
       <Hero stars={stars} />
-      <Proof />
-      <TmsSection />
-      <AgentFlow />
-      <TranslatorsSection />
-      <PluginsSection />
       <EcosystemSection />
+      <AgentFlow />
+      <PluginsSection />
+      <TranslatorsSection />
       <DownloadsChart />
-      <WhenToUse />
       <Faq />
       <FinalCta />
     </div>

@@ -28,33 +28,32 @@ function yearlyDownloads(): string {
 /** Customer logos and the yearly npm download count. */
 export function Proof() {
   return (
-    <section className="mx-auto max-w-[1120px] px-4 pt-12 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5 border-y border-line py-6">
-        <ul className="flex flex-wrap items-center gap-x-7 gap-y-4">
-          {logos.map((logo) => (
-            <li key={logo.alt}>
-              <img
-                src={logo.src}
-                alt={logo.alt}
-                style={{ height: logo.height, maxWidth: logo.maxWidth ?? 120 }}
-                className="object-contain"
-              />
-            </li>
-          ))}
-          <li className="flex items-center gap-[7px] text-[19px] font-bold tracking-[-0.02em]">
+    <div className="mt-9 flex flex-col items-start gap-5 border-y border-line py-6">
+      {/* This width splits the logos into two similar rows on larger screens. */}
+      <ul className="flex max-w-[640px] flex-wrap items-center gap-x-7 gap-y-4">
+        {logos.map((logo) => (
+          <li key={logo.alt}>
             <img
-              src="/images/used-by/lovable.svg"
-              alt=""
-              className="h-5 w-auto"
+              src={logo.src}
+              alt={logo.alt}
+              style={{ height: logo.height, maxWidth: logo.maxWidth ?? 120 }}
+              className="object-contain"
             />
-            Lovable
           </li>
-        </ul>
-        <p className="text-[14px] text-ink-muted">
-          <span className="font-bold text-ink">{yearlyDownloads()}</span>{" "}
-          {m.home_proof_downloads_suffix()}
-        </p>
-      </div>
-    </section>
+        ))}
+        <li className="flex items-center gap-[7px] text-[19px] font-bold tracking-[-0.02em]">
+          <img
+            src="/images/used-by/lovable.svg"
+            alt=""
+            className="h-5 w-auto"
+          />
+          Lovable
+        </li>
+      </ul>
+      <p className="text-[14px] text-ink-muted">
+        <span className="font-bold text-ink">{yearlyDownloads()}</span>{" "}
+        {m.home_proof_downloads_suffix()}
+      </p>
+    </div>
   );
 }

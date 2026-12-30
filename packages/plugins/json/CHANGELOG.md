@@ -670,7 +670,7 @@
 
 ### Patch Changes
 
-- 6326e01e: fix: placeholder matching https://github.com/opral/inlang/issues/955
+- 6326e01e: fix: placeholder matching https://github.com/generaltranslation/inlang/issues/955
 
 ## 3.0.4
 

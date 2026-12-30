@@ -6,7 +6,13 @@
   "main": "./src/worker.ts",
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/*", "!/assets/*", "!/favicon/*", "!/images/*"]
+    "run_worker_first": [
+      "/*",
+      "!/@*",
+      "!/assets/*",
+      "!/favicon/*",
+      "!/images/*"
+    ]
   },
   "routes": [
     {

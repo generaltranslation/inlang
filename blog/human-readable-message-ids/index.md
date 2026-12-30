@@ -101,7 +101,7 @@ Popular i18n libraries have arrived at the same conclusion: auto-generated keys 
 
 FormatJS generates hash-based IDs during extraction using patterns like `[sha512:contenthash:base64:6]`, producing short identifiers like `hak27d`. Their reasoning: manually assigned IDs create collision issues and maintenance burden.
 
-See also [GitHub Issue #1892](https://github.com/opral/inlang/issues/1892) for our original design discussion on this topic.
+See also [GitHub Issue #1892](https://github.com/generaltranslation/inlang/issues/1892) for our original design discussion on this topic.
 
 ## Why This Happens
 
@@ -141,4 +141,4 @@ The `id` is stable. Plugins handle import/export to JSON, XLIFF, or whatever for
 
 _Related:_
 
-- [GitHub Issue #1892](https://github.com/opral/inlang/issues/1892) - Original design discussion
+- [GitHub Issue #1892](https://github.com/generaltranslation/inlang/issues/1892) - Original design discussion

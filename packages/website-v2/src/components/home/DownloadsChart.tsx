@@ -119,6 +119,9 @@ export function DownloadsChart() {
   const areaPath = `${linePath} L${VW} ${VH} L0 ${VH} Z`;
   const last = points[points.length - 1];
   const latest = allWeeks[allWeeks.length - 1];
+  const latestDate = latest
+    ? formatDay(new Date(`${latest.weekEnding}T00:00:00Z`), intlLocale)
+    : "";
 
   const onMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     const wrap = wrapRef.current;
@@ -150,12 +153,13 @@ export function DownloadsChart() {
                 ·{" "}
                 {m.home_adoption_last_week({
                   count: formatCount(latest.downloads),
+                  date: latestDate,
                 })}
               </>
             )}
           </p>
         </div>
-        <div className="inline-flex overflow-hidden rounded-lg border border-[#d9d5cc] bg-white">
+        <div className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-white">
           {ranges.map((r) => (
             <button
               key={r.key}
@@ -167,7 +171,7 @@ export function DownloadsChart() {
               }}
               className={`min-h-8 cursor-pointer px-3 py-[7px] font-mono text-[11px] leading-none transition-colors ${
                 range === r.key
-                  ? "bg-ink text-paper"
+                  ? "bg-brand text-paper"
                   : "bg-transparent text-ink-faint hover:text-ink"
               }`}
             >
@@ -197,16 +201,20 @@ export function DownloadsChart() {
                 y1={tick.y.toFixed(1)}
                 x2={VW}
                 y2={tick.y.toFixed(1)}
-                stroke="#eceae4"
+                stroke="var(--color-line-soft)"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <path d={areaPath} fill="rgba(14,116,144,0.10)" />
+            <path
+              d={areaPath}
+              fill="var(--color-brand-bright)"
+              fillOpacity="0.10"
+            />
             <path
               d={linePath}
               fill="none"
-              stroke="#0e7490"
+              stroke="var(--color-brand-bright)"
               strokeWidth="2.5"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -230,7 +238,7 @@ export function DownloadsChart() {
                 cy={hoveredPoint[1].toFixed(1)}
                 r="4.5"
                 fill="#ffffff"
-                stroke="#0e7490"
+                stroke="var(--color-brand-bright)"
                 strokeWidth="2"
               />
             )}
@@ -239,7 +247,7 @@ export function DownloadsChart() {
                 cx={last[0].toFixed(1)}
                 cy={last[1].toFixed(1)}
                 r="3.5"
-                fill="#0e7490"
+                fill="var(--color-brand-bright)"
               />
             )}
           </svg>
@@ -265,7 +273,7 @@ export function DownloadsChart() {
                   count: hovered.downloads.toLocaleString(intlLocale),
                 })}
               </span>
-              <span className="text-xs text-[#b8bdc4]">
+              <span className="text-xs text-slate-300">
                 {m.home_adoption_tooltip_week_of({
                   date: formatDay(weekStart(hovered.weekEnding), intlLocale),
                 })}
@@ -276,16 +284,13 @@ export function DownloadsChart() {
         <div className="mt-2 flex items-baseline justify-between border-t border-line-soft pt-2.5 font-mono text-xs text-ink-faint">
           <span>
             {data[0] &&
-              formatMonth(weekStart(data[0].weekEnding), intlLocale).toLowerCase()}
+              formatMonth(
+                weekStart(data[0].weekEnding),
+                intlLocale,
+              ).toLowerCase()}
           </span>
-          <span>
-            {latest &&
-              m.home_adoption_through({
-                date: formatDay(
-                  new Date(`${latest.weekEnding}T00:00:00Z`),
-                  intlLocale,
-                ),
-              })}
+          <span className="text-right">
+            {latest && m.home_adoption_through({ date: latestDate })}
           </span>
         </div>
       </div>

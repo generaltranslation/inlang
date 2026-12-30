@@ -270,7 +270,7 @@ Markdown paragraph.
       publisherLink: "https://inlang.com",
       publisherIcon: "https://example.com/icon.png",
       license: "Apache-2.0",
-      repository: "https://github.com/opral/inlang",
+      repository: "https://github.com/generaltranslation/inlang",
       website: "https://inlang.com",
     });
 
@@ -288,7 +288,10 @@ Markdown paragraph.
       },
       image: "https://example.com/og.png",
       license: "Apache-2.0",
-      sameAs: ["https://inlang.com", "https://github.com/opral/inlang"],
+      sameAs: [
+        "https://inlang.com",
+        "https://github.com/generaltranslation/inlang",
+      ],
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web",
     });

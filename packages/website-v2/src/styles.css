@@ -1,22 +1,46 @@
 @import "tailwindcss";
 @import "./markdown.css";
 
+/* Keep the first paint's line breaks if Inter arrives late. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("inter-ui/variable/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("inter-ui/variable/InterVariable-Italic.woff2") format("woff2");
+}
+
 @theme {
-  --color-paper: #fbfaf7;
-  --color-ink: #15171b;
-  --color-ink-secondary: #3d4148;
-  --color-ink-muted: #4c5157;
-  --color-ink-faint: #5f646b;
-  --color-line: #e6e2d9;
-  --color-line-soft: #eceae4;
-  --color-panel: #e8f1f2;
-  --color-panel-line: #dbe8eb;
-  --color-panel-soft: #f3f9fa;
+  --color-paper: #ffffff;
+  --color-ink: var(--color-slate-900);
+  --color-ink-secondary: var(--color-slate-700);
+  --color-ink-muted: var(--color-slate-600);
+  --color-ink-faint: #58677c;
+  --color-line: var(--color-slate-200);
+  --color-line-soft: var(--color-slate-100);
+
+  /* Paraglide canopy colors, with deeper oranges for text on light surfaces. */
+  --color-brand: #c8400c;
+  --color-brand-strong: #a52f0c;
+  --color-brand-bright: #e55027;
+  --color-brand-gold: #ffbd54;
+  --color-panel: #fff0e4;
+  --color-panel-line: #fed6bb;
+  --color-panel-soft: #fff8f2;
+  --color-panel-wire: #d78759;
 }
 
 body {
   @apply m-0;
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: none;
   color: #1f2328;
   background-color: #ffffff;
   -webkit-font-smoothing: antialiased;
@@ -31,4 +55,21 @@ code {
 
 .project-file-card {
   clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes docs-pop {
+    from {
+      transform: scale(0.5);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  .docs-pop {
+    animation: docs-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
 }

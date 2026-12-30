@@ -22,7 +22,7 @@ export function AgentFlow() {
               <CodexAppIcon size={26} />
             </div>
             <div className="font-mono text-[15px]">
-              <span className="text-[#9fd3dc]">›</span>{" "}
+              <span className="text-brand-gold">›</span>{" "}
               {m.home_agent_step_1_prompt()}
             </div>
           </div>
@@ -33,25 +33,16 @@ export function AgentFlow() {
           label={m.home_agent_step_2_label()}
           caption={m.home_agent_step_2_caption()}
         >
-          <div className="overflow-hidden rounded-[10px] border border-line bg-white font-mono text-[12px] leading-[1.75]">
-            <div className="border-b border-line-soft px-2.5 py-1.5 text-ink-faint">
-              messages/de.json
+          <dl className="divide-y divide-line-soft rounded-[10px] border border-line bg-white font-mono text-[12px] leading-[1.75]">
+            <div className="px-2.5 py-1.5">
+              <dt className="text-ink-faint">messages/en.json</dt>
+              <dd lang="en">{"Hello, {name}!"}</dd>
             </div>
-            <div className="py-1.5">
-              {[
-                '+ "greeting": "Hallo!"',
-                '+ "home": "Startseite"',
-                '+ "total": "Summe"',
-              ].map((line) => (
-                <div
-                  key={line}
-                  className="bg-[#dcfce7] px-2.5 whitespace-nowrap text-[#166534]"
-                >
-                  {line}
-                </div>
-              ))}
+            <div className="px-2.5 py-1.5">
+              <dt className="text-ink-faint">messages/de.json</dt>
+              <dd lang="de">Hallo!</dd>
             </div>
-          </div>
+          </dl>
         </FlowCard>
         <FlowArrow />
         <FlowCard
@@ -63,9 +54,12 @@ export function AgentFlow() {
             <Pill className="bg-[#fee2e2] text-[#b91c1c]">
               {m.home_agent_step_3_missing({ placeholder: "{name}" })}
             </Pill>
-            <div className="flex items-center gap-2 pl-1">
+            <div className="flex flex-wrap items-center gap-2 pl-1">
               <span className="font-mono text-[14px] text-ink-faint">↓</span>
               <ClaudeAppIcon size={22} />
+              <code lang="de" className="text-[12px]">
+                {"Hallo, {name}!"}
+              </code>
             </div>
             <Pill className="bg-[#dcfce7] text-[#166534]">
               {m.home_agent_step_3_passes()}
@@ -124,7 +118,7 @@ function FlowCard({
 }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-[14px] bg-white p-[18px] shadow-[0_1px_2px_rgba(21,23,27,0.06)]">
-      <MonoLabel className="text-[#3d6670]">
+      <MonoLabel className="text-brand-strong">
         {step} · {label}
       </MonoLabel>
       <div className="flex-1">{children}</div>
@@ -137,7 +131,7 @@ function FlowArrow() {
   return (
     <span
       aria-hidden="true"
-      className="hidden w-[18px] shrink-0 self-center text-center text-[16px] text-[#7fa9b1] lg:block"
+      className="hidden w-[18px] shrink-0 self-center text-center text-[16px] text-brand lg:block"
     >
       →
     </span>
@@ -153,7 +147,7 @@ function Pill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium whitespace-nowrap ${className}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium ${className}`}
     >
       {children}
     </span>

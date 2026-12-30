@@ -2,11 +2,11 @@
 
 ## What is inlang?
 
-Inlang is the open-format TMS (translation management system) for software teams.
+inlang is an open-source translation management system for software teams.
 
-Store translations in your repo as a vendor-neutral file format, so developers, translators, CI, translation tools, and AI agents can read and update the same localization source of truth.
+Keep your translations in Git alongside your code. Developers, translators and coding agents can review changes to the same files in a pull request.
 
-An `.inlang` project is canonically a portable snapshot backed by [Lix](https://lix.dev). It packages localization data and project files into one file that tools can share.
+An `.inlang` project stores your messages, locales and settings. Tools can share the project as a single file backed by [Lix](https://lix.dev).
 
 The `@inlang/sdk` is the reference implementation for reading and writing `.inlang` projects.
 

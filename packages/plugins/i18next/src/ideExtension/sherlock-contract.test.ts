@@ -5,16 +5,16 @@ import { plugin } from "../plugin.js";
 // Sherlock obtains the ide-extension api via `plugin.meta` and only migrates
 // `plugin.addCustomApi({ settings })` into `meta` when `meta` is NOT already
 // set (state.ts: `if (plugin.addCustomApi && !plugin.meta)`):
-// https://github.com/opral/sherlock/blob/1bb8b6477/src/utilities/state.ts
+// https://github.com/generaltranslation/sherlock/blob/1bb8b6477/src/utilities/state.ts
 // It then invokes the matchers WITHOUT per-call settings and calls the
 // extraction callback with `bundleId`:
-// https://github.com/opral/sherlock/blob/1bb8b6477/src/decorations/messagePreview.ts
-// https://github.com/opral/sherlock/blob/1bb8b6477/src/commands/extractMessage.ts
+// https://github.com/generaltranslation/sherlock/blob/1bb8b6477/src/decorations/messagePreview.ts
+// https://github.com/generaltranslation/sherlock/blob/1bb8b6477/src/commands/extractMessage.ts
 //
 // A static `meta` whose matchers require `args.settings` therefore yields
 // zero matches in Sherlock (the parse error is swallowed by a catch), which
 // disables inline annotations, hovers, and extraction for i18next projects.
-// reproduces https://github.com/opral/inlang/issues/4368
+// reproduces https://github.com/generaltranslation/inlang/issues/4368
 
 /** The subset of the ide-extension contract exercised by Sherlock. */
 type IdeExtensionApi = {

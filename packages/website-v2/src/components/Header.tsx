@@ -17,7 +17,7 @@ function GithubStars({ count }: { count: number | null }) {
   const formatted = count ? formatStars(count) : "2k+";
   return (
     <a
-      href="https://github.com/opral/inlang"
+      href="https://github.com/generaltranslation/inlang"
       target="_blank"
       rel="noreferrer"
       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
@@ -27,7 +27,7 @@ function GithubStars({ count }: { count: number | null }) {
         ★
       </span>
       {formatted}
-      <span className="font-medium text-slate-400">GitHub</span>
+      <span className="font-medium text-ink-faint">GitHub</span>
     </a>
   );
 }
@@ -36,7 +36,7 @@ export default function Header() {
   const location = useLocation();
   const pathname = stripLocalePrefix(location.pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const githubStars = getGithubStars("opral/inlang");
+  const githubStars = getGithubStars("generaltranslation/inlang");
   const ecosystemLinks = [
     { label: m.header_tools(), to: "/c/tools" as const },
     { label: m.header_plugins(), to: "/c/plugins" as const },
@@ -61,12 +61,18 @@ export default function Header() {
         </Link>
 
         <nav className="hidden items-center gap-[22px] text-sm font-medium md:flex">
+          <a
+            href="https://paraglidejs.com"
+            className="font-semibold text-brand hover:text-brand-strong"
+          >
+            {m.header_paraglide()}
+          </a>
           <Link
             {...docsHome}
             className={
               pathname.startsWith("/docs")
-                ? "text-cyan-700"
-                : "text-slate-700 hover:text-cyan-700"
+                ? "text-brand"
+                : "text-slate-700 hover:text-brand"
             }
           >
             {m.header_docs()}
@@ -75,8 +81,8 @@ export default function Header() {
             to="/blog"
             className={
               pathname.startsWith("/blog")
-                ? "text-cyan-700"
-                : "text-slate-700 hover:text-cyan-700"
+                ? "text-brand"
+                : "text-slate-700 hover:text-brand"
             }
           >
             {m.header_blog()}
@@ -86,12 +92,12 @@ export default function Header() {
         <div className="ml-auto hidden items-center gap-3 md:flex">
           <LanguageSwitcher />
           <GithubStars count={githubStars} />
-          <Link
-            to="/c/tools"
-            className="whitespace-nowrap rounded-lg bg-cyan-700 px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-cyan-800"
+          <a
+            href="https://paraglidejs.com"
+            className="whitespace-nowrap rounded-lg bg-brand px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-strong"
           >
-            {m.header_explore_tools()}
-          </Link>
+            {m.header_get_paraglide()}
+          </a>
         </div>
 
         <button
@@ -127,17 +133,23 @@ export default function Header() {
 
       <div className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto hidden max-w-[1200px] items-center gap-5 px-4 py-2 sm:px-6 md:flex lg:px-8">
-          <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
+          <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
             {m.header_built_on_inlang()}
           </span>
           <nav className="flex items-center gap-5 text-[13.5px] font-medium">
+            <a
+              href="https://paraglidejs.com"
+              className="font-semibold text-slate-800 hover:text-brand"
+            >
+              {m.header_paraglide()}
+            </a>
             {ecosystemLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 className={
                   pathname === link.to
-                    ? "font-semibold text-cyan-700"
+                    ? "font-semibold text-brand"
                     : "text-slate-600 hover:text-slate-900"
                 }
               >
@@ -151,6 +163,13 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
           <nav className="mx-auto flex max-w-[1200px] flex-col gap-1 text-sm font-medium">
+            <a
+              href="https://paraglidejs.com"
+              className="rounded-md px-3 py-2 font-semibold text-brand hover:bg-slate-50"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {m.header_paraglide()}
+            </a>
             <Link
               {...docsHome}
               className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
@@ -166,7 +185,7 @@ export default function Header() {
               {m.header_blog()}
             </Link>
             <div className="my-2 border-t border-slate-200" />
-            <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
+            <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
               {m.header_built_on_inlang()}
             </span>
             {ecosystemLinks.map((link) => (
@@ -182,13 +201,13 @@ export default function Header() {
             <div className="mt-3 flex flex-wrap items-center gap-3 px-3">
               <LanguageSwitcher dropdownPosition="above" align="start" />
               <GithubStars count={githubStars} />
-              <Link
-                to="/c/tools"
-                className="rounded-lg bg-cyan-700 px-4 py-2 text-[13.5px] font-semibold text-white"
+              <a
+                href="https://paraglidejs.com"
+                className="rounded-lg bg-brand px-4 py-2 text-[13.5px] font-semibold text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                {m.header_explore_tools()}
-              </Link>
+                {m.header_get_paraglide()}
+              </a>
             </div>
           </nav>
         </div>

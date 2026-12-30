@@ -70,7 +70,7 @@ function buildMarketplaceHead(
   const image =
     data.manifest.gallery && data.manifest.gallery.length > 0
       ? data.manifest.gallery[0]
-      : "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+      : "https://inlang.com/images/og-image.png";
   const rawLocale = getLocale();
   const locale = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const canonicalSlug = data.manifest.slug
@@ -179,8 +179,8 @@ function buildMarketplaceHead(
       },
       { name: "twitter:title", content: pageTitle },
       { name: "twitter:description", content: metaDescription },
-      { name: "twitter:site", content: "@inlanghq" },
-      { name: "twitter:creator", content: "@inlanghq" },
+      { name: "twitter:site", content: "@paraglidejs" },
+      { name: "twitter:creator", content: "@paraglidejs" },
       ...ogMeta,
       ...twitterMeta,
     ],

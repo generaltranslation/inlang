@@ -6,6 +6,7 @@ import {
   getLegacyRedirect,
   getStandaloneSiteRedirect,
 } from "./legacyRedirects";
+import { rewriteMovedRepositoryLinks } from "./movedRepositories";
 
 const localMarketplaceFiles = import.meta.glob<string>(
   "../../../../packages/**/*.{md,html}",
@@ -501,7 +502,9 @@ function getRedirectPath(path: string, from: string, to: string) {
 
 const getContentString = (path: string): Promise<string> =>
   path.includes("http")
-    ? fetch(path).then((res) => res.text())
+    ? fetch(path)
+        .then((res) => res.text())
+        .then(rewriteMovedRepositoryLinks)
     : loadLocalMarketplaceFile(path);
 
 async function fileExists(path: string): Promise<boolean> {

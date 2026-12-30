@@ -25,8 +25,7 @@ import {
   localizeInternalHtmlLinks,
 } from "../../i18n/contentLoader";
 
-const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+const ogImage = "https://inlang.com/images/og-image.png";
 const ogImageWidth = 1200;
 const ogImageHeight = 630;
 
@@ -220,7 +219,7 @@ export const Route = createFileRoute("/blog/$slug")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: ogImageUrl },
       { name: "twitter:image:alt", content: ogImageAlt },
-      { name: "twitter:site", content: "@inlanghq" },
+      { name: "twitter:site", content: "@paraglidejs" },
     ];
 
     if (description) {
@@ -254,10 +253,17 @@ export const Route = createFileRoute("/blog/$slug")({
       });
     }
 
-    const links = [
+    const links: Array<{ rel: string; href: string; type?: string }> = [
       { rel: "stylesheet", href: markdownCss },
       ...buildLocalizedLinks(canonicalPath, locale),
     ];
+    if (slug) {
+      links.push({
+        rel: "alternate",
+        type: "text/markdown",
+        href: `${withLocalePrefix(canonicalPath, locale)}.md`,
+      });
+    }
     if (loaderData?.prevPost?.slug) {
       links.push({
         rel: "prev",
@@ -471,7 +477,7 @@ function BlogPostPage() {
               {/* Copy URL */}
               <button
                 onClick={copyUrl}
-                className="flex items-center gap-1.5 text-cyan-600 hover:text-cyan-700 transition-colors"
+                className="flex items-center gap-1.5 text-brand hover:text-brand-strong transition-colors"
               >
                 <svg
                   className="h-4 w-4"

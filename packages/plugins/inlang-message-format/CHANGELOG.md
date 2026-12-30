@@ -245,7 +245,7 @@
 
 - 27ae0f1: add optional `sort` setting to sort message keys when exporting files (ascending or descending)
 
-  https://github.com/opral/paraglide-js/issues/570
+  https://github.com/generaltranslation/paraglide-js/issues/570
 
 ## 4.0.0
 
@@ -287,7 +287,7 @@
 
 ### Minor Changes
 
-- 2d823c8: allow arbitrary message bundle keys https://github.com/opral/inlang-paraglide-js/issues/285
+- 2d823c8: allow arbitrary message bundle keys https://github.com/generaltranslation/paraglide-js/issues/285
 
 ## 3.2.1
 
@@ -330,7 +330,7 @@
 
 - 997f55b: update the fileschema for to variants
 
-  closes https://github.com/opral/inlang-paraglide-js/issues/319
+  closes https://github.com/generaltranslation/paraglide-js/issues/319
 
 ## 3.0.3
 
@@ -412,7 +412,7 @@
 ### Minor Changes
 
 - 3016bfab8: improve: use new `settingsSchema` property for plugins to provide a shorter feedback loop when the settings are invalid.
-- 1d0d7fa05: fix: https://github.com/opral/inlang/issues/1530
+- 1d0d7fa05: fix: https://github.com/generaltranslation/inlang/issues/1530
 
 ## 1.2.0
 

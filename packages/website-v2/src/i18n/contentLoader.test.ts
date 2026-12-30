@@ -23,7 +23,7 @@ describe("localizeInternalHtmlLinks", () => {
 
   it("leaves external, hash, schema, asset, and already-localized links unchanged", () => {
     const html = [
-      '<a href="https://github.com/opral/inlang">GH</a>',
+      '<a href="https://github.com/generaltranslation/inlang">GH</a>',
       '<a href="https://fink.inlang.com/editor">Fink</a>',
       '<a href="https://inlang.com/schema/project-settings">Abs Schema</a>',
       '<a href="https://inlang.com/zh/c/plugins">Abs Already ZH</a>',

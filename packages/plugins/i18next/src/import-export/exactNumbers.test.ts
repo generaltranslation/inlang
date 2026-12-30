@@ -9,7 +9,7 @@ import { zeroCategorySelectsNonZero } from "./zeroCategory.js";
 // Exact numbers in the shape `@inlang/plugin-icu1` imports
 // `{count, plural, =0 {…} one {…} other {…}}` and editors create them
 // (`addExactNumber`): an un-annotated local alias of `count` before the plural.
-// https://github.com/opral/inlang-fink/issues/83
+// https://github.com/generaltranslation/inlang-fink/issues/83
 const declarations: Declaration[] = [
 	{ type: "input-variable", name: "count" },
 	{

@@ -13,6 +13,7 @@ import { isPosthogProxyRequest, proxyPosthog } from "./posthogProxy";
 import { paraglideMiddleware } from "./paraglide/server";
 import {
   DEFAULT_LOCALE,
+  SITE_URL,
   extractLocaleFromPathname,
   isNonLocalizedPath,
   isSupportedLocale,
@@ -85,14 +86,18 @@ async function route(request: Request, url: URL, env?: Env) {
   const read = request.method === "GET" || request.method === "HEAD";
   const { locale: pathLocale, pathWithoutLocale: unprefixedPath } =
     extractLocaleFromPathname(url.pathname);
-  if (read && env?.ASSETS && /^\/docs\/[\w-]+\.md$/.test(unprefixedPath)) {
-    // The short /docs/*.md URLs always select English, even with a locale cookie.
+  if (
+    read &&
+    env?.ASSETS &&
+    /^\/(?:docs|blog)\/[\w-]+\.md$/.test(unprefixedPath)
+  ) {
+    // The short /docs/*.md and /blog/*.md URLs always select English, even with a locale cookie.
     const target = new URL(url);
     target.pathname = withLocalePrefix(
       unprefixedPath,
       pathLocale ?? DEFAULT_LOCALE,
     );
-    return env.ASSETS.fetch(new Request(target, request));
+    return markdownAsset(env.ASSETS, target, request);
   }
 
   // Schema endpoints, static assets, and serverFn endpoints stay unprefixed.
@@ -156,21 +161,37 @@ async function route(request: Request, url: URL, env?: Env) {
 
   // `run_worker_first` in wrangler.json sends pages here before the static assets.
   if (env?.ASSETS && read) {
-    const doc = /^\/docs\/[\w-]+$/.test(unprefixedPath);
-    if (doc && prefersMarkdown(request.headers.get("accept"))) {
+    const hasMarkdown = /^\/(?:docs|blog)\/[\w-]+$/.test(unprefixedPath);
+    if (hasMarkdown && prefersMarkdown(request.headers.get("accept"))) {
       const target = new URL(url);
       target.pathname += ".md";
-      const mirror = await env.ASSETS.fetch(new Request(target, request));
+      const mirror = await markdownAsset(env.ASSETS, target, request);
       if (mirror.ok || mirror.status === 304) {
         return withAccept(mirror, target.pathname);
       }
     }
     const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) return doc ? withAccept(asset) : asset;
+    if (asset.status !== 404) return hasMarkdown ? withAccept(asset) : asset;
   }
 
   // TanStack Router owns URL rewriting via router.rewrite, so keep the original request URL.
   return paraglideMiddleware(request, () => handler(request));
+}
+
+/** Links to the HTML page. A static `_headers` file is limited to 100 rules, too few for every page and language. */
+async function markdownAsset(
+  assets: NonNullable<Env["ASSETS"]>,
+  url: URL,
+  request: Request,
+) {
+  const response = await assets.fetch(new Request(url, request));
+  if (!response.ok && response.status !== 304) return response;
+  const headers = new Headers(response.headers);
+  headers.set(
+    "Link",
+    `<${SITE_URL}${url.pathname.slice(0, -3)}>; rel="canonical"`,
+  );
+  return new Response(response.body, { status: response.status, headers });
 }
 
 async function logBotRequest(request: Request, url: URL, served: Response) {

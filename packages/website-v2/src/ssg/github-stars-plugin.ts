@@ -40,7 +40,7 @@ async function ensureGithubCache(token?: string) {
   if (cached && !isCacheExpired(cached)) return;
 
   const repos = getGithubReposFromRegistry();
-  repos.add("opral/inlang");
+  repos.add("generaltranslation/inlang");
 
   const data: Record<string, GithubRepoMetrics | null> = {};
   for (const repo of repos) {

@@ -1,41 +1,97 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import {
   CheckCircleIcon,
   ClaudeAppIcon,
   CodexAppIcon,
+  GeneralTranslationIcon,
   PullRequestIcon,
   TranslateIcon,
   WrenchIcon,
 } from "./icons";
+import { Proof } from "./Proof";
 import { MonoLabel } from "./Section";
 import { m } from "../../paraglide/messages";
 
+export function HeroHeading({ text }: { text: string }) {
+  const product = m.home_hero_tool_paraglide();
+  const start = text.indexOf(product);
+  return (
+    <h1 className="max-w-[780px] text-[40px] leading-[1.04] font-bold tracking-[-0.04em] text-balance sm:text-[56px] md:text-[60px]">
+      {start < 0 ? (
+        text
+      ) : (
+        <>
+          {text.slice(0, start)}
+          <span className="text-brand">{product}</span>
+          {text.slice(start + product.length)}
+        </>
+      )}
+    </h1>
+  );
+}
+
 export function Hero({ stars }: { stars: string }) {
   return (
-    <section className="mx-auto max-w-[1120px] px-4 pt-16 sm:px-6 md:pt-20">
-      <h1 className="max-w-[760px] text-[40px] leading-[1.04] font-bold tracking-[-0.04em] text-balance sm:text-[56px] md:text-[60px]">
-        {m.home_hero_heading()}
-      </h1>
-      <p className="mt-5 max-w-[640px] text-[18px] leading-[1.6] text-ink-muted">
+    <section className="mx-auto max-w-[1120px] px-4 pt-12 sm:px-6 md:pt-16">
+      <a
+        href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-hero"
+        target="_blank"
+        rel="noreferrer"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-panel-line bg-panel-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-strong transition-colors hover:border-brand/30 hover:bg-panel"
+      >
+        <GeneralTranslationIcon size={16} />
+        <span>General Translation</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <HeroHeading text={m.home_hero_heading()} />
+      <p className="mt-5 max-w-[680px] text-[18px] leading-[1.6] text-ink-muted">
         {m.home_hero_body()}
       </p>
-      <div className="mt-7 flex flex-wrap items-center gap-4">
-        <Link
-          to="/m/$uid/$slug"
-          params={{ uid: "2qj2w8pu", slug: "app-inlang-cli" }}
-          className="rounded-[10px] bg-ink px-6 py-3 text-[15px] font-semibold text-paper transition-opacity hover:opacity-85"
-        >
-          {m.home_hero_get_started()}
-        </Link>
+      <div className="mt-7 flex flex-wrap items-center gap-3.5">
         <a
-          href="https://github.com/opral/inlang"
-          className="rounded-[10px] border border-[#d9d5cc] bg-white px-5 py-[11px] text-[15px] font-semibold transition-colors hover:border-ink-faint"
+          href="https://paraglidejs.com"
+          className="inline-flex items-center gap-2 rounded-[10px] bg-brand px-5 py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-brand-strong"
+        >
+          <img
+            src="/images/home/paraglide.png"
+            alt=""
+            width={20}
+            height={20}
+            className="h-6 w-6 rounded-md bg-white p-0.5 object-contain"
+          />
+          {m.home_hero_get_started()}
+        </a>
+        <a
+          href="https://github.com/generaltranslation/inlang"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-[10px] border border-slate-300 bg-white px-5 py-[11px] text-[15px] font-semibold transition-colors hover:border-ink-faint"
         >
           {m.home_hero_star_github()}{" "}
           <span className="font-medium text-ink-faint">{stars}</span>
         </a>
       </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-[14px]">
+        <a
+          href="https://paraglidejs.com/sveltekit"
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 font-medium text-ink transition-colors hover:border-brand/40 hover:bg-panel-soft"
+        >
+          <span className="font-semibold text-brand-strong">
+            {m.home_hero_sveltekit_guide()} →
+          </span>
+          <span className="text-ink-faint">{m.home_hero_sveltekit_note()}</span>
+        </a>
+        <a
+          href="https://paraglidejs.com/tanstack-start"
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 font-medium text-ink transition-colors hover:border-brand/40 hover:bg-panel-soft"
+        >
+          <span className="font-semibold text-brand-strong">
+            {m.home_hero_tanstack_guide()} →
+          </span>
+          <span className="text-ink-faint">{m.home_hero_tanstack_note()}</span>
+        </a>
+      </div>
+      <Proof />
       <HeroDiagram />
     </section>
   );
@@ -49,7 +105,12 @@ function HeroDiagram() {
   ];
 
   const rightTools = [
-    { role: m.home_hero_role_your_app(), name: m.home_hero_tool_paraglide() },
+    {
+      role: m.home_hero_role_your_app(),
+      name: m.home_hero_tool_paraglide(),
+      featured: true,
+      href: "https://paraglidejs.com",
+    },
     { role: m.home_hero_role_ci(), name: m.home_hero_tool_cli() },
     {
       role: m.home_hero_role_custom_tools(),
@@ -65,7 +126,7 @@ function HeroDiagram() {
   ];
 
   return (
-    <div className="mt-9 rounded-[22px] bg-panel px-5 pt-10 pb-8 sm:px-10 md:px-12 md:pt-14 md:pb-10">
+    <div className="mt-9 rounded-[22px] bg-linear-to-br from-amber-50 to-panel px-5 pt-10 pb-8 sm:px-10 md:px-12 md:pt-14 md:pb-10">
       <div className="mx-auto max-w-[920px]">
         <AgentCard />
         <div className="mx-auto h-9 w-0 border-l-2 border-ink" />
@@ -112,16 +173,19 @@ function HeroDiagram() {
 function AgentCard() {
   const agentSteps = [
     {
-      icon: <TranslateIcon color="#9fd3dc" />,
+      icon: <TranslateIcon color="var(--color-brand-gold)" />,
       label: m.home_hero_step_translate(),
     },
     {
-      icon: <CheckCircleIcon color="#9fd3dc" />,
+      icon: <CheckCircleIcon color="var(--color-brand-gold)" />,
       label: m.home_hero_step_check(),
     },
-    { icon: <WrenchIcon color="#9fd3dc" />, label: m.home_hero_step_fix() },
     {
-      icon: <PullRequestIcon color="#9fd3dc" />,
+      icon: <WrenchIcon color="var(--color-brand-gold)" />,
+      label: m.home_hero_step_fix(),
+    },
+    {
+      icon: <PullRequestIcon color="var(--color-brand-gold)" />,
       label: m.home_hero_step_pr(),
     },
   ];
@@ -134,7 +198,7 @@ function AgentCard() {
       </div>
       <div
         aria-hidden="true"
-        className="hidden w-px self-stretch bg-[#3a3f46] sm:block"
+        className="hidden w-px self-stretch bg-slate-700 sm:block"
       />
       <ul className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
         {agentSteps.map((step, index) => (
@@ -142,7 +206,7 @@ function AgentCard() {
             {index > 0 && (
               <span
                 aria-hidden="true"
-                className="hidden text-[#5f6b70] sm:inline"
+                className="hidden text-slate-500 sm:inline"
               >
                 ·
               </span>
@@ -162,30 +226,54 @@ function ToolChip({
   role,
   name,
   dashed,
+  featured,
+  href,
 }: {
   role: string;
   name: ReactNode;
   dashed?: boolean;
+  featured?: boolean;
+  href?: string;
 }) {
-  return (
-    <div
-      className={`min-w-0 flex-1 rounded-xl px-4 py-3 ${
-        dashed
-          ? "border-[1.5px] border-dashed border-[#7fa9b1]"
-          : "bg-white shadow-[0_1px_2px_rgba(21,23,27,0.06)]"
-      }`}
-    >
-      <MonoLabel className="block text-[#3d6670]">{role}</MonoLabel>
-      <span className="text-[15px] font-semibold">{name}</span>
-    </div>
+  const classes = `min-w-0 flex-1 rounded-xl px-4 py-3 ${
+    dashed
+      ? "border-[1.5px] border-dashed border-panel-wire"
+      : featured
+        ? "border-[1.5px] border-brand-bright bg-white shadow-md shadow-brand/10 transition-colors hover:bg-panel-soft"
+        : "bg-white shadow-[0_1px_2px_rgba(21,23,27,0.06)]"
+  }`;
+  const inner = (
+    <>
+      <MonoLabel className="block text-brand-strong">{role}</MonoLabel>
+      <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+        {featured && (
+          <img
+            src="/images/home/paraglide.png"
+            alt=""
+            width={18}
+            height={18}
+            className="h-[18px] w-[18px] object-contain"
+          />
+        )}
+        {name}
+      </span>
+    </>
   );
+  if (href) {
+    return (
+      <a href={href} className={classes}>
+        {inner}
+      </a>
+    );
+  }
+  return <div className={classes}>{inner}</div>;
 }
 
 function Wire({ dashed }: { dashed?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`hidden h-0 w-14 shrink-0 border-t-[1.5px] border-[#7fa9b1] md:block ${
+      className={`hidden h-0 w-14 shrink-0 border-t-[1.5px] border-panel-wire md:block ${
         dashed ? "border-dashed" : ""
       }`}
     />
@@ -195,7 +283,7 @@ function Wire({ dashed }: { dashed?: boolean }) {
 function RepoBox() {
   return (
     <div className="order-first flex min-w-[220px] flex-col items-center gap-3 rounded-2xl border-[1.5px] border-ink bg-white px-7 py-6 md:order-none md:justify-center">
-      <span className="font-mono text-[12px] font-semibold text-cyan-700">
+      <span className="font-mono text-[12px] font-semibold text-brand">
         {m.home_hero_repo_label()}
       </span>
       <div

@@ -1,7 +1,7 @@
 ---
 title: "inlang CLI: check translations in CI and machine translate"
 description: "Run npx @inlang/cli check to find missing, empty and unused translations. It exits with code 1 on findings. Machine translate missing messages with General Translation in one command."
-og:image: https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/cli/assets/cli-banner.svg
+og:image: https://cdn.jsdelivr.net/gh/generaltranslation/inlang@latest/packages/cli/assets/cli-banner.svg
 ---
 
 # @inlang/cli
@@ -22,7 +22,7 @@ Coding agents run the same command. If the project hasn't chosen a provider, it 
 
 Read the announcement: [inlang check: find missing translations and unused keys in CI](https://inlang.com/blog/inlang-check).
 
-![inlang CLI terminal showing machine translate and check commands](https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/cli/assets/cli-banner.svg)
+![inlang CLI terminal showing machine translate and check commands](https://cdn.jsdelivr.net/gh/generaltranslation/inlang@latest/packages/cli/assets/cli-banner.svg)
 
 ## Features
 
@@ -505,4 +505,4 @@ The CLI collects no telemetry or error reports.
 If something isn't working as expected or you are getting errors, make sure to run on the latest version of the CLI.
 You can always get the latest version by executing `npx @inlang/cli@latest`.
 
-If the error persists, [please create an issue](https://github.com/opral/inlang/issues/new/choose) – we're happy to help.
+If the error persists, [please create an issue](https://github.com/generaltranslation/inlang/issues/new/choose) – we're happy to help.

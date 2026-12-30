@@ -12,7 +12,7 @@ og:type: article
 npx @inlang/cli check --project ./project.inlang
 ```
 
-The feature request ["introduce checks"](https://github.com/opral/inlang/issues/4472) was open for almost 20 months and got 96 upvotes. This post shows what it finds and how it works with Paraglide JS, i18next and next-intl.
+The feature request ["introduce checks"](https://github.com/generaltranslation/inlang/issues/4472) was open for almost 20 months and got 96 upvotes. This post shows what it finds and how it works with Paraglide JS, i18next and next-intl.
 
 ## What checks do
 
@@ -132,7 +132,7 @@ npx @inlang/cli check --project ./project.inlang
 ```
 
 - [CLI documentation](https://inlang.com/m/2qj2w8pu/app-inlang-cli)
-- [Checks API for tool builders](https://github.com/opral/inlang/blob/main/packages/sdk/docs/checks.md)
-- [GitHub issue #4472](https://github.com/opral/inlang/issues/4472)
+- [Checks API for tool builders](https://github.com/generaltranslation/inlang/blob/main/packages/sdk/docs/checks.md)
+- [GitHub issue #4472](https://github.com/generaltranslation/inlang/issues/4472)
 
-Missing a check? [Open an issue](https://github.com/opral/inlang/issues/new). The checks you ask for are the checks we build.
+Missing a check? [Open an issue](https://github.com/generaltranslation/inlang/issues/new). The checks you ask for are the checks we build.

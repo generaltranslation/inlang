@@ -103,6 +103,7 @@
 }
 
 /* Anchor scroll offset so hash links don't stick to viewport top */
+.marketplace-markdown h1[id],
 .marketplace-markdown h2[id],
 .marketplace-markdown h3[id],
 .marketplace-markdown h4[id],
@@ -243,6 +244,7 @@
 
 /* Inline code */
 .marketplace-markdown :not(pre) > code {
+  overflow-wrap: anywhere;
   font-size: var(--vp-code-font-size);
   color: var(--vp-c-text-1);
   background-color: var(--vp-c-bg-soft);
@@ -268,7 +270,7 @@
 .marketplace-markdown pre .hljs-keyword,
 .marketplace-markdown pre .hljs-selector-tag,
 .marketplace-markdown pre .hljs-built_in {
-  color: #d73a49;
+  color: #c22d3a;
 }
 
 /* Strings */
@@ -285,7 +287,7 @@
 /* Comments */
 .marketplace-markdown pre .hljs-comment,
 .marketplace-markdown pre .hljs-quote {
-  color: #6a737d;
+  color: #59636e;
   font-style: italic;
 }
 
@@ -371,7 +373,8 @@
     background-color 0.2s;
 }
 
-.marketplace-markdown pre:hover > button.mwc-copy-button {
+.marketplace-markdown pre:hover > button.mwc-copy-button,
+.marketplace-markdown pre > button.mwc-copy-button:focus-visible {
   opacity: 1;
 }
 

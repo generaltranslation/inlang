@@ -257,7 +257,7 @@ test("an empty pathPattern array writes nothing", async () => {
 	expect(files).not.toContain("en.json");
 });
 
-// https://github.com/opral/inlang/issues/4356
+// https://github.com/generaltranslation/inlang/issues/4356
 test("resolves a namespaced pathPattern object via export file metadata", async () => {
 	const volume = Volume.fromJSON({});
 	const mockPlugin: InlangPlugin = {
@@ -354,7 +354,7 @@ test("resolves an export file pathPattern metadata override", async () => {
 
 // old plugin versions don't provide namespace metadata. falling back to
 // file.name is better than throwing "pathPattern.replace is not a function"
-// https://github.com/opral/inlang/issues/4356
+// https://github.com/generaltranslation/inlang/issues/4356
 test("falls back to the file name when a namespaced pathPattern can't be resolved", async () => {
 	const volume = Volume.fromJSON({});
 	const mockPlugin: InlangPlugin = {
@@ -398,7 +398,7 @@ test("falls back to the file name when a namespaced pathPattern can't be resolve
 	expect(JSON.parse(fallback as string)).toEqual({ hello: "Hello" });
 });
 
-// https://github.com/opral/inlang/issues/4356
+// https://github.com/generaltranslation/inlang/issues/4356
 test("falls back to the file name when the namespace is missing from the pathPattern object", async () => {
 	const volume = Volume.fromJSON({});
 	const mockPlugin: InlangPlugin = {

@@ -8,8 +8,7 @@ import {
 
 const siteUrl = SITE_URL;
 
-const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+const ogImage = "https://inlang.com/images/og-image.png";
 
 /** Text of a registry field that is a string or a translation map (with locale fallback to English). */
 export const textOf = (value: unknown, locale?: SupportedLocale) => {
@@ -102,8 +101,8 @@ export function buildCategoryHead(input: CategoryHeadInput) {
       { name: "twitter:title", content: input.title },
       { name: "twitter:description", content: input.description },
       { name: "twitter:image", content: ogImage },
-      { name: "twitter:site", content: "@inlanghq" },
-      { name: "twitter:creator", content: "@inlanghq" },
+      { name: "twitter:site", content: "@paraglidejs" },
+      { name: "twitter:creator", content: "@paraglidejs" },
     ],
     links,
     scripts: [
