@@ -40,9 +40,20 @@ describe("rewriteMovedRepositoryLinks", () => {
     );
   });
 
+  it("links the Sherlock and CLI changelogs to the SDK and transferred issue", () => {
+    expect(
+      rewriteMovedRepositoryLinks(
+        "[inlang SDK](https://github.com/opral/inlang-sdk) and https://github.com/opral/lix/issues/239",
+      ),
+    ).toBe(
+      "[inlang SDK](https://github.com/generaltranslation/inlang/tree/main/packages/sdk) and https://github.com/generaltranslation/inlang/issues/4472",
+    );
+  });
+
   it("leaves repositories and packages that did not move", () => {
     const unchanged = [
-      "https://github.com/opral/lix/issues/239",
+      "https://github.com/opral/lix/issues/2390",
+      "https://github.com/opral/inlang-sdk-examples",
       "https://github.com/opral/inlang1",
       "@opral/markdown-wc",
       "https://opral.substack.com/t/inlang",

@@ -35,6 +35,16 @@ export function rewriteMovedRepositoryLinks(text: string): string {
       movedRepositoryPattern,
       (_match, repo: string) => `generaltranslation/${movedRepositories[repo]}`,
     )
+    // Sherlock links to the former standalone SDK repository.
+    .replaceAll(
+      "(https://github.com/opral/inlang-sdk)",
+      "(https://github.com/generaltranslation/inlang/tree/main/packages/sdk)",
+    )
+    // Only this issue moved from Lix to inlang. The CLI changelog loads from main.
+    .replace(
+      /https:\/\/github\.com\/opral\/lix\/issues\/239\b/g,
+      "https://github.com/generaltranslation/inlang/issues/4472",
+    )
     // The XCStrings README uses the legacy badge, which only exists on inlang-v1.
     .replaceAll(
       "https://cdn.jsdelivr.net/gh/generaltranslation/inlang@main/inlang/assets/md-badges/inlang.svg",
