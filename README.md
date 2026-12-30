@@ -51,6 +51,8 @@ you ask  →  agent translates  →  inlang check  →  you review
 
 The CLI checks for missing or empty translations, missing variables and missing plural forms. With a plugin that reads your source code, it can also find unused messages (`--unused-messages --source ./src`). It exits with code 1 on findings. Use `--format json` for a machine-readable report.
 
+If your shell or CI sets `INLANG_MACHINE_TRANSLATE_PROVIDER`, it overrides `--provider`. For General Translation, unset the variable or set it to `gt` before running the command.
+
 To translate missing messages with General Translation, run `npx @inlang/cli machine translate --project ./project.inlang --provider gt`. See the [CLI documentation](https://inlang.com/m/2qj2w8pu/app-inlang-cli) for setup instructions.
 
 ## Translators edit in the browser
