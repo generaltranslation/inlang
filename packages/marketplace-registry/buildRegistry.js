@@ -71,6 +71,50 @@ function normalizeManifest(manifest, link) {
 }
 
 /**
+ * Repositories that moved from the opral GitHub organization to
+ * generaltranslation. External manifests (Fink, Sherlock, the inlang-v1
+ * branch) still link to the old names. Keep in sync with
+ * packages/website-v2/src/marketplace/movedRepositories.ts.
+ */
+const movedRepositories = {
+	"inlang-paraglide-js": "paraglide-js",
+	"paraglide-js": "paraglide-js",
+	"inlang-fink": "inlang-fink",
+	"ninja-i18n-action": "ninja-i18n-action",
+	"parrot-figma": "parrot-figma",
+	"inlang-cli": "inlang-cli",
+	sherlock: "sherlock",
+	monorepo: "inlang",
+	inlang: "inlang",
+};
+
+const movedRepositoryPattern = new RegExp(
+	`(?<![@\\w.-])opral/(${Object.keys(movedRepositories)
+		.sort((a, b) => b.length - a.length)
+		.join("|")})(?![\\w-])`,
+	"g"
+);
+
+/**
+ * Point links to moved opral repositories at their generaltranslation names.
+ * The monorepo's `@latest` assets no longer exist on main; they are kept on
+ * the inlang-v1 branch.
+ * @param {string} text
+ * @returns {string}
+ */
+function rewriteMovedRepositoryLinks(text) {
+	return text
+		.replaceAll(
+			"https://cdn.jsdelivr.net/gh/opral/monorepo@latest/inlang/",
+			"https://raw.githubusercontent.com/generaltranslation/inlang/refs/heads/inlang-v1/inlang/"
+		)
+		.replace(
+			movedRepositoryPattern,
+			(_match, repo) => `generaltranslation/${movedRepositories[repo]}`
+		);
+}
+
+/**
  * Convert relative paths to absolute paths based on the manifest link.
  * @param {string} baseUrl - The base URL of the manifest.
  * @param {string} relativePath - The relative path to convert.
@@ -99,7 +143,9 @@ for (const type of Object.keys(manifestLinks)) {
 				if (!response.ok) {
 					throw new Error(`HTTP ${response.status}`);
 				}
-				manifest = JSON.parse(await response.text());
+				manifest = JSON.parse(
+					rewriteMovedRepositoryLinks(await response.text())
+				);
 			} else {
 				manifest = JSON.parse(
 					await fs.readFile(new URL(link, repositoryRoot), "utf-8")
