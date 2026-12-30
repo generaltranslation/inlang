@@ -14,19 +14,6 @@
   <a href="https://discord.gg/gdMPPWy57R">Discord</a>
 </p>
 
-<p align="center">
-  <sub>Used by teams at</sub><br/><br/>
-  <a href="https://www.starbucks.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/starbucks.svg?raw=true" alt="Starbucks" height="24"></a>&nbsp;&nbsp;
-  <a href="https://www.kraftheinz.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/kraft-heinz.png?raw=true" alt="Kraft Heinz" height="18"></a>&nbsp;&nbsp;
-  <a href="https://www.bose.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/bose.svg?raw=true" alt="Bose" height="18"></a>&nbsp;&nbsp;
-  <a href="https://www.disney.co.jp/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/disney.svg?raw=true" alt="Disney" height="18"></a>&nbsp;&nbsp;
-  <a href="https://ethz.ch/de.html"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/eth-zurich.svg?raw=true" alt="ETH Zurich" height="18"></a>&nbsp;&nbsp;
-  <a href="https://brave.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/brave.svg?raw=true" alt="Brave" height="18"></a>&nbsp;&nbsp;
-  <a href="https://www.michelin.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/michelin.svg?raw=true" alt="Michelin" height="18"></a>&nbsp;&nbsp;
-  <a href="https://www.idealista.com/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/idealista.svg?raw=true" alt="idealista" height="18"></a>&nbsp;&nbsp;
-  <a href="https://lovable.dev/"><img src="https://github.com/generaltranslation/inlang/blob/main/assets/used-by/lovable.svg?raw=true" alt="Lovable" height="18"></a>
-</p>
-
 ---
 
 inlang is an open-source translation management system that keeps your translations in Git. [General Translation](https://generaltranslation.com/) maintains inlang and [Paraglide JS](https://paraglidejs.com).
