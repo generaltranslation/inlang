@@ -103,6 +103,7 @@
 }
 
 /* Anchor scroll offset so hash links don't stick to viewport top */
+.marketplace-markdown h1[id],
 .marketplace-markdown h2[id],
 .marketplace-markdown h3[id],
 .marketplace-markdown h4[id],

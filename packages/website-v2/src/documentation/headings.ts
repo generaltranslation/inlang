@@ -50,6 +50,24 @@ export function extractHeadingsAndInjectIds(
   return { html: updatedHtml, headings, allHeadings };
 }
 
+/**
+ * Picks the heading to highlight: the last one that has scrolled up to where
+ * section links land. `top` is the distance from the top of the viewport and
+ * `landing` is the heading's scroll margin.
+ */
+export function findActiveHeading(
+  headings: { id: string; top: number; landing: number }[],
+  { atPageEnd, hash }: { atPageEnd: boolean; hash: string },
+): string | undefined {
+  // Allow for fractional scroll positions.
+  const reached = headings.filter(({ top, landing }) => top <= landing + 2);
+  const current = reached.at(-1) ?? headings[0];
+  if (!atPageEnd) return current?.id;
+  // The last sections can't scroll all the way up, so use the linked one.
+  const below = headings.slice(reached.length);
+  return (below.find(({ id }) => id === hash) ?? current)?.id;
+}
+
 function updateHeadingAnchorHref(inner: string, id: string) {
   return inner.replace(
     /(<a\b[^>]*\shref=)(["'])#[^"']*\2/i,
@@ -68,24 +86,31 @@ function uniqueHeadingId(baseId: string, usedIds: Set<string>) {
   return id;
 }
 
+/** Text is escaped, so every `<` starts a tag. Unclosed ones lose their `<`. */
 function stripHtml(value: string) {
-  return value.replace(/<[^>]*>/g, "");
+  const [text, ...tags] = value.split("<");
+  return text + tags.map((tag) => tag.slice(tag.indexOf(">") + 1)).join("");
 }
 
+const namedEntities: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  nbsp: " ",
+};
+
+/** Decodes in one pass, so `&amp;lt;` becomes `&lt;` and not `<`. */
 function decodeHtmlEntities(value: string) {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_match, value) =>
-      String.fromCodePoint(Number(value)),
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_match, value) =>
-      String.fromCodePoint(Number.parseInt(value, 16)),
-    );
+  return value.replace(
+    /&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|nbsp));/gi,
+    (_match, decimal, hex, name) =>
+      name
+        ? namedEntities[name.toLowerCase()]
+        : String.fromCodePoint(
+            decimal ? Number(decimal) : Number.parseInt(hex, 16),
+          ),
+  );
 }
 
 function slugifyHeading(value: string) {

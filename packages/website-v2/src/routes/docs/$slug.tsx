@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useLocation } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parse } from "@opral/markdown-wc";
 import { useEffect, useState } from "react";
@@ -12,6 +12,7 @@ import {
 } from "../../documentation/docsMetadata";
 import {
   extractHeadingsAndInjectIds,
+  findActiveHeading,
   type DocsHeading,
 } from "../../documentation/headings";
 import { pageMarkdown } from "../../documentation/pageMarkdown";
@@ -158,6 +159,9 @@ const loadDoc = createServerFn({ method: "GET" }).handler(async (ctx) => {
 });
 
 export const Route = createFileRoute("/docs/$slug")({
+  // The docs don't change while the site is open, so jumping to a section
+  // reuses the loaded page.
+  staleTime: Infinity,
   loader: async ({ params }) => {
     const canonicalSlug = docSlugAliases[params.slug];
     if (canonicalSlug) {
@@ -262,6 +266,7 @@ export const Route = createFileRoute("/docs/$slug")({
 function DocumentationPage() {
   const { locale, doc, markdown, headings, toc, rawMarkdown } =
     Route.useLoaderData();
+  const hash = useLocation({ select: (location) => location.hash });
   const [activeId, setActiveId] = useState<string>("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileOnThisPageOpen, setMobileOnThisPageOpen] = useState(false);
@@ -283,27 +288,22 @@ function DocumentationPage() {
     if (headings.length === 0) return;
 
     const handleScroll = () => {
-      const headingElements = headings
-        .map((h) => ({ id: h.id, el: document.getElementById(h.id) }))
-        .filter((h) => h.el !== null) as { id: string; el: HTMLElement }[];
-
-      if (headingElements.length === 0) return;
-
-      const viewportHeight = window.innerHeight;
-      const offset = 100;
-
-      let currentId = headingElements[0].id;
-
-      for (const { id, el } of headingElements) {
-        const rect = el.getBoundingClientRect();
-        const elementTop = rect.top;
-
-        if (elementTop <= offset + viewportHeight * 0.3) {
-          currentId = id;
-        } else {
-          break;
-        }
-      }
+      const positions = headings.flatMap(({ id }) => {
+        const element = document.getElementById(id);
+        if (!element) return [];
+        return {
+          id,
+          top: element.getBoundingClientRect().top,
+          landing: Number.parseFloat(getComputedStyle(element).scrollMarginTop),
+        };
+      });
+      const currentId = findActiveHeading(positions, {
+        atPageEnd:
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 2,
+        hash,
+      });
+      if (!currentId) return;
 
       setActiveId(currentId);
     };
@@ -323,7 +323,7 @@ function DocumentationPage() {
 
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [headings]);
+  }, [headings, hash]);
 
   return (
     <main className="bg-white text-slate-900">
@@ -685,13 +685,7 @@ function DocsPageNavigation({
 }
 
 function scrollToAnchor(anchor: string) {
-  const element = document.getElementById(anchor);
-  if (element && window) {
-    window.scrollTo({
-      top: element.offsetTop - 120,
-      behavior: "smooth",
-    });
-  }
+  document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth" });
 }
 
 function getDocsGithubLink(relativePath: string) {

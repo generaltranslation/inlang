@@ -254,7 +254,7 @@ export default function MarketplacePage({
                   // No H1: button above content
                   return (
                     <>
-                      <div className="flex justify-end pt-4 pb-2">
+                      <div className="flex pt-4 pb-2 sm:justify-end">
                         {pageActions}
                       </div>
                       <div
