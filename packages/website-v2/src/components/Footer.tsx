@@ -126,7 +126,7 @@ export default function Footer() {
               href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer"
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-slate-700 underline underline-offset-2 transition-colors hover:text-slate-900"
+              className="font-medium text-brand underline underline-offset-2 transition-colors hover:text-brand-strong"
             >
               General Translation
             </a>

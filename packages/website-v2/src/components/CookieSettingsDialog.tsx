@@ -129,7 +129,7 @@ export default function CookieSettingsDialog({
               href={cookiePolicyHref}
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-cyan-700 underline underline-offset-2 hover:text-cyan-800"
+              className="font-medium text-brand underline underline-offset-2 hover:text-brand-strong"
               onClick={onClose}
             >
               {m.cookie_dialog_policy_link()}
@@ -172,7 +172,7 @@ export default function CookieSettingsDialog({
                   setConsentValue((prev) => (prev === "yes" ? "no" : "yes"))
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                  consentValue === "yes" ? "bg-cyan-700" : "bg-slate-300"
+                  consentValue === "yes" ? "bg-brand" : "bg-slate-300"
                 }`}
               >
                 <span
@@ -219,7 +219,7 @@ export default function CookieSettingsDialog({
                 aria-checked={true}
                 disabled={true}
                 aria-label={m.cookie_dialog_essential_aria()}
-                className="relative inline-flex h-6 w-11 shrink-0 cursor-not-allowed items-center rounded-full bg-cyan-700/60 opacity-60"
+                className="relative inline-flex h-6 w-11 shrink-0 cursor-not-allowed items-center rounded-full bg-brand/60 opacity-60"
               >
                 <span className="inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow" />
               </button>

@@ -48,7 +48,7 @@ function renderAnswer(answer: string, link?: FaqLink): ReactNode {
       {answer.slice(0, index)}
       <a
         href={link.href}
-        className="underline underline-offset-2 hover:text-ink"
+        className="text-brand underline underline-offset-2 hover:text-brand-strong"
       >
         {link.text}
       </a>

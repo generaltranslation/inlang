@@ -2,16 +2,23 @@
 @import "./markdown.css";
 
 @theme {
-  --color-paper: #fbfaf7;
-  --color-ink: #15171b;
-  --color-ink-secondary: #3d4148;
-  --color-ink-muted: #4c5157;
-  --color-ink-faint: #5f646b;
-  --color-line: #e6e2d9;
-  --color-line-soft: #eceae4;
-  --color-panel: #e8f1f2;
-  --color-panel-line: #dbe8eb;
-  --color-panel-soft: #f3f9fa;
+  --color-paper: #ffffff;
+  --color-ink: var(--color-slate-900);
+  --color-ink-secondary: var(--color-slate-700);
+  --color-ink-muted: var(--color-slate-600);
+  --color-ink-faint: #58677c;
+  --color-line: var(--color-slate-200);
+  --color-line-soft: var(--color-slate-100);
+
+  /* Paraglide canopy colors, with deeper oranges for text on light surfaces. */
+  --color-brand: #c8400c;
+  --color-brand-strong: #a52f0c;
+  --color-brand-bright: #e55027;
+  --color-brand-gold: #ffbd54;
+  --color-panel: #fff0e4;
+  --color-panel-line: #fed6bb;
+  --color-panel-soft: #fff8f2;
+  --color-panel-wire: #d78759;
 }
 
 body {

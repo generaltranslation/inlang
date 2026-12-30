@@ -9,7 +9,7 @@ export function TranslatorsSection() {
       <SectionLead>{m.home_translators_lead()}</SectionLead>
       <a
         href="https://fink.inlang.com"
-        className="mt-5 flex justify-center overflow-hidden rounded-[22px] bg-[#f1eee7] px-5 pt-10 sm:px-12 sm:pt-12"
+        className="mt-5 flex justify-center overflow-hidden rounded-[22px] bg-slate-100 px-5 pt-10 sm:px-12 sm:pt-12"
       >
         <img
           src="/images/home/fink-editor.webp"

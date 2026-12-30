@@ -27,7 +27,7 @@ function GithubStars({ count }: { count: number | null }) {
         ★
       </span>
       {formatted}
-      <span className="font-medium text-slate-400">GitHub</span>
+      <span className="font-medium text-ink-faint">GitHub</span>
     </a>
   );
 }
@@ -63,7 +63,7 @@ export default function Header() {
         <nav className="hidden items-center gap-[22px] text-sm font-medium md:flex">
           <a
             href="https://paraglidejs.com"
-            className="font-semibold text-cyan-700 hover:text-cyan-800"
+            className="font-semibold text-brand hover:text-brand-strong"
           >
             {m.header_paraglide()}
           </a>
@@ -71,8 +71,8 @@ export default function Header() {
             {...docsHome}
             className={
               pathname.startsWith("/docs")
-                ? "text-cyan-700"
-                : "text-slate-700 hover:text-cyan-700"
+                ? "text-brand"
+                : "text-slate-700 hover:text-brand"
             }
           >
             {m.header_docs()}
@@ -81,8 +81,8 @@ export default function Header() {
             to="/blog"
             className={
               pathname.startsWith("/blog")
-                ? "text-cyan-700"
-                : "text-slate-700 hover:text-cyan-700"
+                ? "text-brand"
+                : "text-slate-700 hover:text-brand"
             }
           >
             {m.header_blog()}
@@ -94,7 +94,7 @@ export default function Header() {
           <GithubStars count={githubStars} />
           <a
             href="https://paraglidejs.com"
-            className="whitespace-nowrap rounded-lg bg-cyan-700 px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-cyan-800"
+            className="whitespace-nowrap rounded-lg bg-brand px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-strong"
           >
             {m.header_get_paraglide()}
           </a>
@@ -133,13 +133,13 @@ export default function Header() {
 
       <div className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto hidden max-w-[1200px] items-center gap-5 px-4 py-2 sm:px-6 md:flex lg:px-8">
-          <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
+          <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
             {m.header_built_on_inlang()}
           </span>
           <nav className="flex items-center gap-5 text-[13.5px] font-medium">
             <a
               href="https://paraglidejs.com"
-              className="font-semibold text-slate-800 hover:text-cyan-700"
+              className="font-semibold text-slate-800 hover:text-brand"
             >
               {m.header_paraglide()}
             </a>
@@ -149,7 +149,7 @@ export default function Header() {
                 to={link.to}
                 className={
                   pathname === link.to
-                    ? "font-semibold text-cyan-700"
+                    ? "font-semibold text-brand"
                     : "text-slate-600 hover:text-slate-900"
                 }
               >
@@ -165,7 +165,7 @@ export default function Header() {
           <nav className="mx-auto flex max-w-[1200px] flex-col gap-1 text-sm font-medium">
             <a
               href="https://paraglidejs.com"
-              className="rounded-md px-3 py-2 font-semibold text-cyan-700 hover:bg-slate-50"
+              className="rounded-md px-3 py-2 font-semibold text-brand hover:bg-slate-50"
               onClick={() => setMobileMenuOpen(false)}
             >
               {m.header_paraglide()}
@@ -185,7 +185,7 @@ export default function Header() {
               {m.header_blog()}
             </Link>
             <div className="my-2 border-t border-slate-200" />
-            <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-400">
+            <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
               {m.header_built_on_inlang()}
             </span>
             {ecosystemLinks.map((link) => (
@@ -203,7 +203,7 @@ export default function Header() {
               <GithubStars count={githubStars} />
               <a
                 href="https://paraglidejs.com"
-                className="rounded-lg bg-cyan-700 px-4 py-2 text-[13.5px] font-semibold text-white"
+                className="rounded-lg bg-brand px-4 py-2 text-[13.5px] font-semibold text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {m.header_get_paraglide()}

@@ -59,7 +59,7 @@ export function PluginsSection() {
         <li>
           <Link
             to="/c/plugins"
-            className="flex items-center rounded-full border border-dashed border-[#7fa9b1] px-3.5 py-2 text-[14px] font-medium text-[#3d6670] hover:bg-panel-soft"
+            className="flex items-center rounded-full border border-dashed border-panel-wire px-3.5 py-2 text-[14px] font-medium text-brand-strong hover:bg-panel-soft"
           >
             {m.home_plugins_your_format()}
           </Link>
@@ -112,7 +112,7 @@ export function EcosystemSection() {
       body: m.home_ecosystem_sdk_body(),
       href: "/docs/getting-started",
       icon: (
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-panel font-mono text-[15px] font-semibold text-cyan-700">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-panel font-mono text-[15px] font-semibold text-brand-strong">
           {"{ }"}
         </span>
       ),
@@ -135,7 +135,7 @@ export function EcosystemSection() {
             className="h-14 w-14 shrink-0 rounded-2xl border border-panel-line bg-white p-2 object-contain"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <MonoLabel className="text-cyan-700">
+            <MonoLabel className="text-brand">
               {m.home_ecosystem_paraglide_tag()}
             </MonoLabel>
             <h3 className="text-[24px] font-bold tracking-[-0.02em] text-ink">
@@ -147,19 +147,19 @@ export function EcosystemSection() {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <a
                 href="https://paraglidejs.com"
-                className="rounded-[10px] bg-ink px-5 py-2.5 text-[14.5px] font-semibold text-paper transition-opacity hover:opacity-85"
+                className="rounded-[10px] bg-brand px-5 py-2.5 text-[14.5px] font-semibold text-paper transition-colors hover:bg-brand-strong"
               >
                 {m.home_ecosystem_paraglide_cta()} →
               </a>
               <a
                 href="https://paraglidejs.com/sveltekit"
-                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-cyan-800 transition-colors hover:border-cyan-700/40"
+                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-brand-strong transition-colors hover:border-brand/40"
               >
                 {m.home_hero_sveltekit_guide()} →
               </a>
               <a
                 href="https://paraglidejs.com/tanstack-start"
-                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-cyan-800 transition-colors hover:border-cyan-700/40"
+                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-brand-strong transition-colors hover:border-brand/40"
               >
                 {m.home_hero_tanstack_guide()} →
               </a>

@@ -9,31 +9,31 @@ export function FinalCta() {
         <h2 className="max-w-[760px] text-[32px] leading-[1.1] font-bold tracking-[-0.035em] text-balance sm:text-[40px]">
           {m.home_final_cta_heading()}
         </h2>
-        <p className="max-w-[620px] text-[16px] text-[#b8bdc4]">
+        <p className="max-w-[620px] text-[16px] text-slate-300">
           {m.home_final_cta_body()}
         </p>
         <div className="flex flex-wrap items-center gap-3.5 pt-1">
           <a
             href="https://paraglidejs.com"
-            className="rounded-[10px] bg-paper px-6 py-3 text-[15px] font-semibold text-ink transition-opacity hover:opacity-85"
+            className="rounded-[10px] bg-brand px-6 py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-brand-strong"
           >
             {m.home_hero_get_started()}
           </a>
           <a
             href="https://paraglidejs.com/sveltekit"
-            className="rounded-[10px] border border-[#3a3f46] px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-[#6a717a]"
+            className="rounded-[10px] border border-slate-600 px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-brand-gold"
           >
             {m.home_hero_sveltekit_guide()} →
           </a>
           <a
             href="https://paraglidejs.com/tanstack-start"
-            className="rounded-[10px] border border-[#3a3f46] px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-[#6a717a]"
+            className="rounded-[10px] border border-slate-600 px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-brand-gold"
           >
             {m.home_hero_tanstack_guide()} →
           </a>
           <Link
             {...docsHome}
-            className="px-2 py-3 text-[14.5px] font-medium text-[#b8bdc4] underline underline-offset-4 transition-colors hover:text-paper"
+            className="px-2 py-3 text-[14.5px] font-medium text-slate-300 underline underline-offset-4 transition-colors hover:text-paper"
           >
             {m.home_final_cta_docs()}
           </Link>

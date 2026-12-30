@@ -470,7 +470,7 @@ function BlogPostPage() {
               {/* Copy URL */}
               <button
                 onClick={copyUrl}
-                className="flex items-center gap-1.5 text-cyan-600 hover:text-cyan-700 transition-colors"
+                className="flex items-center gap-1.5 text-brand hover:text-brand-strong transition-colors"
               >
                 <svg
                   className="h-4 w-4"

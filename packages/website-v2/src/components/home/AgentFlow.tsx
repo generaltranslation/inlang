@@ -22,7 +22,7 @@ export function AgentFlow() {
               <CodexAppIcon size={26} />
             </div>
             <div className="font-mono text-[15px]">
-              <span className="text-[#9fd3dc]">›</span>{" "}
+              <span className="text-brand-gold">›</span>{" "}
               {m.home_agent_step_1_prompt()}
             </div>
           </div>
@@ -118,7 +118,7 @@ function FlowCard({
 }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-[14px] bg-white p-[18px] shadow-[0_1px_2px_rgba(21,23,27,0.06)]">
-      <MonoLabel className="text-[#3d6670]">
+      <MonoLabel className="text-brand-strong">
         {step} · {label}
       </MonoLabel>
       <div className="flex-1">{children}</div>
@@ -131,7 +131,7 @@ function FlowArrow() {
   return (
     <span
       aria-hidden="true"
-      className="hidden w-[18px] shrink-0 self-center text-center text-[16px] text-[#7fa9b1] lg:block"
+      className="hidden w-[18px] shrink-0 self-center text-center text-[16px] text-brand lg:block"
     >
       →
     </span>

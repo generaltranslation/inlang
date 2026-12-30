@@ -55,7 +55,7 @@ export const Route = createRootRoute({
       {
         rel: "mask-icon",
         href: "/favicon/safari-pinned-tab.svg",
-        color: "#5bbad5",
+        color: "#c8400c",
       },
     ],
     scripts: [],

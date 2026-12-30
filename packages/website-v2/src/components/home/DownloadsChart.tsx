@@ -159,7 +159,7 @@ export function DownloadsChart() {
             )}
           </p>
         </div>
-        <div className="inline-flex overflow-hidden rounded-lg border border-[#d9d5cc] bg-white">
+        <div className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-white">
           {ranges.map((r) => (
             <button
               key={r.key}
@@ -171,7 +171,7 @@ export function DownloadsChart() {
               }}
               className={`min-h-8 cursor-pointer px-3 py-[7px] font-mono text-[11px] leading-none transition-colors ${
                 range === r.key
-                  ? "bg-ink text-paper"
+                  ? "bg-brand text-paper"
                   : "bg-transparent text-ink-faint hover:text-ink"
               }`}
             >
@@ -201,16 +201,20 @@ export function DownloadsChart() {
                 y1={tick.y.toFixed(1)}
                 x2={VW}
                 y2={tick.y.toFixed(1)}
-                stroke="#eceae4"
+                stroke="var(--color-line-soft)"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <path d={areaPath} fill="rgba(14,116,144,0.10)" />
+            <path
+              d={areaPath}
+              fill="var(--color-brand-bright)"
+              fillOpacity="0.10"
+            />
             <path
               d={linePath}
               fill="none"
-              stroke="#0e7490"
+              stroke="var(--color-brand-bright)"
               strokeWidth="2.5"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -234,7 +238,7 @@ export function DownloadsChart() {
                 cy={hoveredPoint[1].toFixed(1)}
                 r="4.5"
                 fill="#ffffff"
-                stroke="#0e7490"
+                stroke="var(--color-brand-bright)"
                 strokeWidth="2"
               />
             )}
@@ -243,7 +247,7 @@ export function DownloadsChart() {
                 cx={last[0].toFixed(1)}
                 cy={last[1].toFixed(1)}
                 r="3.5"
-                fill="#0e7490"
+                fill="var(--color-brand-bright)"
               />
             )}
           </svg>
@@ -269,7 +273,7 @@ export function DownloadsChart() {
                   count: hovered.downloads.toLocaleString(intlLocale),
                 })}
               </span>
-              <span className="text-xs text-[#b8bdc4]">
+              <span className="text-xs text-slate-300">
                 {m.home_adoption_tooltip_week_of({
                   date: formatDay(weekStart(hovered.weekEnding), intlLocale),
                 })}
