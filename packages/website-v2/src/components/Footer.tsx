@@ -85,8 +85,14 @@ export default function Footer() {
 
   const externalEcosystemLinks = [
     { name: m.header_paraglide(), href: "https://paraglidejs.com" },
-    { name: m.home_hero_sveltekit_guide(), href: "https://paraglidejs.com/sveltekit" },
-    { name: m.home_hero_tanstack_guide(), href: "https://paraglidejs.com/tanstack-start" },
+    {
+      name: m.home_hero_sveltekit_guide(),
+      href: "https://paraglidejs.com/sveltekit",
+    },
+    {
+      name: m.home_hero_tanstack_guide(),
+      href: "https://paraglidejs.com/tanstack-start",
+    },
   ];
 
   const categoriesLinks = [

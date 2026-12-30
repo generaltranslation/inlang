@@ -8,8 +8,7 @@ import {
 
 const siteUrl = SITE_URL;
 
-const ogImage =
-  "https://inlang.com/images/og-image.png";
+const ogImage = "https://inlang.com/images/og-image.png";
 
 /** Text of a registry field that is a string or a translation map (with locale fallback to English). */
 export const textOf = (value: unknown, locale?: SupportedLocale) => {

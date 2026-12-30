@@ -32,7 +32,9 @@ export function TmsSection() {
           <div className="px-6 py-5 text-ink-faint">
             {m.home_tms_col_hosted()}
           </div>
-          <div className="bg-panel-soft px-6 py-5 text-cyan-700">{m.home_tms_col_inlang()}</div>
+          <div className="bg-panel-soft px-6 py-5 text-cyan-700">
+            {m.home_tms_col_inlang()}
+          </div>
         </div>
 
         <Row

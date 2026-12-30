@@ -25,8 +25,7 @@ type Author = {
   avatar?: string | null;
 };
 
-const ogImage =
-  "https://inlang.com/images/og-image.png";
+const ogImage = "https://inlang.com/images/og-image.png";
 
 const loadBlogIndex = createServerFn({ method: "GET" }).handler(async (ctx) => {
   const data = ctx.data as { locale?: string } | undefined;

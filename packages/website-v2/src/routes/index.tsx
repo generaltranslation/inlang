@@ -21,8 +21,7 @@ import {
   withLocalePrefix,
 } from "../i18n/config";
 
-const ogImage =
-  "https://inlang.com/images/og-image.png";
+const ogImage = "https://inlang.com/images/og-image.png";
 
 export const Route = createFileRoute("/")({
   head: () => {

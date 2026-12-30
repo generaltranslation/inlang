@@ -25,8 +25,7 @@ import {
   localizeInternalHtmlLinks,
 } from "../../i18n/contentLoader";
 
-const ogImage =
-  "https://inlang.com/images/og-image.png";
+const ogImage = "https://inlang.com/images/og-image.png";
 const ogImageWidth = 1200;
 const ogImageHeight = 630;
 
