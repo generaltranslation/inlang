@@ -46,7 +46,5 @@
       "cache": true
     }
   },
-  "useDaemonProcess": false,
-  "__commentToken": "The token is supposed to be public",
-  "nxCloudAccessToken": "ZjA2NzJhZGQtMTQ0NS00ODVlLTlmNzktYmQ5MWYwYTZmODhlfHJlYWQtd3JpdGU="
+  "useDaemonProcess": false
 }
