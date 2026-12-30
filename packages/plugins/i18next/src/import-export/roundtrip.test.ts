@@ -193,7 +193,7 @@ test("keyMarkupMixedNamedAndNumericTransTags", async () => {
 });
 
 // context keys, see https://www.i18next.com/translation-function/context
-// reproduces https://github.com/opral/inlang/issues/4355
+// reproduces https://github.com/generaltranslation/inlang/issues/4355
 test("keyContext", async () => {
 	const imported = await runImportFiles({
 		// catch all
@@ -228,7 +228,7 @@ test("keyContext", async () => {
 	// variants are ordered most-specific-first so that first-match-wins
 	// consumers (e.g. the paraglide compiler) resolve context like i18next.
 	// the base key is the fallback, expressed as a catchall match.
-	// https://github.com/opral/inlang/issues/4354
+	// https://github.com/generaltranslation/inlang/issues/4354
 	expect(imported.variants.map((variant) => variant.matches)).toStrictEqual([
 		[{ type: "literal-match", key: "context", value: "male" }],
 		[{ type: "literal-match", key: "context", value: "female" }],
@@ -245,7 +245,7 @@ test("keyContext", async () => {
 
 // context combined with plurals, mirrors the example in
 // https://www.i18next.com/translation-function/context#combining-with-plurals
-// reproduces https://github.com/opral/inlang/issues/4355
+// reproduces https://github.com/generaltranslation/inlang/issues/4355
 test("keyContextCombinedWithPlurals", async () => {
 	// the context+plural keys mirror i18next's own test fixture in
 	// test/runtime/translator/translator.translate.combination.test.js
@@ -276,7 +276,7 @@ test("keyContextCombinedWithPlurals", async () => {
 
 // a plural key set can ship a base key as the fallback for calls without a
 // count, see https://www.i18next.com/translation-function/plurals
-// reproduces https://github.com/opral/inlang/issues/4355
+// reproduces https://github.com/generaltranslation/inlang/issues/4355
 // ("The variant does not have a plural match")
 test("keyPluralWithBaseKey", async () => {
 	const json = {
@@ -288,7 +288,7 @@ test("keyPluralWithBaseKey", async () => {
 	expect(await runExportFilesParsed(imported)).toStrictEqual(json);
 });
 
-// reproduces https://github.com/opral/inlang/issues/4354 — imported variants
+// reproduces https://github.com/generaltranslation/inlang/issues/4354 — imported variants
 // must be ordered most-specific-first with explicit catchall matches so that
 // first-match-wins consumers (e.g. the paraglide compiler) resolve a call
 // like t("friend", { context: "male", count: 1 }) the way i18next does:
@@ -444,7 +444,7 @@ test("keyPluralMultipleEgArabic", async () => {
 	expect(imported.bundles[0]?.id).toStrictEqual("keyPluralMultipleEgArabic");
 
 	// the `_zero` sibling makes `count` itself a selector ahead of the
-	// plural category, see https://github.com/opral/inlang/issues/4357
+	// plural category, see https://github.com/generaltranslation/inlang/issues/4357
 	expect(imported?.messages[0]?.selectors).toStrictEqual([
 		{ type: "variable-reference", name: "count" },
 		{ type: "variable-reference", name: "countPlural" },
@@ -506,7 +506,7 @@ test("keyPluralMultipleEgArabic", async () => {
 // (https://www.i18next.com/translation-function/plurals). encoded via `count`
 // as a selector ahead of `countPlural`, exactly the mechanism proposed in
 // https://github.com/generaltranslation/paraglide-js/issues/552.
-// reproduces https://github.com/opral/inlang/issues/4357
+// reproduces https://github.com/generaltranslation/inlang/issues/4357
 test("keyPluralWithZero", async () => {
 	const json = {
 		item_zero: "You have no items. Create your first now.",
@@ -542,7 +542,7 @@ test("keyPluralWithZero", async () => {
 // i18next ordinal plurals use the reserved `_ordinal_<category>` suffix and
 // resolve with ordinal Intl.PluralRules ("1st", "2nd", ...), see
 // https://www.i18next.com/translation-function/plurals#ordinal-plurals
-// reproduces https://github.com/opral/inlang/issues/4358 (currently parsed
+// reproduces https://github.com/generaltranslation/inlang/issues/4358 (currently parsed
 // as context "ordinal" with cardinal categories)
 test("keyOrdinal", async () => {
 	const json = {
@@ -598,7 +598,7 @@ test("keyOrdinal", async () => {
 
 // context combines with ordinal plurals the same way as with cardinal ones
 // (`contextKey + pluralSuffix` in i18next's lookup).
-// reproduces https://github.com/opral/inlang/issues/4358 — on main these
+// reproduces https://github.com/generaltranslation/inlang/issues/4358 — on main these
 // keys lose their context AND ordinal marker on export (`race_one`)
 test("keyContextWithOrdinal", async () => {
 	const json = {
@@ -904,7 +904,7 @@ test("it should handle namespaces", async () => {
 
 	// the namespace metadata enables the SDK to resolve namespaced
 	// pathPatterns when writing files back to disk
-	// https://github.com/opral/inlang/issues/4356
+	// https://github.com/generaltranslation/inlang/issues/4356
 	expect(
 		exported.find((e) => e.name === "common-en.json")?.metadata
 	).toStrictEqual({ namespace: "common" });

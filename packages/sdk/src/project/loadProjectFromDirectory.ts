@@ -163,7 +163,7 @@ export async function loadProjectFromDirectory(
 						metadata: toBeImported.metadata,
 					});
 				} catch (e) {
-					// https://github.com/opral/inlang/issues/202
+					// https://github.com/generaltranslation/inlang/issues/202
 					if ((e as any)?.code === "ENOENT") {
 						continue;
 					}
@@ -663,7 +663,7 @@ async function upsertFileInLix(
 	data: ArrayBuffer
 ) {
 	// force posix path when upserting into lix
-	// https://github.com/opral/inlang/issues/229
+	// https://github.com/generaltranslation/inlang/issues/229
 	let posixPath = path.split(nodePath.win32.sep).join(nodePath.posix.sep);
 
 	if (posixPath.startsWith("/") === false) {

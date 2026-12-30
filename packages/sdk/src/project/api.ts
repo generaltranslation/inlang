@@ -58,7 +58,7 @@ export type ImportFile = {
 	 * The metadata of the file to be imported.
 	 *
 	 * Used to store additional information that is accessible in `importFiles` via `toBeImportedFilesMetadata`.
-	 * https://github.com/opral/inlang/issues/218
+	 * https://github.com/generaltranslation/inlang/issues/218
 	 */
 	toBeImportedFilesMetadata?: Record<string, any>;
 };
@@ -122,7 +122,7 @@ export type ExportFile = {
 	 * the pattern each exported file belongs to. Plugins can also provide
 	 * `{ pathPattern }` to override the configured pattern for one file.
 	 *
-	 * https://github.com/opral/inlang/issues/4356
+	 * https://github.com/generaltranslation/inlang/issues/4356
 	 */
 	metadata?: Record<string, any>;
 	/**

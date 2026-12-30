@@ -209,7 +209,7 @@ const exportWholeFiles: NonNullable<(typeof plugin)["exportFiles"]> = async ({
 				name: `${namespace}-${locale}.json`,
 				// mirrors toBeImportedFiles metadata so that the SDK can resolve
 				// the namespaced pathPattern when writing the file back to disk
-				// https://github.com/opral/inlang/issues/4356
+				// https://github.com/generaltranslation/inlang/issues/4356
 				metadata: {
 					namespace,
 				},
@@ -412,12 +412,12 @@ function serializeMessage(
 			}
 			// the exact `count = 0` match serializes back to i18next's
 			// `_zero` suffix (its Intl category fallback variant derives the
-			// same key), see https://github.com/opral/inlang/issues/4357
+			// same key), see https://github.com/generaltranslation/inlang/issues/4357
 			key += "_zero";
 			exactZeroKeys.add(key);
 		} else if (ordinalMatch !== undefined) {
 			// ordinal plurals use the reserved `_ordinal_<category>` suffix,
-			// see https://github.com/opral/inlang/issues/4358
+			// see https://github.com/generaltranslation/inlang/issues/4358
 			key += `_ordinal_${ordinalMatch.value}`;
 		} else if (pluralMatch !== undefined) {
 			key +=

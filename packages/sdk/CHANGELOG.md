@@ -185,7 +185,7 @@
 
 ### Patch Changes
 
-- 68eefaf: Allow `paraglide.config.js`, `.mjs`, `.ts`, and `.cjs` in the generated project `.gitignore` so Paraglide compiler options can be committed and shared across clones and CI. Existing projects receive the updated ignore rules when the SDK upgrade regenerates project metadata. Fixes https://github.com/opral/paraglide-js/issues/775.
+- 68eefaf: Allow `paraglide.config.js`, `.mjs`, `.ts`, and `.cjs` in the generated project `.gitignore` so Paraglide compiler options can be committed and shared across clones and CI. Existing projects receive the updated ignore rules when the SDK upgrade regenerates project metadata. Fixes https://github.com/generaltranslation/paraglide-js/issues/775.
 - 5df91b6: Upgrade the Lix SDK dependency to 0.19.0 for improved query performance and lower memory use.
 
 ## 3.0.6
@@ -268,7 +268,7 @@
 
 ### Minor Changes
 
-- 6680ac1: fix `saveProjectToDirectory` throwing `pathPattern.replace is not a function` when a plugin's `pathPattern` is a namespace object (https://github.com/opral/inlang/issues/4356)
+- 6680ac1: fix `saveProjectToDirectory` throwing `pathPattern.replace is not a function` when a plugin's `pathPattern` is a namespace object (https://github.com/generaltranslation/inlang/issues/4356)
   - `ExportFile` has a new optional `metadata` field — the counterpart of `ImportFile.toBeImportedFilesMetadata`. Plugins can use it to pass information to the writer, e.g. the namespace an exported file belongs to.
   - `saveProjectToDirectory` resolves namespaced `pathPattern` objects (`Record<namespace, pattern>`) via `ExportFile.metadata.namespace` and writes each exported file to the path its namespace pattern describes. Files without a resolvable namespace fall back to being written by `file.name` instead of throwing.
   - `@inlang/plugin-i18next` now provides `metadata: { namespace }` for namespaced export files. Saving a multi-namespace i18next project requires this plugin version (older plugin versions no longer crash but fall back to writing `{namespace}-{locale}.json` files relative to the project directory).
@@ -362,9 +362,9 @@
 
 - 9d73b90: Await the Lix file queue before closing or exiting to avoid "DB has been closed" errors in CLI workflows.
 
-  Refs: https://github.com/opral/paraglide-js/issues/526
+  Refs: https://github.com/generaltranslation/paraglide-js/issues/526
 
-- 2e8318b: Fix jsonb result parsing to avoid coercing JSON-looking text in patterns. References https://github.com/opral/paraglide-js/issues/571.
+- 2e8318b: Fix jsonb result parsing to avoid coercing JSON-looking text in patterns. References https://github.com/generaltranslation/paraglide-js/issues/571.
 
 ## 2.4.9
 
@@ -417,7 +417,7 @@
 
 ### Patch Changes
 
-- 56acb22: fix: loading plugins from cache in directory mode https://github.com/opral/inlang-paraglide-js/issues/498
+- 56acb22: fix: loading plugins from cache in directory mode https://github.com/generaltranslation/paraglide-js/issues/498
 - Updated dependencies [aa4d69e]
   - @lix-js/sdk@0.4.7
 
@@ -482,13 +482,13 @@
 
 ### Minor Changes
 
-- c0b857a: stable lix ids when opening a project with `loadProjectFromDirectory()` https://github.com/opral/inlang/issues/228
+- c0b857a: stable lix ids when opening a project with `loadProjectFromDirectory()` https://github.com/generaltranslation/inlang/issues/228
 
 ### Patch Changes
 
 - 91ba4eb: fix: Cannot mkdir project.inlang/cache/puligns in window OSS using git bash terminal
 
-  https://github.com/opral/inlang-paraglide-js/issues/377
+  https://github.com/generaltranslation/paraglide-js/issues/377
 
 - Updated dependencies [c0b857a]
   - @lix-js/sdk@0.4.1
@@ -550,7 +550,7 @@
 - 8af8ba9: improve performance: only write db changes to lix on close
 - 4444034: fix: replaced wrong variable
 
-  closes https://github.com/opral/inlang-paraglide-js/issues/310
+  closes https://github.com/generaltranslation/paraglide-js/issues/310
 
   This bug prevented the SDK from working on Windows due to a POSIX path conversion being performed but not used later.
 

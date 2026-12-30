@@ -524,7 +524,7 @@ function assertNothingLost(previous: { path: string; content: Uint8Array }) {
   others = others.filter((other) => !/^<(eat-comment|skip)[ >]/.test(other));
   if (others.length > 0)
     throw new Error(
-      `Can't write ${previous.path} without removing elements the Android plugin doesn't import (${others.slice(0, 3).join(", ")}${others.length > 3 ? ", …" : ""}). Please report this at https://github.com/opral/inlang/issues with the file.`,
+      `Can't write ${previous.path} without removing elements the Android plugin doesn't import (${others.slice(0, 3).join(", ")}${others.length > 3 ? ", …" : ""}). Please report this at https://github.com/generaltranslation/inlang/issues with the file.`,
     );
 }
 

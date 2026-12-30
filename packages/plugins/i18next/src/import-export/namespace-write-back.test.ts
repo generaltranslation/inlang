@@ -18,7 +18,7 @@ vi.setConfig({ testTimeout: 30_000 });
 // modules then leave plugin.importFiles undefined, which makes the sdk
 // silently treat the plugin as a legacy loadMessages/saveMessages plugin.
 //
-// https://github.com/opral/inlang/issues/4356
+// https://github.com/generaltranslation/inlang/issues/4356
 test("saveProjectToDirectory writes namespaced files back to their pathPattern", async () => {
 	const dir = nodeFs.mkdtempSync(
 		nodePath.join(nodeOs.tmpdir(), "i18next-namespace-write-back-")

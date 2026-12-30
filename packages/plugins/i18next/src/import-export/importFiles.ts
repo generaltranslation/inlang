@@ -160,7 +160,7 @@ function parseFile(args: {
 	// `friend_male` > `friend_one` > `friend`) so that first-match-wins
 	// consumers (e.g. the paraglide compiler) resolve context and plurals
 	// the way i18next does.
-	// https://github.com/opral/inlang/issues/4354
+	// https://github.com/generaltranslation/inlang/issues/4354
 	const variantsByBundleId = new Map<string, VariantImport[]>();
 	for (const variant of variants) {
 		const group = variantsByBundleId.get(variant.messageBundleId!) ?? [];
@@ -288,7 +288,7 @@ function parseMessage(args: {
 		// language — expressed as a selector on the `count` input itself,
 		// ahead of the plural category (the mechanism proposed in
 		// https://github.com/generaltranslation/paraglide-js/issues/552).
-		// https://github.com/opral/inlang/issues/4357
+		// https://github.com/generaltranslation/inlang/issues/4357
 		selectors.push({
 			type: "variable-reference",
 			name: "count",

@@ -32,7 +32,7 @@ export function categorizePlugins(plugins: readonly InlangPlugin[]) {
 /**
  * Imports local plugins for backwards compatibility.
  *
- * https://github.com/opral/inlang/issues/171
+ * https://github.com/generaltranslation/inlang/issues/171
  */
 export async function importLocalPlugins(args: {
 	fs: typeof fs;

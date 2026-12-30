@@ -30,5 +30,5 @@ export const plugin: InlangPlugin<{
 	// ide-extension matchers need the plugin settings (pathPattern) baked in
 	// for namespace inference. A static meta shadows that migration and
 	// silently disables all Sherlock features for i18next projects, see
-	// https://github.com/opral/inlang/issues/4368
+	// https://github.com/generaltranslation/inlang/issues/4368
 };

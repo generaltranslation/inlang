@@ -7,7 +7,7 @@ import { exportFiles } from "./exportFiles.js";
 // `{count, plural, =0 {…} one {…} other {…}}` as `@inlang/plugin-icu1` imports
 // it and editors create it (`addExactNumber`): an un-annotated local alias for
 // the exact number before the plural of the same input.
-// https://github.com/opral/inlang-fink/issues/83
+// https://github.com/generaltranslation/inlang-fink/issues/83
 const exactPluralFile = {
 	$schema: "https://inlang.com/schema/inlang-message-format",
 	items: [

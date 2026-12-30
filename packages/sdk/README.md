@@ -4,7 +4,7 @@
 
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/opral/inlang/packages/sdk/assets/open-file.svg" alt="Inlang SDK opens .inlang files">
+  <img src="https://cdn.jsdelivr.net/gh/generaltranslation/inlang/packages/sdk/assets/open-file.svg" alt="Inlang SDK opens .inlang files">
 </p>
 
 ## Outline
@@ -38,7 +38,7 @@ Messages, variants, and locale data live in the `.inlang` database. External tra
 - 🖊️ **CRUD API**: Read, write, and query messages with SQL.
 - 🧩 **Plugin System**: Connect external translation files to the shared message structure.
 - 📦 **Import/Export**: Import and export messages in formats like JSON, XLIFF, and i18next.
-- [<img src="https://raw.githubusercontent.com/opral/inlang/refs/heads/main/lix/assets/lix-icon.svg" width="20" height="12" alt="Lix Icon">**Version control via lix**](https://lix.dev/): File-level history, merging, change proposals, reviews, and automation.
+- [<img src="https://raw.githubusercontent.com/generaltranslation/inlang/refs/heads/main/lix/assets/lix-icon.svg" width="20" height="12" alt="Lix Icon">**Version control via lix**](https://lix.dev/): File-level history, merging, change proposals, reviews, and automation.
 
 ### Core data model
 
@@ -164,7 +164,7 @@ Find available plugins on https://inlang.com/c/plugins.
 
 Implement the `InlangPlugin` type. 
 
-Examples can be found [here](https://github.com/opral/inlang/tree/main/packages/plugins). Particulary the [message format plugin](https://github.com/opral/inlang/tree/main/packages/plugins/inlang-message-format) is a good starting point.
+Examples can be found [here](https://github.com/generaltranslation/inlang/tree/main/packages/plugins). Particulary the [message format plugin](https://github.com/generaltranslation/inlang/tree/main/packages/plugins/inlang-message-format) is a good starting point.
 
 ```typescript
 const myPlugin: InlangPlugin = {
@@ -241,7 +241,7 @@ console.log(messages);
 ### Querying changes
 
 > [!NOTE]  
-> The inlang plugin for lix is work in progress. If you stumble on issues, please open an issue on the [GitHub](https://github.com/opral/inlang).
+> The inlang plugin for lix is work in progress. If you stumble on issues, please open an issue on the [GitHub](https://github.com/generaltranslation/inlang).
 
 The inlang file format uses version control via lix. `project.lix` is the underlying Lix instance. Visit the [lix documentation](https://lix.dev/) for more information on how to query changes.
 
@@ -377,6 +377,6 @@ SDK 4.0 queries `project.db` with the table and column names Lix stores. Nothing
 
 ## Listing on inlang.com
 
-To list your app/plugin on inlang.com, please open a pull request to the [registry.json file](https://github.com/opral/inlang/blob/main/packages/marketplace-registry/registry.json). 
+To list your app/plugin on inlang.com, please open a pull request to the [registry.json file](https://github.com/generaltranslation/inlang/blob/main/packages/marketplace-registry/registry.json). 
 
-Make sure that the link you are contributing points to a `marketplace-manifest.json` file. An example can be found [here](https://github.com/opral/inlang-fink/blob/main/marketplace-manifest.json)
+Make sure that the link you are contributing points to a `marketplace-manifest.json` file. An example can be found [here](https://github.com/generaltranslation/inlang-fink/blob/main/marketplace-manifest.json)
