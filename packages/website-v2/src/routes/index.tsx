@@ -22,7 +22,7 @@ import {
 } from "../i18n/config";
 
 const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+  "https://inlang.com/images/og-image.png";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -43,7 +43,10 @@ export const Route = createFileRoute("/")({
         description: siteDescription,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         sameAs: [
-          "https://github.com/opral/inlang",
+          "https://paraglidejs.com",
+          "https://github.com/generaltranslation/inlang",
+          "https://www.linkedin.com/company/paraglidejs/",
+          "https://x.com/paraglidejs",
           "https://www.npmjs.com/package/@inlang/sdk",
         ],
       },
@@ -72,8 +75,8 @@ export const Route = createFileRoute("/")({
         { name: "twitter:image:alt", content: "inlang" },
         { name: "twitter:title", content: pageTitle },
         { name: "twitter:description", content: siteDescription },
-        { name: "twitter:site", content: "@inlanghq" },
-        { name: "twitter:creator", content: "@inlanghq" },
+        { name: "twitter:site", content: "@paraglidejs" },
+        { name: "twitter:creator", content: "@paraglidejs" },
       ],
       links: [
         ...buildLocalizedLinks("/", locale),
@@ -96,18 +99,18 @@ const formatStars = (count: number) => {
 };
 
 function LandingPage() {
-  const githubStars = getGithubStars("opral/inlang");
+  const githubStars = getGithubStars("generaltranslation/inlang");
   const stars = githubStars ? formatStars(githubStars) : "2k+";
 
   return (
     <div className="bg-paper text-ink">
       <Hero stars={stars} />
       <Proof />
+      <EcosystemSection />
       <TmsSection />
       <AgentFlow />
-      <TranslatorsSection />
       <PluginsSection />
-      <EcosystemSection />
+      <TranslatorsSection />
       <DownloadsChart />
       <WhenToUse />
       <Faq />

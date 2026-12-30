@@ -26,7 +26,7 @@ import {
 } from "../../i18n/contentLoader";
 
 const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+  "https://inlang.com/images/og-image.png";
 const ogImageWidth = 1200;
 const ogImageHeight = 630;
 
@@ -220,7 +220,7 @@ export const Route = createFileRoute("/blog/$slug")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: ogImageUrl },
       { name: "twitter:image:alt", content: ogImageAlt },
-      { name: "twitter:site", content: "@inlanghq" },
+      { name: "twitter:site", content: "@paraglidejs" },
     ];
 
     if (description) {

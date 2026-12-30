@@ -1,7 +1,7 @@
 import { Section, SectionHeading } from "./Section";
 import { m } from "../../paraglide/messages";
 
-/** Says plainly when inlang fits and when a hosted TMS is the better choice. */
+/** Explains when Paraglide JS & inlang fit best and when General Translation adds cloud capabilities. */
 export function WhenToUse() {
   const useInlang = [
     m.home_when_inlang_1(),
@@ -9,7 +9,7 @@ export function WhenToUse() {
     m.home_when_inlang_3(),
   ];
 
-  const useHostedTms = [
+  const useGeneralTranslation = [
     m.home_when_hosted_1(),
     m.home_when_hosted_2(),
     m.home_when_hosted_3(),
@@ -28,10 +28,14 @@ export function WhenToUse() {
         />
         <Column
           title={m.home_when_hosted_title()}
-          items={useHostedTms}
+          items={useGeneralTranslation}
           mark="→"
-          markClass="text-amber-700"
+          markClass="text-cyan-700"
           className="border-line bg-white"
+          cta={{
+            label: m.home_when_gt_link(),
+            href: "https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-when-to-use",
+          }}
         />
       </div>
     </Section>
@@ -44,12 +48,14 @@ function Column({
   mark,
   markClass,
   className,
+  cta,
 }: {
   title: string;
   items: string[];
   mark: string;
   markClass: string;
   className: string;
+  cta?: { label: string; href: string };
 }) {
   return (
     <div
@@ -66,6 +72,18 @@ function Column({
           </li>
         ))}
       </ul>
+      {cta && (
+        <div className="mt-auto pt-2">
+          <a
+            href={cta.href}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-cyan-800 underline underline-offset-2 hover:text-cyan-900"
+          >
+            {cta.label} →
+          </a>
+        </div>
+      )}
     </div>
   );
 }

@@ -69,9 +69,16 @@ export function PluginsSection() {
   );
 }
 
-/** The inlang tools, grouped by what each one is for. */
+/** Paraglide JS featured first, followed by the rest of the inlang ecosystem. */
 export function EcosystemSection() {
-  const tools: Tool[] = [
+  const otherTools: Tool[] = [
+    {
+      tag: m.home_ecosystem_cli_tag(),
+      name: "inlang CLI",
+      body: m.home_ecosystem_cli_body(),
+      href: "/m/2qj2w8pu/app-inlang-cli",
+      icon: <ToolImage src="/images/home/cli.png" />,
+    },
     {
       tag: m.home_ecosystem_fink_tag(),
       name: "Fink",
@@ -100,21 +107,6 @@ export function EcosystemSection() {
       ),
     },
     {
-      tag: m.home_ecosystem_paraglide_tag(),
-      name: "Paraglide JS",
-      body: m.home_ecosystem_paraglide_body(),
-      href: "https://paraglidejs.com",
-      external: true,
-      icon: <ToolImage src="/images/home/paraglide.png" />,
-    },
-    {
-      tag: m.home_ecosystem_cli_tag(),
-      name: "inlang CLI",
-      body: m.home_ecosystem_cli_body(),
-      href: "/m/2qj2w8pu/app-inlang-cli",
-      icon: <ToolImage src="/images/home/cli.png" />,
-    },
-    {
       tag: m.home_ecosystem_sdk_tag(),
       name: "SDK",
       body: m.home_ecosystem_sdk_body(),
@@ -131,8 +123,57 @@ export function EcosystemSection() {
     <Section id="ecosystem">
       <SectionHeading>{m.home_ecosystem_heading()}</SectionHeading>
       <SectionLead>{m.home_ecosystem_lead()}</SectionLead>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
-        {tools.map((tool) => (
+
+      {/* Featured Paraglide JS card */}
+      <div className="mt-6 rounded-[20px] border border-panel-line bg-panel-soft p-6 sm:p-8">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <img
+            src="/images/home/paraglide.png"
+            alt=""
+            width={56}
+            height={56}
+            className="h-14 w-14 shrink-0 rounded-2xl border border-panel-line bg-white p-2 object-contain"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <MonoLabel className="text-cyan-700">
+              {m.home_ecosystem_paraglide_tag()}
+            </MonoLabel>
+            <h3 className="text-[24px] font-bold tracking-[-0.02em] text-ink">
+              Paraglide JS
+            </h3>
+            <p className="max-w-[740px] text-[15.5px] leading-[1.65] text-ink-secondary">
+              {m.home_ecosystem_paraglide_body()}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <a
+                href="https://paraglidejs.com"
+                className="rounded-[10px] bg-ink px-5 py-2.5 text-[14.5px] font-semibold text-paper transition-opacity hover:opacity-85"
+              >
+                {m.home_ecosystem_paraglide_cta()} →
+              </a>
+              <a
+                href="https://paraglidejs.com/sveltekit"
+                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-cyan-800 transition-colors hover:border-cyan-700/40"
+              >
+                {m.home_hero_sveltekit_guide()} →
+              </a>
+              <a
+                href="https://paraglidejs.com/tanstack-start"
+                className="rounded-[10px] border border-panel-line bg-white px-4 py-2.5 text-[14px] font-semibold text-cyan-800 transition-colors hover:border-cyan-700/40"
+              >
+                {m.home_hero_tanstack_guide()} →
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Other inlang tools */}
+      <MonoLabel className="mt-8 block text-ink-faint">
+        {m.home_ecosystem_other_tools_label()}
+      </MonoLabel>
+      <ul className="mt-3 grid gap-4 md:grid-cols-2">
+        {otherTools.map((tool) => (
           <li key={tool.name}>
             <ToolCard tool={tool} />
           </li>
@@ -144,16 +185,16 @@ export function EcosystemSection() {
 
 function ToolCard({ tool }: { tool: Tool }) {
   const cardClass =
-    "flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-6 transition-colors hover:border-ink-faint";
+    "flex h-full items-start gap-4 rounded-2xl border border-line bg-white p-5 transition-colors hover:border-ink-faint";
   const content = (
     <>
       {tool.icon}
-      <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="flex min-w-0 flex-col gap-1">
         <MonoLabel className="text-ink-faint">{tool.tag}</MonoLabel>
-        <span className="text-[18px] font-semibold tracking-[-0.015em]">
+        <span className="text-[17px] font-semibold tracking-[-0.015em]">
           {tool.name}
         </span>
-        <span className="text-[14.5px] leading-[1.6] text-ink-muted">
+        <span className="text-[14px] leading-[1.6] text-ink-muted">
           {tool.body}
         </span>
       </span>

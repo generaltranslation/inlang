@@ -717,7 +717,7 @@ function scrollToAnchor(anchor: string) {
 
 function getDocsGithubLink(relativePath: string) {
   const sanitized = relativePath.replace(/^[./]+/, "");
-  return `https://github.com/opral/inlang/blob/main/docs/${sanitized}`;
+  return `https://github.com/generaltranslation/inlang/blob/main/docs/${sanitized}`;
 }
 
 function extractHeadingsAndInjectIds(html: string): {

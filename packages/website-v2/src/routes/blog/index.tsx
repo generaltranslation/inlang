@@ -26,7 +26,7 @@ type Author = {
 };
 
 const ogImage =
-  "https://cdn.jsdelivr.net/gh/opral/inlang@latest/packages/website/public/opengraph/inlang-social-image.jpg";
+  "https://inlang.com/images/og-image.png";
 
 const loadBlogIndex = createServerFn({ method: "GET" }).handler(async (ctx) => {
   const data = ctx.data as { locale?: string } | undefined;
@@ -151,7 +151,7 @@ export const Route = createFileRoute("/blog/")({
         { name: "twitter:image:alt", content: "inlang blog" },
         { name: "twitter:title", content: blogTitle },
         { name: "twitter:description", content: blogDescription },
-        { name: "twitter:site", content: "@inlanghq" },
+        { name: "twitter:site", content: "@paraglidejs" },
       ],
     };
   },

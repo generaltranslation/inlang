@@ -1068,7 +1068,7 @@ function getGithubLink(
   }
 
   if (!link) return undefined;
-  return `https://github.com/opral/inlang/blob/main/${link.replace("./", "")}`;
+  return `https://github.com/generaltranslation/inlang/blob/main/${link.replace("./", "")}`;
 }
 
 function PageNavigation({

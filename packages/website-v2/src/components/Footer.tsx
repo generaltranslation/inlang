@@ -7,8 +7,24 @@ import { docsHome } from "../documentation/docsHome";
 
 const socialMediaLinks = [
   {
+    name: "LinkedIn",
+    href: "https://www.linkedin.com/company/paraglidejs/",
+    icon: (
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+      </svg>
+    ),
+  },
+  {
     name: "X",
-    href: "https://x.com/inlangHQ",
+    href: "https://x.com/paraglidejs",
     icon: (
       <svg
         width="18"
@@ -27,7 +43,7 @@ const socialMediaLinks = [
   },
   {
     name: "GitHub",
-    href: "https://github.com/opral/inlang",
+    href: "https://github.com/generaltranslation/inlang",
     icon: (
       <svg
         width="20"
@@ -67,6 +83,12 @@ export default function Footer() {
     { name: m.footer_blog(), link: { to: "/blog" as const } },
   ];
 
+  const externalEcosystemLinks = [
+    { name: m.header_paraglide(), href: "https://paraglidejs.com" },
+    { name: m.home_hero_sveltekit_guide(), href: "https://paraglidejs.com/sveltekit" },
+    { name: m.home_hero_tanstack_guide(), href: "https://paraglidejs.com/tanstack-start" },
+  ];
+
   const categoriesLinks = [
     { name: m.footer_tools(), href: "/c/tools" as const },
     { name: m.footer_plugins(), href: "/c/plugins" as const },
@@ -80,7 +102,7 @@ export default function Footer() {
     <footer className="w-full border-t border-slate-200 bg-slate-50">
       <div className="mx-auto flex max-w-7xl flex-row flex-wrap-reverse gap-10 px-6 py-16 sm:gap-x-0 md:gap-y-10 xl:gap-0">
         {/* Brand column */}
-        <div className="flex w-full flex-col gap-4 md:w-1/4">
+        <div className="flex w-full flex-col gap-3 md:w-1/4">
           <Link to="/" className="flex w-fit items-center">
             <img
               className="h-9 w-9"
@@ -92,6 +114,17 @@ export default function Footer() {
             </span>
           </Link>
           <p className="pt-0.5 text-sm text-slate-600">{m.footer_tagline()}</p>
+          <p className="text-sm text-slate-500">
+            {m.footer_maintained_by()}{" "}
+            <a
+              href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-slate-700 underline underline-offset-2 transition-colors hover:text-slate-900"
+            >
+              General Translation
+            </a>
+          </p>
           <div className="flex flex-wrap gap-6 pt-1">
             {socialMediaLinks.map((link) => (
               <a
@@ -130,6 +163,16 @@ export default function Footer() {
           <p className="pb-3 font-semibold text-slate-900">
             {m.footer_ecosystem()}
           </p>
+          {externalEcosystemLinks.map((link) => (
+            <div key={link.href} className="w-fit opacity-80">
+              <a
+                href={link.href}
+                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
+              >
+                {link.name}
+              </a>
+            </div>
+          ))}
           {categoriesLinks.map((link) => (
             <div key={link.href} className="w-fit opacity-80">
               <Link
@@ -174,7 +217,7 @@ export default function Footer() {
             {m.footer_cookie_settings()}
           </button>
           <a
-            href="https://opral.com"
+            href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer-copyright"
             target="_blank"
             rel="noreferrer"
             className="text-sm text-slate-500 transition-colors hover:text-slate-700"

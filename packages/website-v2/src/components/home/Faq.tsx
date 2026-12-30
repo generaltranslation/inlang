@@ -3,25 +3,23 @@ import { m } from "../../paraglide/messages";
 
 type FaqLink = { text: string; href: string };
 
+const GT_FAQ_LINK: FaqLink = {
+  text: "General Translation",
+  href: "https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-faq",
+};
+
 /** Shown on the page and as FAQPage JSON-LD, so answer engines quote the same text. */
 export function getFaqs(): { q: string; a: string; link?: FaqLink }[] {
   return [
     { q: m.home_faq_q1(), a: m.home_faq_a1() },
     { q: m.home_faq_q2(), a: m.home_faq_a2() },
     { q: m.home_faq_q3(), a: m.home_faq_a3() },
-    { q: m.home_faq_q4(), a: m.home_faq_a4() },
+    { q: m.home_faq_q4(), a: m.home_faq_a4(), link: GT_FAQ_LINK },
     { q: m.home_faq_q5(), a: m.home_faq_a5() },
-    { q: m.home_faq_q6(), a: m.home_faq_a6() },
+    { q: m.home_faq_q6(), a: m.home_faq_a6(), link: GT_FAQ_LINK },
     { q: m.home_faq_q7(), a: m.home_faq_a7() },
     { q: m.home_faq_q8(), a: m.home_faq_a8() },
-    {
-      q: m.home_faq_q9(),
-      a: m.home_faq_a9(),
-      link: {
-        text: "General Translation",
-        href: "https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-faq",
-      },
-    },
+    { q: m.home_faq_q9(), a: m.home_faq_a9(), link: GT_FAQ_LINK },
   ];
 }
 
