@@ -1569,6 +1569,116 @@ test("an unconfirmed blank placeholder is translated again after a hand fill and
   }
 });
 
+for (const intermediateRun of [false, true]) {
+  test(`a hand-filled plural with different selectors is kept when the source changes${intermediateRun ? " after an intermediate run" : ""}`, async () => {
+    clearProviderEnv();
+    vi.stubEnv("CODEX_THREAD_ID", "thread");
+    const en = (text: string) => JSON.stringify({ items: text });
+    const hand = {
+      "countPlural=one": "Один товар",
+      "countPlural=few": "Несколько товаров",
+      "countPlural=many": "Много товаров",
+      "countPlural=*": "Товары",
+    };
+    const { path, read, cleanup } = await projectOnDisk({
+      en: en("Items: {count}"),
+      ru: itemsPlural({
+        "countPlural=one": "",
+        "countPlural=few": "",
+        "countPlural=many": "",
+        "countPlural=*": "",
+      }),
+    });
+    const root = nodePath.dirname(path);
+    const warn = vi.spyOn(log, "warn");
+    try {
+      await translateFromDisk(path);
+      fs.writeFileSync(
+        nodePath.join(root, "messages/ru.json"),
+        itemsPlural(hand),
+      );
+      const sources = stubGtTranslation();
+      if (intermediateRun) {
+        await translateFromDisk(path);
+        expect(sources).toEqual([]);
+        sources.length = 0;
+      }
+      fs.writeFileSync(
+        nodePath.join(root, "messages/en.json"),
+        en("Products: {count}"),
+      );
+      await translateFromDisk(path);
+      expect(sources).toEqual([]);
+      expect(JSON.parse(read("ru")).items[0]).toMatchObject({
+        selectors: ["countPlural"],
+        match: hand,
+      });
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Kept these translations"),
+      );
+
+      sources.length = 0;
+      fs.writeFileSync(
+        nodePath.join(root, "messages/en.json"),
+        itemsPlural({
+          "countPlural=one": "One product",
+          "countPlural=*": "Products",
+        }),
+      );
+      await translateFromDisk(path);
+      expect(sources).toEqual([]);
+      expect(JSON.parse(read("ru")).items[0]).toMatchObject({
+        selectors: ["countPlural"],
+        match: hand,
+      });
+    } finally {
+      await cleanup();
+    }
+  });
+}
+
+test("a placeholder filled with reordered selectors is translated again after a source change", async () => {
+  clearProviderEnv();
+  vi.stubEnv("CODEX_THREAD_ID", "thread");
+  const withSelectors = (json: string, selectors: string[]) => {
+    const value = JSON.parse(json);
+    value.items[0].selectors = selectors;
+    value.items[0].declarations.push("input gender");
+    return JSON.stringify(value);
+  };
+  const en = (one: string, other: string) =>
+    withSelectors(
+      itemsPlural({ "countPlural=one": one, "countPlural=*": other }),
+      ["countPlural", "gender"],
+    );
+  const de = (one: string, other: string) =>
+    withSelectors(
+      itemsPlural({ "countPlural=one": one, "countPlural=*": other }),
+      ["gender", "countPlural"],
+    );
+  const { path, cleanup } = await projectOnDisk({
+    en: en("One item", "Items"),
+    de: de("", ""),
+  });
+  const root = nodePath.dirname(path);
+  try {
+    await expect(translateFromDisk(path)).rejects.toThrow();
+    fs.writeFileSync(
+      nodePath.join(root, "messages/de.json"),
+      de("Ein Artikel", "Artikel"),
+    );
+    fs.writeFileSync(
+      nodePath.join(root, "messages/en.json"),
+      en("One product", "Products"),
+    );
+    const sources = stubGtTranslation();
+    await translateFromDisk(path);
+    expect(sources).toEqual(["One product", "Products"]);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("a confirmed blank translation keeps its history when the source becomes plain text", async () => {
   const en = itemsPlural({
     "countPlural=one": "One item",
@@ -1685,10 +1795,7 @@ test("a blank placeholder added after a missing key is still retranslated after 
   const root = nodePath.dirname(path);
   try {
     await expect(translateFromDisk(path)).rejects.toThrow();
-    fs.writeFileSync(
-      nodePath.join(root, "messages/de.json"),
-      `{"items": ""}`,
-    );
+    fs.writeFileSync(nodePath.join(root, "messages/de.json"), `{"items": ""}`);
     await translateFromDisk(path);
     fs.writeFileSync(
       nodePath.join(root, "messages/de.json"),

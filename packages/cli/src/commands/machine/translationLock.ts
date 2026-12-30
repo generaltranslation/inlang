@@ -20,11 +20,20 @@ type Message = BundleNested["messages"][number];
  * whatever is there later as made from its source. `placeholder` marks an
  * unconfirmed entry written by `recordMissing` (both absent keys and blank
  * placeholders whose selectors differ from a plural source), distinguishing
- * it from a saved translation awaiting reload confirmation.
+ * it from a saved translation awaiting reload confirmation. `handEdited`
+ * remembers a hand-filled placeholder after the source later adopts its selectors.
  */
 export type TranslationLock = Record<
   string,
-  Record<string, { source: string; target: string; placeholder?: boolean }>
+  Record<
+    string,
+    {
+      source: string;
+      target: string;
+      placeholder?: boolean;
+      handEdited?: boolean;
+    }
+  >
 >;
 
 /**
@@ -60,12 +69,13 @@ export async function readLock(
   const lock: TranslationLock = Object.create(null);
   for (const [locale, entries] of Object.entries(Object(parsed))) {
     for (const [id, entry] of Object.entries(Object(entries))) {
-      const { source, target, placeholder } = Object(entry);
+      const { source, target, placeholder, handEdited } = Object(entry);
       if (typeof source === "string" && typeof target === "string") {
         (lock[locale] ??= Object.create(null))[id] = {
           source,
           target,
           ...(placeholder === true ? { placeholder: true } : {}),
+          ...(handEdited === true ? { handEdited: true } : {}),
         };
       }
     }
@@ -245,19 +255,40 @@ export function compareWithLock(args: {
         result.changed = true;
         continue;
       }
-      // written by a run that stopped before it confirmed the translation as
-      // saved (see `reconcileLock`), or added where a translation was missing
-      // (see `recordMissing`): from the source it records, not edited
-      if (entry.placeholder) {
+      // A placeholder filled with different selectors is a hand edit, even
+      // when its lock target has not been confirmed yet. Remember that fact:
+      // a later source may adopt the same selectors. A fill that adopts the
+      // source's selectors on first sight is a save from that source instead.
+      const placeholder = entry.placeholder === true;
+      const message = bundle.messages.find((m) => m.locale === locale)!;
+      const source = bundle.messages.find(
+        (m) => m.locale === args.sourceLocale,
+      )!;
+      const selectorNames = (message: Message) =>
+        message.selectors
+          .map(({ name }) => name)
+          .sort()
+          .join();
+      const handFilled =
+        placeholder &&
+        !entry.target &&
+        message.variants.some((v) => !isEmptyPattern(v.pattern)) &&
+        selectorNames(message) !== selectorNames(source);
+      if (handFilled) {
+        entry.handEdited = true;
+        result.changed = true;
+      }
+      if (placeholder) {
         delete entry.placeholder;
         result.changed = true;
       }
-      if (!entry.target) {
+      const edited =
+        entry.target !== current.target &&
+        (entry.target !== "" || entry.handEdited === true);
+      if (!entry.target && !entry.handEdited) {
         entry.target = current.target;
         result.changed = true;
       }
-      const message = bundle.messages.find((m) => m.locale === locale)!;
-      const edited = entry.target !== current.target;
       if (edited) result.edited.add(message.id);
       if (entry.source !== current.source) {
         result.outdated.push({
