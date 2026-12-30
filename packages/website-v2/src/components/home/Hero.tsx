@@ -3,6 +3,7 @@ import {
   CheckCircleIcon,
   ClaudeAppIcon,
   CodexAppIcon,
+  GeneralTranslationIcon,
   PullRequestIcon,
   TranslateIcon,
   WrenchIcon,
@@ -38,7 +39,8 @@ export function Hero({ stars }: { stars: string }) {
         rel="noreferrer"
         className="mb-5 inline-flex items-center gap-2 rounded-full border border-panel-line bg-panel-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-strong transition-colors hover:border-brand/30 hover:bg-panel"
       >
-        <span>{m.home_hero_maintained_by()}</span>
+        <GeneralTranslationIcon size={16} />
+        <span>General Translation</span>
         <span aria-hidden="true">→</span>
       </a>
       <HeroHeading text={m.home_hero_heading()} />

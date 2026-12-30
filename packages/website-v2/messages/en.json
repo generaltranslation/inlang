@@ -209,7 +209,6 @@
   "header_paraglide": "Paraglide JS",
   "header_get_paraglide": "Get Paraglide JS",
   "footer_maintained_by": "By",
-  "home_hero_maintained_by": "Maintained by General Translation",
   "home_hero_sveltekit_guide": "SvelteKit guide",
   "home_hero_sveltekit_note": "Official i18n integration",
   "home_hero_tanstack_guide": "TanStack Start guide",
