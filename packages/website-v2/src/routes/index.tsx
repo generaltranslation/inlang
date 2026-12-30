@@ -6,7 +6,6 @@ import { Faq, getFaqs } from "../components/home/Faq";
 import { FinalCta } from "../components/home/FinalCta";
 import { Hero } from "../components/home/Hero";
 import { EcosystemSection, PluginsSection } from "../components/home/Plugins";
-import { Proof } from "../components/home/Proof";
 import { TranslatorsSection } from "../components/home/TranslatorsSection";
 import { m } from "../paraglide/messages";
 import { getLocale } from "../paraglide/runtime";
@@ -100,7 +99,6 @@ function LandingPage() {
   return (
     <div className="bg-paper text-ink">
       <Hero stars={stars} />
-      <Proof />
       <EcosystemSection />
       <AgentFlow />
       <PluginsSection />

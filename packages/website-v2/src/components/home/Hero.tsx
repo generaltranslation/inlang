@@ -7,6 +7,7 @@ import {
   TranslateIcon,
   WrenchIcon,
 } from "./icons";
+import { Proof } from "./Proof";
 import { MonoLabel } from "./Section";
 import { m } from "../../paraglide/messages";
 
@@ -88,6 +89,7 @@ export function Hero({ stars }: { stars: string }) {
           <span className="text-ink-faint">{m.home_hero_tanstack_note()}</span>
         </a>
       </div>
+      <Proof />
       <HeroDiagram />
     </section>
   );
