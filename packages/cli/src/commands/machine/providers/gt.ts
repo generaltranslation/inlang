@@ -227,6 +227,7 @@ export function createGtTranslateProvider(args: {
 
 // Never print fetch errors verbatim. They may contain an Authorization header.
 function networkFailureMessage(error: unknown, hint?: string): string {
+  const guidance = hint ? ` ${hint}` : "";
   let code: string | undefined;
   let cause = error;
   for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
@@ -240,7 +241,7 @@ function networkFailureMessage(error: unknown, hint?: string): string {
       if (status === "502")
         return `${message} The proxy reported a bad gateway.`;
       if (status === "403")
-        return `${message} Check whether the proxy allows ${host}.`;
+        return `${message} Check whether the proxy allows ${host}.${guidance}`;
       return message;
     }
     const value = (cause as NodeJS.ErrnoException).code;
@@ -248,7 +249,7 @@ function networkFailureMessage(error: unknown, hint?: string): string {
       code ??= value;
     cause = cause.cause;
   }
-  return `General Translation could not be reached${code ? ` (${code})` : ""}.${hint ? ` ${hint}` : ""}`;
+  return `General Translation could not be reached${code ? ` (${code})` : ""}.${guidance}`;
 }
 
 /**

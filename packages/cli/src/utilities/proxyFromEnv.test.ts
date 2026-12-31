@@ -53,6 +53,7 @@ test.runIf("setGlobalProxyFromEnv" in http)(
     const result = await createGtTranslateProvider({
       apiKey: "dummy",
       userAgent: "inlang-cli/test",
+      unreachableHint: "Translation sends messages and code snippets.",
     }).translateBatch({
       sourceLocale: "en",
       targetLocale: "de",
@@ -61,7 +62,7 @@ test.runIf("setGlobalProxyFromEnv" in http)(
     expect(hosts).toEqual([`localhost:${target}`]);
     expect(result).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/403.*allows api\.gtx\.dev/),
+      error: expect.stringMatching(/403.*allows api\.gtx\.dev.*code snippets/),
     });
   },
 );

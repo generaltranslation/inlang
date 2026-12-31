@@ -126,7 +126,7 @@ If one of the commands can't be found, you probably use an outdated CLI version.
 
 ## Network proxies
 
-Set `HTTPS_PROXY` and `HTTP_PROXY` to your proxy URLs and list hosts to bypass in `NO_PROXY`. Lowercase names work too. For General Translation, the proxy must allow `api.gtx.dev`.
+Set `HTTPS_PROXY` and `HTTP_PROXY` to your proxy URLs and list hosts to bypass in `NO_PROXY`. Lowercase names work too. For General Translation, allow `api.gtx.dev` for translation and `dash.generaltranslation.com` for sign-in (or the host configured in `GT_AUTH_URL`).
 
 The CLI configures the proxy automatically on Node.js 24.x from 24.14 and on 25.4 or later. On 22.x from 22.21, 24.5–24.13 or 25.0–25.3, start the CLI with `NODE_USE_ENV_PROXY=1`. Older releases may connect directly.
 
