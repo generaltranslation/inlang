@@ -124,6 +124,14 @@ Minimum node version: `v20.3.0`
 
 If one of the commands can't be found, you probably use an outdated CLI version. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
 
+## Network proxies
+
+Set `HTTPS_PROXY` and `HTTP_PROXY` to your proxy URLs and list hosts to bypass in `NO_PROXY`. Lowercase names work too. For General Translation, the proxy must allow `api.gtx.dev`.
+
+The CLI configures the proxy automatically on Node.js 24.x from 24.14 and on 25.4 or later. On 22.x from 22.21, 24.5–24.13 or 25.0–25.3, start the CLI with `NODE_USE_ENV_PROXY=1`. Older releases may connect directly.
+
+When startup proxying is enabled, Node reads proxy URLs before the CLI runs. Some Node versions print malformed URLs, including any credentials they contain.
+
 # Commands
 
 | Name            | Command                                       | Description                                                                                                                                                         |

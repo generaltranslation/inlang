@@ -6,10 +6,8 @@ import {
   translateCommandAction,
 } from "./translate.js";
 import { log } from "../../utilities/log.js";
-import {
-  CODING_AGENT_ENV,
-  MachineTranslateError,
-} from "./providers/resolveProvider.js";
+import { CODING_AGENT_ENV } from "../../utilities/isCodingAgent.js";
+import { MachineTranslateError } from "./providers/resolveProvider.js";
 import type {
   BatchMachineTranslateProvider,
   TranslateBatchArgs,

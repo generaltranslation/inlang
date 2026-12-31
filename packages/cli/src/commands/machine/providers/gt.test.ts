@@ -485,29 +485,40 @@ describe("createGtTranslateProvider", () => {
     });
   });
 
-  test("reports a network error with its code", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(
-      new TypeError("fetch failed", {
-        cause: Object.assign(new Error("getaddrinfo ENOTFOUND"), {
-          code: "ENOTFOUND",
+  test.each([
+    [Object.assign(new Error(), { code: "ECONNREFUSED" }), /ECONNREFUSED/],
+    [
+      new Error("Proxy response (407) !== 200 when HTTP Tunneling"),
+      /407.*credentials/,
+    ],
+    [
+      new Error("Proxy response (502) !== 200 when HTTP Tunneling"),
+      /502.*gateway/,
+    ],
+    [new Error("Bearer dummy-secret"), /could not be reached/],
+  ] as const)(
+    "reports nested transport errors safely (%s)",
+    async (cause, expected) => {
+      vi.spyOn(globalThis, "fetch").mockRejectedValue(
+        new TypeError("fetch failed", {
+          cause: new Error("Request was cancelled.", { cause }),
         }),
-      }),
-    );
-
-    const result = await createGtTranslateProvider({
-      apiKey: "gtx-dev-key-11",
-      userAgent: "inlang-cli/0.0.11",
-    }).translateBatch({
-      sourceLocale: "en",
-      targetLocale: "de",
-      texts: { greeting: { text: "Hello" } },
-    });
-
-    expect(result).toEqual({
-      ok: false,
-      error: "General Translation could not be reached (ENOTFOUND).",
-    });
-  });
+      );
+      const result = await createGtTranslateProvider({
+        apiKey: "dummy-secret",
+        userAgent: "inlang-cli/test",
+      }).translateBatch({
+        sourceLocale: "en",
+        targetLocale: "de",
+        texts: { greeting: { text: "Hello" } },
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        error: expect.stringMatching(expected),
+      });
+      expect(JSON.stringify(result)).not.toContain("dummy-secret");
+    },
+  );
 
   test("gives up on a request that doesn't answer", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(
@@ -556,13 +567,6 @@ describe("createGtTranslateProvider", () => {
 
   test("reports a key with a newline without quoting it", async () => {
     const apiKey = "gtx-dev-key-newline\nGT_PROJECT_ID=prj_newline";
-    // The message Node's fetch throws for this header value.
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(
-      new TypeError(
-        `Headers.append: "Bearer ${apiKey}" is an invalid header value.`,
-      ),
-    );
-
     const result = await createGtTranslateProvider({
       apiKey,
       userAgent: "inlang-cli/0.0.9",

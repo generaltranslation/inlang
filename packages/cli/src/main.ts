@@ -3,20 +3,27 @@ import { machine } from "./commands/machine/index.js";
 import { plugin } from "./commands/plugin/index.js";
 import { version } from "../package.json";
 import { silenceKnownShutdownNoise } from "./utilities/silenceKnownShutdownNoise.js";
+import { useProxyFromEnv } from "./utilities/proxyFromEnv.js";
 import { validate } from "./commands/validate/index.js";
 import { lint } from "./commands/lint/index.js";
 import { check } from "./commands/check/index.js";
 import { cloud } from "./commands/cloud/index.js";
 
-// --------------- INIT ---------------
-
 silenceKnownShutdownNoise();
-// checks whether the gitOrigin corresponds to the pattern
 
-// beautiful logging
-// ;(consola as unknown as Consola).wrapConsole()
-
-// --------------- CLI ---------------
+// Only commands that load a project may download plugins or contact a provider.
+for (const command of [check, machine, validate]) {
+  command.hook("preAction", () => {
+    try {
+      useProxyFromEnv();
+    } catch {
+      // Node's error can include credentials from the proxy URL.
+      command.error(
+        "Invalid HTTP_PROXY or HTTPS_PROXY. Use an http:// or https:// proxy URL.",
+      );
+    }
+  });
+}
 
 export const cli = new Command()
   // Settings

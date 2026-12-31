@@ -1,6 +1,7 @@
 import nodePath from "node:path";
 import type { ProjectSettings } from "@inlang/sdk";
 import { version } from "../../../../package.json";
+import { isCodingAgent } from "../../../utilities/isCodingAgent.js";
 import { log } from "../../../utilities/log.js";
 import { createDeepLTranslateProvider } from "./deepl.js";
 import { createGoogleTranslateProvider } from "./google.js";
@@ -66,22 +67,6 @@ export class MachineTranslateError extends Error {
 }
 
 type Env = Record<string, string | undefined>;
-
-/**
- * Variables coding agents set in the shells they run commands in: Claude
- * Code, Cursor, Gemini CLI and Codex.
- */
-export const CODING_AGENT_ENV = [
-  "CLAUDECODE",
-  "CURSOR_AGENT",
-  "GEMINI_CLI",
-  "CODEX_THREAD_ID",
-];
-
-/** Whether a coding agent runs this command, as opposed to a person or CI. */
-export function isCodingAgent(env: Env): boolean {
-  return CODING_AGENT_ENV.some((name) => env[name]?.trim());
-}
 
 /**
  * What a run that can't reach General Translation was doing, for an agent to
