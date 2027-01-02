@@ -7,6 +7,7 @@
  * against an i18next app (`test/fixtures/i18next-app`) with the i18next plugin.
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import http from "node:http";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -92,12 +93,13 @@ const cliEnv = Object.fromEntries(
 function run(
   cwd: string,
   args: string[],
+  env: NodeJS.ProcessEnv = cliEnv,
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
       [nodePath.join(outdir, "run.js"), ...args],
-      { cwd, env: cliEnv },
+      { cwd, env },
     );
     let stdout = "";
     let stderr = "";
@@ -111,6 +113,51 @@ function run(
 const project = ["--project", "./project.inlang"];
 
 describe("inlang check", { timeout: 60_000 }, () => {
+  test.skipIf("setGlobalProxyFromEnv" in http)(
+    "warns agents only if Node did not enable proxying at startup",
+    async () => {
+      const env = {
+        ...cliEnv,
+        CLAUDECODE: "1",
+        HTTPS_PROXY: "http://127.0.0.1:1",
+        NODE_OPTIONS: "--title=--use-env-proxy",
+        NODE_USE_ENV_PROXY: "",
+      };
+      const args = ["check", "--project", "./missing.inlang"];
+      const direct = await run(cliDirectory, args, env);
+      expect(direct.stderr).toContain("HTTPS_PROXY");
+      env.NODE_USE_ENV_PROXY = "1";
+      const startup = await run(cliDirectory, args, env);
+      if (process.allowedNodeEnvironmentFlags.has("--use-env-proxy")) {
+        expect(startup.stderr).not.toContain("HTTPS_PROXY");
+      } else {
+        expect(startup.stderr).toContain("HTTPS_PROXY");
+      }
+    },
+  );
+
+  test.runIf("setGlobalProxyFromEnv" in http)(
+    "rejects a malformed proxy URL without exposing credentials or breaking help",
+    async () => {
+      const env = {
+        ...cliEnv,
+        NODE_OPTIONS: "",
+        NODE_USE_ENV_PROXY: "",
+        https_proxy: "",
+        HTTPS_PROXY: "http://user:dummy-secret@localhost:badport",
+      };
+      const { code, stderr, stdout } = await run(
+        cliDirectory,
+        ["check", ...project],
+        env,
+      );
+      expect(code).toBe(1);
+      expect(stderr).toContain("HTTPS_PROXY");
+      expect(stderr + stdout).not.toContain("dummy-secret");
+      expect((await run(cliDirectory, ["check", "--help"], env)).code).toBe(0);
+    },
+  );
+
   test("reports findings grouped by check and why unused messages can't be determined", async () => {
     const { code, stdout } = await run(app(), ["check", ...project]);
     expect(code).toBe(1);

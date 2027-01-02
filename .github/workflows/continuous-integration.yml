@@ -45,3 +45,11 @@ jobs:
 
       - name: Verify packaged CLI WASM fallback
         run: pnpm --filter @inlang/cli test:package
+
+      - name: Use Node 24 for the CLI's runtime proxy API
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+        with:
+          node-version: 24
+
+      - name: Verify proxy routing and credential redaction
+        run: pnpm --filter @inlang/cli exec vitest run src/utilities/proxyFromEnv.test.ts src/commands/check/check.test.ts -t proxy

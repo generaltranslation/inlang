@@ -1,3 +1,4 @@
+import { validateHeaderValue } from "node:http";
 import type {
   BatchMachineTranslateProvider,
   TranslateBatchArgs,
@@ -75,6 +76,18 @@ export function createGtTranslateProvider(args: {
         }),
       );
 
+      try {
+        validateHeaderValue("Authorization", args.apiKey);
+        if (args.projectId)
+          validateHeaderValue("gt-project-id", args.projectId);
+      } catch {
+        return {
+          ok: false,
+          error:
+            "The General Translation API key or project ID contains characters that can't be sent.",
+        };
+      }
+
       let response: Response;
       try {
         response = await fetch(`${GT_API_URL}/v2/translate`, {
@@ -95,17 +108,11 @@ export function createGtTranslateProvider(args: {
           signal: AbortSignal.timeout(GT_REQUEST_TIMEOUT_MINUTES * 60_000),
         });
       } catch (error) {
-        if ((error as Error).name === "TimeoutError") return timedOut;
-        // Never quote the message: it can contain the Authorization header.
-        // Network errors carry a code; errors without one are thrown before
-        // sending, typically for a header value fetch can't encode.
-        const code = (error as { cause?: { code?: unknown } }).cause?.code;
+        if (error instanceof Error && error.name === "TimeoutError")
+          return timedOut;
         return {
           ok: false,
-          error:
-            typeof code === "string"
-              ? `General Translation could not be reached (${code}).${args.unreachableHint ? ` ${args.unreachableHint}` : ""}`
-              : "The General Translation API key or project ID contains characters that can't be sent.",
+          error: networkFailureMessage(error, args.unreachableHint),
         };
       }
 
@@ -216,6 +223,33 @@ export function createGtTranslateProvider(args: {
       return { ok: true, translatedTexts: Object.fromEntries(translations) };
     },
   };
+}
+
+// Never print fetch errors verbatim. They may contain an Authorization header.
+function networkFailureMessage(error: unknown, hint?: string): string {
+  const guidance = hint ? ` ${hint}` : "";
+  let code: string | undefined;
+  let cause = error;
+  for (let depth = 0; depth < 5 && cause instanceof Error; depth++) {
+    // Undici wraps failed CONNECT requests in a cancellation, with no
+    // structured status on the underlying proxy error.
+    const status = /^Proxy response \((\d{3})\)/.exec(cause.message)?.[1];
+    if (status) {
+      const host = new URL(GT_API_URL).host;
+      const message = `The proxy could not connect to ${host} (HTTP ${status}).`;
+      if (status === "407") return `${message} Check your proxy credentials.`;
+      if (status === "502")
+        return `${message} The proxy reported a bad gateway.`;
+      if (status === "403")
+        return `${message} Check whether the proxy allows ${host}.${guidance}`;
+      return message;
+    }
+    const value = (cause as NodeJS.ErrnoException).code;
+    if (typeof value === "string" && /^[A-Z][A-Z0-9_]+$/.test(value))
+      code ??= value;
+    cause = cause.cause;
+  }
+  return `General Translation could not be reached${code ? ` (${code})` : ""}.${guidance}`;
 }
 
 /**
