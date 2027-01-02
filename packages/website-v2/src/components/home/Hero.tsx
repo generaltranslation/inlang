@@ -111,9 +111,7 @@ export function Hero({ stars }: { stars: string }) {
         </div>
       </div>
 
-      <div className="border-t border-line">
-        <Proof />
-      </div>
+      <Proof />
       <HeroDiagram />
     </section>
   );
@@ -147,7 +145,7 @@ function HeroDiagram() {
   ];
 
   return (
-    <div className="page pb-14 md:pb-20">
+    <div className="page py-14 md:py-20">
       <div className="panel relative px-4 py-10 sm:px-8 md:py-16">
         <DitherCanvas scene={windScene} />
         <div className="panel relative mx-auto max-w-[940px] bg-paper p-4 sm:p-8 md:p-10">

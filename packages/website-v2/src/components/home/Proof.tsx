@@ -21,14 +21,13 @@ function yearlyDownloads(): string {
 }
 
 const cell =
-  "flex h-[68px] items-center justify-center px-3 sm:h-[88px] lg:h-[76px]";
+  "flex h-[68px] items-center justify-center px-3 sm:h-[88px] xl:px-2.5";
 
-/** Customer logos and the yearly npm download count. */
+/** Strip of customer logos and the yearly npm download count, joined to the hero. */
 export function Proof() {
   return (
-    <div className="page py-8 md:py-10">
-      {/* As wide as the diagram card below. */}
-      <ul className="panel cells mx-auto max-w-[940px] grid-cols-2 sm:grid-cols-5">
+    <div className="border-y border-line">
+      <ul className="page cells grid-cols-3 sm:grid-cols-5 xl:grid-cols-[repeat(9,1fr)_1.45fr]">
         {logos.map((logo) => (
           <li key={logo.alt} className={cell}>
             <img
@@ -40,20 +39,22 @@ export function Proof() {
           </li>
         ))}
         <li
-          className={`${cell} gap-2 text-[20px] font-bold tracking-[-0.02em]`}
+          className={`${cell} gap-1.5 text-[18px] font-bold tracking-[-0.02em]`}
         >
           <img
             src="/images/used-by/lovable.svg"
             alt=""
-            className="h-5 w-auto"
+            className="h-[18px] w-auto"
           />
           Lovable
         </li>
-        <li className={`${cell} flex-col bg-panel-soft text-center`}>
+        <li
+          className={`${cell} gap-x-2 bg-panel-soft text-center max-sm:col-span-3 max-sm:h-[52px] sm:flex-col`}
+        >
           <span className="text-[19px] leading-tight font-medium tracking-[-0.03em] text-brand tabular-nums">
             {yearlyDownloads()}
           </span>
-          <span className="mt-0.5 text-[12px] leading-[1.3] text-balance text-ink-muted">
+          <span className="text-[12px] leading-[1.3] text-balance text-ink-muted">
             {m.home_proof_downloads_suffix()}
           </span>
         </li>
