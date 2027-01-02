@@ -17,11 +17,23 @@ type Message = BundleNested["messages"][number];
  * translation outdated; a target hash that differs from the current
  * translation's marks it edited by a person. An entry without a target hash,
  * of a missing translation or of one a run didn't confirm as saved, counts
- * whatever is there later as made from its source.
+ * whatever is there later as made from its source. `placeholder` marks an
+ * unconfirmed entry written by `recordMissing` (both absent keys and blank
+ * placeholders whose selectors differ from a plural source), distinguishing
+ * it from a saved translation awaiting reload confirmation. `handEdited`
+ * remembers a hand-filled placeholder after the source later adopts its selectors.
  */
 export type TranslationLock = Record<
   string,
-  Record<string, { source: string; target: string }>
+  Record<
+    string,
+    {
+      source: string;
+      target: string;
+      placeholder?: boolean;
+      handEdited?: boolean;
+    }
+  >
 >;
 
 /**
@@ -57,9 +69,14 @@ export async function readLock(
   const lock: TranslationLock = Object.create(null);
   for (const [locale, entries] of Object.entries(Object(parsed))) {
     for (const [id, entry] of Object.entries(Object(entries))) {
-      const { source, target } = Object(entry);
+      const { source, target, placeholder, handEdited } = Object(entry);
       if (typeof source === "string" && typeof target === "string") {
-        (lock[locale] ??= Object.create(null))[id] = { source, target };
+        (lock[locale] ??= Object.create(null))[id] = {
+          source,
+          target,
+          ...(placeholder === true ? { placeholder: true } : {}),
+          ...(handEdited === true ? { handEdited: true } : {}),
+        };
       }
     }
   }
@@ -155,6 +172,46 @@ function fillsFromText(
 }
 
 /**
+ * Excludes unconfirmed blank placeholders that the normal planner skips only
+ * because their selectors differ from the source's, removing their keys from
+ * `hashes` in place. The locale-less plan is just for this check; a confirmed
+ * blank, or an existing unconfirmed entry without `placeholder: true` (such as
+ * a blank saved before reload confirmed it), keeps its lock history and follows
+ * the normal outdated-translation path.
+ */
+function excludeUnconfirmedBlankPlaceholders(args: {
+  lock: TranslationLock;
+  bundles: BundleNested[];
+  sourceLocale: string;
+  locales: string[];
+  hashes: Map<string, Hashes>;
+}): void {
+  for (const bundle of args.bundles) {
+    for (const locale of new Set(args.locales)) {
+      if (locale === args.sourceLocale) continue;
+      const key = lockKey(locale, bundle.id);
+      if (!args.hashes.has(key)) continue;
+      const message = bundle.messages.find((m) => m.locale === locale);
+      const entry = args.lock[locale]?.[bundle.id];
+      if (
+        !message?.variants.length ||
+        message.variants.some((v) => !isEmptyPattern(v.pattern)) ||
+        entry?.target ||
+        (entry && entry.placeholder !== true)
+      )
+        continue;
+      const withoutLocale = {
+        ...bundle,
+        messages: bundle.messages.filter((m) => m.locale !== locale),
+      };
+      if (fillsFromText(withoutLocale, args.sourceLocale, locale)) {
+        args.hashes.delete(key);
+      }
+    }
+  }
+}
+
+/**
  * Compares the translations in `locales` with the lock. A translation without
  * an entry gets one as it is now; a missing one gets the current source (see
  * `recordMissing`), so that a translation deleted to be translated again is
@@ -170,6 +227,7 @@ export function compareWithLock(args: {
   locales: string[];
 }) {
   const hashes = hashesOf(args);
+  excludeUnconfirmedBlankPlaceholders({ ...args, hashes });
   const result = {
     hashes,
     outdated: [] as Array<{
@@ -197,15 +255,40 @@ export function compareWithLock(args: {
         result.changed = true;
         continue;
       }
-      // written by a run that stopped before it confirmed the translation as
-      // saved (see `reconcileLock`), or added where a translation was missing
-      // (see `recordMissing`): from the source it records, not edited
-      if (!entry.target) {
+      // A placeholder filled with different selectors is a hand edit, even
+      // when its lock target has not been confirmed yet. Remember that fact:
+      // a later source may adopt the same selectors. A fill that adopts the
+      // source's selectors on first sight is a save from that source instead.
+      const placeholder = entry.placeholder === true;
+      const message = bundle.messages.find((m) => m.locale === locale)!;
+      const source = bundle.messages.find(
+        (m) => m.locale === args.sourceLocale,
+      )!;
+      const selectorNames = (message: Message) =>
+        message.selectors
+          .map(({ name }) => name)
+          .sort()
+          .join();
+      const handFilled =
+        placeholder &&
+        !entry.target &&
+        message.variants.some((v) => !isEmptyPattern(v.pattern)) &&
+        selectorNames(message) !== selectorNames(source);
+      if (handFilled) {
+        entry.handEdited = true;
+        result.changed = true;
+      }
+      if (placeholder) {
+        delete entry.placeholder;
+        result.changed = true;
+      }
+      const edited =
+        entry.target !== current.target &&
+        (entry.target !== "" || entry.handEdited === true);
+      if (!entry.target && !entry.handEdited) {
         entry.target = current.target;
         result.changed = true;
       }
-      const message = bundle.messages.find((m) => m.locale === locale)!;
-      const edited = entry.target !== current.target;
       if (edited) result.edited.add(message.id);
       if (entry.source !== current.source) {
         result.outdated.push({
@@ -259,10 +342,24 @@ function recordMissing(args: {
   for (const [id, source] of sources) {
     for (const locale of args.locales) {
       if (locale === args.sourceLocale) continue;
-      if (args.hashes.has(lockKey(locale, id))) continue;
+      const key = lockKey(locale, id);
+      if (args.hashes.has(key)) continue;
       const entry = args.lock[locale]?.[id];
-      if (entry && !entry.target && entry.source === source) continue;
-      (args.lock[locale] ??= Object.create(null))[id] = { source, target: "" };
+      if (
+        entry &&
+        !entry.target &&
+        entry.placeholder === true &&
+        entry.source === source
+      )
+        continue;
+      // Mark entries written for missing translations or detected placeholders
+      // positively so a blank added later is still treated as a placeholder,
+      // while leaving legacy unmarked save checkpoints untouched.
+      (args.lock[locale] ??= Object.create(null))[id] = {
+        source,
+        target: "",
+        placeholder: true,
+      };
       changed = true;
     }
   }
