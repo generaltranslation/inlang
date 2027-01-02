@@ -69,6 +69,12 @@ console.log(\`${text}\`);
   ]);
 });
 
+test("ignores the attributes of a tag that spans lines", () => {
+  const input = '<input\n  placeholder="This is very important"\n/>\n';
+  const ignore = "<!-- readability-ignore: quotes the specification -->\n";
+  assert.deepEqual(lint({ "a.md": `${ignore}${input}${input}` }), ["a.md:6"]);
+});
+
 test("reports invalid JSON", () => {
   const files = { "package.json": '{"description": "Fine" "name": "a"}' };
   assert.deepEqual(lint(files), ["package.json:1"]);
@@ -167,6 +173,20 @@ const classes = "very flex mt-4 px-2 w-full max-w-7xl gap-10";
 const query = "SELECT very FROM messages WHERE id IS NOT NULL";
 `;
   assert.deepEqual(lint({ "a.ts": source }), ["a.ts:1", "a.ts:3", "a.ts:5"]);
+});
+
+test("does not read class names and SQL as prose", () => {
+  const source = `const table = <table className="ui very basic table" />;
+const row = <tr className={cn("ui very basic row")} title="A very basic row" />;
+const a = "select very from messages where id is not null";
+const b = sql\`update messages set very = null\`;
+const c = \`
+  select very from messages
+  where the text is very long
+\`;
+const d = "Select a very important file";
+`;
+  assert.deepEqual(lint({ "a.tsx": source }), ["a.tsx:2", "a.tsx:9"]);
 });
 
 test("reads the attributes of Lit templates that people see", () => {

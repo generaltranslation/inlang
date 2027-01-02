@@ -157,7 +157,10 @@ function* htmlAttributeTexts(html, firstLine) {
         (name === "content" && tagName.toLowerCase() === "sl-tooltip");
       if (!isText || !text) continue;
       const before = html.slice(0, index + attribute.index);
-      yield plainText(text, firstLine + countLines(before));
+      yield {
+        ...plainText(text, firstLine + countLines(before)),
+        parentLine: firstLine + countLines(html.slice(0, index)),
+      };
     }
   }
 }
@@ -264,8 +267,13 @@ const MESSAGE_CLASSES = /(Error|^Option)$/;
 /** CLI choices and ESLint rule messages. */
 const MESSAGE_PROPERTIES = /^(description|hint|label|messages?)$/;
 
-const SQL =
+/** Attributes whose words are not prose. */
+const STYLE_ATTRIBUTES = /^(class|className|\w+ClassName|style)$/;
+/** A clause in capitals, or a whole statement in any case. */
+const SQL_CLAUSE =
   /^(AND|CREATE|DELETE|FROM|INSERT|JOIN|LEFT|ON|OR|ORDER|SELECT|UPDATE|WHERE|WITH)\b/;
+const SQL_STATEMENT =
+  /^(select\b.+\bfrom\s+[\w."]+(\s*;?$|\s+(\w+\s+)?(where|(left |inner )?join|group by|order by|limit)\b)|insert into\b|update\s+\S+\s+set\b|delete from\b|create (table|index|view|trigger)\b|with\s+\w+\s+as\s*\()/i;
 
 function parseCode(file, source) {
   return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -324,13 +332,13 @@ function* codeBlocks(file, source) {
     if (text !== undefined) {
       if (isMarkdown(text)) {
         yield* markdownBlocks(text, line);
-      } else {
+      } else if (isMessage || !isSqlStatement(text)) {
         const isText = isMessage ? hasSeveralWords : looksLikeProse;
         yield* messageBlocks(node, text, isText, lineAt);
       }
       if (!ts.isTemplateExpression(node)) return;
       isMessage = false;
-    } else if (isTagged(node, "css")) {
+    } else if (isTagged(node, "css") || isTagged(node, "sql")) {
       return;
     } else if (isTagged(node, "html")) {
       const html = templateHtml(node.template);
@@ -344,6 +352,7 @@ function* codeBlocks(file, source) {
       const prose = node.text.replace(/\s+/g, " ").trim();
       if (prose) yield plainText(prose, line);
     } else if (ts.isJsxAttribute(node)) {
+      if (STYLE_ATTRIBUTES.test(node.name.getText())) return;
       isMessage = TEXT_ATTRIBUTES.test(node.name.getText());
     } else if (ts.isCallExpression(node)) {
       const callee = node.expression;
@@ -450,10 +459,14 @@ function hasSeveralWords(text) {
   return text.includes(" ");
 }
 
+function isSqlStatement(text) {
+  return SQL_STATEMENT.test(text.replace(/\s+/g, " ").trim());
+}
+
 /** Whether a string that isn't known to be a message reads like one. */
 function looksLikeProse(text) {
   const words = text.split(" ");
-  if (words.length < 4 || SQL.test(text)) return false;
+  if (words.length < 4 || SQL_CLAUSE.test(text)) return false;
   if (/^[A-Z][^;{}]*[.!?:]$/.test(text)) return true;
   // Class names and code have few plain words.
   const plain = words.filter((word) =>
