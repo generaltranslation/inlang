@@ -96,6 +96,16 @@ describe("export with the existing file", () => {
     expect(output).toBe(previous);
   });
 
+  test("unquoted keys and other escapes are kept next to an edit", () => {
+    const infoPlist = `NSCameraUsageDescription = "Scan a code, it\\'s fast";
+CFBundleName = App;
+`;
+    expect(reexport(infoPlist)).toBe(infoPlist);
+    expect(
+      reexport(infoPlist, (data) => setText(data, "CFBundleName", "My App")),
+    ).toBe(infoPlist.replace("= App;", '= "My App";'));
+  });
+
   test("a new message is inserted after the message that precedes it in sorted order", () => {
     const output = reexport(previous, (data) => {
       addMessage(data, "delete", "Delete");
@@ -133,6 +143,21 @@ describe("export with the existing file", () => {
     expect(reexport(previous, (data) => removeMessage(data, "z.last"))).toBe(
       previous.replace('"z.last" = "Zed";\n', ""),
     );
+  });
+
+  test("a line comment ends at every line break that Foundation knows", () => {
+    for (const lineBreak of ["\n", "\r\n", "\r", "\u2028", "\u2029"]) {
+      const source =
+        ["// names", "CFBundleName=App; // short", 'Camera="Scan";'].join(
+          lineBreak,
+        ) + lineBreak;
+      expect(reexport(source)).toBe(source);
+      const output = reexport(source, (data) =>
+        removeMessage(data, "CFBundleName"),
+      );
+      expect(output).toContain('Camera="Scan";');
+      expect(output).not.toContain("CFBundleName");
+    }
   });
 
   test("entries that share a line are removed without the line", () => {

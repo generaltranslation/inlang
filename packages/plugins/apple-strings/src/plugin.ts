@@ -345,6 +345,7 @@ function parseStringsFile(source: string) {
 function scanStringsFile(source: string) {
   const entries: Array<Entry & { value: string }> = [];
   const comments: Comment[] = [];
+  const lineBreak = /[\n\r\u2028\u2029]/g;
   let cursor = 0;
   const whitespaceAndComments = () => {
     while (cursor < source.length) {
@@ -352,13 +353,9 @@ function scanStringsFile(source: string) {
         cursor++;
       } else if (source.startsWith("//", cursor)) {
         const start = cursor;
-        cursor = source.indexOf("\n", cursor + 2);
-        if (cursor === -1) cursor = source.length;
-        // without a carriage return of the line break
-        comments.push({
-          start,
-          end: source[cursor - 1] === "\r" ? cursor - 1 : cursor,
-        });
+        lineBreak.lastIndex = cursor + 2;
+        cursor = lineBreak.exec(source)?.index ?? source.length;
+        comments.push({ start, end: cursor });
       } else if (source.startsWith("/*", cursor)) {
         const end = source.indexOf("*/", cursor + 2);
         if (end === -1) throw new Error("Unterminated Apple .strings comment");
@@ -367,11 +364,17 @@ function scanStringsFile(source: string) {
       } else break;
     }
   };
-  const quoted = () => {
-    if (source[cursor] !== '"')
-      throw new Error(
-        `Expected quoted Apple .strings value at offset ${cursor}`,
-      );
+  /** A quoted string, or an unquoted one like the keys of InfoPlist.strings. */
+  const string = () => {
+    if (source[cursor] !== '"') {
+      const unquoted = /[\w$/:.-]+/y;
+      unquoted.lastIndex = cursor;
+      const match = unquoted.exec(source);
+      if (!match)
+        throw new Error(`Expected Apple .strings value at offset ${cursor}`);
+      cursor = unquoted.lastIndex;
+      return match[0];
+    }
     cursor++;
     let result = "";
     while (cursor < source.length) {
@@ -390,7 +393,7 @@ function scanStringsFile(source: string) {
   whitespaceAndComments();
   while (cursor < source.length) {
     const start = cursor;
-    const key = unescapeString(quoted());
+    const key = unescapeString(string());
     whitespaceAndComments();
     if (source[cursor] === ";") {
       cursor++;
@@ -403,7 +406,7 @@ function scanStringsFile(source: string) {
     if (source[cursor++] !== "=") throw new Error(`Expected = after "${key}"`);
     whitespaceAndComments();
     const valueStart = cursor;
-    const value = unescapeString(quoted());
+    const value = unescapeString(string());
     const valueRange = { start: valueStart, end: cursor };
     whitespaceAndComments();
     if (source[cursor++] !== ";") throw new Error(`Expected ; after "${key}"`);
@@ -569,6 +572,9 @@ function unescapeString(value: string) {
         Number.parseInt(value.slice(index + 1, index + 5), 16),
       );
       index += 4;
+    } else if (escaped !== undefined && !/[0-9A-Za-z]/.test(escaped)) {
+      // Foundation reads any other escaped character as itself, e.g. `\'`
+      result += escaped;
     } else
       throw new Error(`Unsupported Apple .strings escape "\\${escaped ?? ""}"`);
   }
