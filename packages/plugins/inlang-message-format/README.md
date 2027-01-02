@@ -129,7 +129,7 @@ The merged result for locale `en` will be:
 This lets you modularize and override translations while keeping a shared base.
 
 > [!WARNING]
-> The SDK's directory save API writes the merged messages for each locale to every path resolved from the array. Messages are not split back into their original files. Saving can therefore copy messages from one catalog into the others, even when no messages were edited.
+> The SDK's directory save API writes the merged messages for each locale to every path resolved from the array. Messages are not split back into their original files, so saving can copy messages from one catalog into the others, even when no messages were edited.
 
 ### `sort`
 

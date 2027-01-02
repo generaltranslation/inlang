@@ -2,7 +2,7 @@
 
 Inlang is the open-format TMS (translation management system) for software teams.
 
-Store translations in your repo in a vendor-neutral file format. Developers, translators, CI, translation tools, and AI agents can then read and update the same source of truth.
+Store translations in your repo in a vendor-neutral file format, so developers, translators, CI, translation tools, and AI agents can read and update the same source of truth.
 
 Use inlang when localization data needs to be shared across tools, teams, automations, or coding agents. If you only need an app runtime with a couple of translation files, your current i18n setup may already be enough.
 

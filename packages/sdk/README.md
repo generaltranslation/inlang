@@ -28,7 +28,7 @@ An `.inlang` project is canonically a portable snapshot backed by [Lix](https://
 
 For Git repositories, the packed file can be unpacked into a directory of plain files so changes can be reviewed alongside code. The packed file is the canonical format; the unpacked directory is the Git-friendly representation.
 
-`.inlang` is the canonical project format. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF. This keeps it compatible with existing translation files and runtimes. Version control via lix adds file-level history, merging, and change proposals to `.inlang` projects.
+`.inlang` is the canonical project format. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF for compatibility with existing translation files and runtimes. Version control via lix adds file-level history, merging, and change proposals to `.inlang` projects.
 
 Messages, variants, and locale data live in the `.inlang` database. External translation files such as `messages/en.json` are compatibility files outside `project.inlang/`, connected through plugins.
 
@@ -129,8 +129,8 @@ errors and deprecation warnings remain in `diagnostics`, which consumers should
 inspect before publishing output. Existing `importFiles()` and legacy plugins
 remain supported, including multiple importers and complete message patterns.
 Importers are treated as transformations of their declared files, metadata and
-settings. A single ordinary importer skips import and normalization when none of its inputs
-changed. Those are its input bytes, metadata, settings and plugin implementation. Changed resources
+settings. A single ordinary importer skips import and normalization when all its input bytes,
+metadata, settings and plugin implementation are unchanged. Changed resources
 still use the plugin's ordinary full import; emitting a small update does not
 imply that only changed messages were parsed internally.
 
