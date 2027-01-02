@@ -1,6 +1,5 @@
 import {
   HeadContent,
-  Link,
   Scripts,
   createRootRoute,
   useRouter,
@@ -10,6 +9,7 @@ import interFont from "inter-ui/variable/InterVariable.woff2?url";
 import appCss from "../styles.css?url";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import { NotFound } from "../components/NotFound";
 import CookieBanner from "../components/CookieBanner";
 import { initAnalytics } from "../analytics";
 import {
@@ -18,7 +18,6 @@ import {
   type CookieConsent,
 } from "../cookies";
 import { getLocale, getTextDirection } from "../paraglide/runtime";
-import { m } from "../paraglide/messages";
 
 const GA_MEASUREMENT_ID = "G-5H3SDF7TVZ";
 
@@ -67,7 +66,7 @@ export const Route = createRootRoute({
     scripts: [],
   }),
   shellComponent: RootDocument,
-  notFoundComponent: NotFoundPage,
+  notFoundComponent: NotFound,
 });
 
 function GoogleAnalytics() {
@@ -186,24 +185,5 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
-  );
-}
-
-function NotFoundPage() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center px-6">
-      <div className="text-center">
-        <p className="text-6xl font-semibold tracking-tight text-slate-900">
-          404
-        </p>
-        <p className="mt-3 text-xl text-slate-600">{m.not_found_short()}</p>
-        <Link
-          className="mt-4 inline-block text-sm font-medium text-[#3451b2] transition-colors hover:text-[#3a5ccc]"
-          to="/"
-        >
-          &lt;- {m.not_found_back_home()}
-        </Link>
-      </div>
-    </div>
   );
 }

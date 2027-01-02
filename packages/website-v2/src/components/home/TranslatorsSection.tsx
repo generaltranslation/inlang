@@ -1,22 +1,27 @@
-import { Section, SectionHeading, SectionLead } from "./Section";
+import { Section, SectionHead } from "./Section";
+import { DitherCanvas } from "../dither/DitherCanvas";
+import { windScene } from "../dither/scenes";
 import { m } from "../../paraglide/messages";
 
 /** Fink, the web editor for translators, shown with a real screenshot. */
 export function TranslatorsSection() {
   return (
     <Section>
-      <SectionHeading>{m.home_translators_heading()}</SectionHeading>
-      <SectionLead>{m.home_translators_lead()}</SectionLead>
+      <SectionHead
+        title={m.home_translators_heading()}
+        lead={m.home_translators_lead()}
+      />
       <a
         href="https://fink.inlang.com"
-        className="mt-5 flex justify-center overflow-hidden rounded-[22px] bg-slate-100 px-5 pt-10 sm:px-12 sm:pt-12"
+        className="relative flex justify-center overflow-hidden px-4 pt-10 sm:px-12 md:pt-16"
       >
+        <DitherCanvas scene={windScene} />
         <img
           src="/images/home/fink-editor.webp"
           width={700}
           height={578}
           alt={m.home_translators_img_alt({ placeholder: "{count}" })}
-          className="block h-auto w-full max-w-[760px] rounded-t-xl shadow-[0_12px_32px_rgba(21,23,27,0.1)]"
+          className="relative block h-auto w-full max-w-[760px] rounded-t-md border border-b-0 border-line-strong"
           loading="lazy"
         />
       </a>

@@ -97,7 +97,7 @@ function LandingPage() {
   const stars = githubStars ? formatStars(githubStars) : "2k+";
 
   return (
-    <div className="bg-paper text-ink">
+    <div className="rail">
       <Hero stars={stars} />
       <EcosystemSection />
       <AgentFlow />

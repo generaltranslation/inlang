@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { withLocalePrefix } from "../../i18n/config";
 import { getLocale } from "../../paraglide/runtime";
+import { Section, SectionHeading } from "./Section";
 import { m } from "../../paraglide/messages";
 
 type FaqLink = { text: string; href: string };
@@ -60,20 +61,26 @@ function renderAnswer(answer: string, link?: FaqLink): ReactNode {
 export function Faq() {
   const faqs = getFaqs();
   return (
-    <section className="mx-auto max-w-[760px] px-4 pt-24 sm:px-6 md:pt-[120px]">
-      <h2 className="text-[32px] font-bold tracking-[-0.03em]">
-        {m.home_faq_heading()}
-      </h2>
-      <dl className="mt-6 flex flex-col gap-6">
-        {faqs.map((faq, index) => (
-          <div key={index}>
-            <dt className="text-[17px] font-semibold">{faq.q}</dt>
-            <dd className="mt-1.5 text-[15.5px] leading-[1.7] text-ink-muted">
-              {renderAnswer(faq.a, faq.link)}
-            </dd>
+    <Section id="faq">
+      <div className="lg:grid lg:grid-cols-[1fr_2fr]">
+        <div className="gutter pt-10 pb-4 md:pt-14">
+          <div className="lg:sticky lg:top-[100px]">
+            <SectionHeading>{m.home_faq_heading()}</SectionHeading>
           </div>
-        ))}
-      </dl>
-    </section>
+        </div>
+        <dl className="divide-y divide-line lg:border-l lg:border-line">
+          {faqs.map((faq, index) => (
+            <div key={index} className="gutter py-7 md:py-8">
+              <dt className="text-[18px] leading-snug font-medium tracking-[-0.015em]">
+                {faq.q}
+              </dt>
+              <dd className="mt-2.5 max-w-[640px] text-[16px] leading-[1.65] text-pretty wrap-anywhere text-ink-muted">
+                {renderAnswer(faq.a, faq.link)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Section>
   );
 }

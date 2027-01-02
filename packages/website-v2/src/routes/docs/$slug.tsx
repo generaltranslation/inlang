@@ -326,9 +326,9 @@ function DocumentationPage() {
   }, [headings, hash]);
 
   return (
-    <main className="bg-white text-slate-900">
+    <main className="bg-white text-ink">
       {/* Mobile navigation bar - visible below lg breakpoint */}
-      <div className="sticky top-[62px] z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
+      <div className="sticky top-[61px] z-30 flex items-center justify-between border-b border-line bg-white px-4 py-2 lg:hidden">
         <button
           type="button"
           onClick={() => {
@@ -337,7 +337,7 @@ function DocumentationPage() {
           }}
           aria-controls="docs-mobile-menu"
           aria-expanded={mobileMenuOpen}
-          className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
         >
           <svg
             className="h-4 w-4"
@@ -362,7 +362,7 @@ function DocumentationPage() {
           }}
           aria-controls="docs-mobile-toc"
           aria-expanded={mobileOnThisPageOpen}
-          className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="flex items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
         >
           {m.docs_on_this_page()}
           <svg
@@ -385,7 +385,7 @@ function DocumentationPage() {
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div id="docs-mobile-menu" className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div id="docs-mobile-menu" className="fixed left-0 right-0 bottom-0 top-[105px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
             <DocsNav
               sections={toc}
@@ -398,7 +398,7 @@ function DocumentationPage() {
 
       {/* Mobile "On this page" Drawer */}
       {mobileOnThisPageOpen && (
-        <div id="docs-mobile-toc" className="fixed left-0 right-0 bottom-0 top-[106px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div id="docs-mobile-toc" className="fixed left-0 right-0 bottom-0 top-[105px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
             <OnThisPage
               headings={headings}
@@ -412,13 +412,13 @@ function DocumentationPage() {
       <div className="bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex gap-6">
-            <aside className="sticky top-[97px] hidden h-[calc(100vh-97px)] w-56 shrink-0 lg:block">
+            <aside className="sticky top-[61px] hidden h-[calc(100vh-61px)] w-56 shrink-0 lg:block">
               <div className="h-full overflow-y-auto pb-8 pr-2 pt-4">
                 <DocsNav sections={toc} currentSlug={doc.slug} />
               </div>
             </aside>
 
-            <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-97px)]">
+            <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-61px)]">
               {(() => {
                 const pageUrl = `${SITE_URL}${withLocalePrefix(`/docs/${doc.slug}`, locale)}`;
                 const pageActions = (
@@ -496,7 +496,7 @@ function DocumentationPage() {
                     href={getDocsGithubLink(doc.path)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
+                    className="inline-flex items-center gap-2 text-sm text-ink-faint hover:text-ink-secondary"
                   >
                     <svg
                       className="h-4 w-4"
@@ -519,7 +519,7 @@ function DocumentationPage() {
               <DocsPageNavigation sections={toc} currentSlug={doc.slug} />
             </section>
 
-            <aside className="sticky top-[97px] hidden h-[calc(100vh-97px)] w-56 flex-shrink-0 xl:block">
+            <aside className="sticky top-[61px] hidden h-[calc(100vh-61px)] w-56 flex-shrink-0 xl:block">
               <div className="h-full overflow-y-auto pb-8 pl-2 pt-4">
                 <OnThisPage headings={headings} activeId={activeId} />
               </div>
@@ -545,10 +545,10 @@ function DocsNav({
 }) {
   return (
     <nav aria-label={m.docs_nav_aria()}>
-      <div className="flex flex-col gap-1 text-sm text-slate-700">
+      <div className="flex flex-col gap-1 text-sm text-ink-secondary">
         {sections.map((section, index) => (
           <div key={section.title} className={index === 0 ? "pt-4" : "pt-8"}>
-            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               {section.title}
             </p>
             <div className="flex flex-col gap-1">
@@ -561,8 +561,8 @@ function DocsNav({
                     params={{ slug: entry.slug }}
                     className={`rounded-md px-3 py-2 text-sm transition-colors ${
                       isActive
-                        ? "bg-slate-200 font-semibold text-slate-900"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-surface-strong font-semibold text-ink"
+                        : "text-ink-muted hover:bg-surface hover:text-ink"
                     }`}
                     onClick={onNavigate}
                   >
@@ -590,8 +590,8 @@ function OnThisPage({
   if (headings.length === 0) return null;
 
   return (
-    <nav aria-label={m.docs_on_this_page()} className="text-sm text-slate-700">
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+    <nav aria-label={m.docs_on_this_page()} className="text-sm text-ink-secondary">
+      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
         {m.docs_on_this_page()}
       </p>
       <div className="flex flex-col">
@@ -609,8 +609,8 @@ function OnThisPage({
               href={`#${heading.id}`}
               className={`border-l-2 py-1 text-left text-sm transition-colors ${indent} ${
                 isActive
-                  ? "border-brand-bright font-medium text-slate-900"
-                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900"
+                  ? "border-brand-bright font-medium text-ink"
+                  : "border-transparent text-ink-faint hover:border-line-strong hover:text-ink"
               }`}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -651,16 +651,16 @@ function DocsPageNavigation({
   if (!prevPage && !nextPage) return null;
 
   return (
-    <nav className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-200 pt-8">
+    <nav className="mt-8 grid grid-cols-2 gap-4 border-t border-line pt-8">
       <div>
         {prevPage && (
           <Link
             to="/docs/$slug"
             params={{ slug: prevPage.slug }}
-            className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
+            className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors"
           >
-            <span className="text-sm text-slate-600">{m.docs_previous()}</span>
-            <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+            <span className="text-sm text-ink-muted">{m.docs_previous()}</span>
+            <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
               {prevPage.title ?? prevPage.slug}
             </span>
           </Link>
@@ -671,10 +671,10 @@ function DocsPageNavigation({
           <Link
             to="/docs/$slug"
             params={{ slug: nextPage.slug }}
-            className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
+            className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors text-right"
           >
-            <span className="text-sm text-slate-600">{m.docs_next()}</span>
-            <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+            <span className="text-sm text-ink-muted">{m.docs_next()}</span>
+            <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
               {nextPage.title ?? nextPage.slug}
             </span>
           </Link>

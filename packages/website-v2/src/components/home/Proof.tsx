@@ -2,19 +2,14 @@ import npmDownloads from "../../npm-downloads.json";
 import { m } from "../../paraglide/messages";
 
 const logos = [
-  {
-    src: "/images/used-by/starbucks.svg",
-    alt: "Starbucks",
-    height: 28,
-    maxWidth: 180,
-  },
-  { src: "/images/used-by/kraft-heinz.png", alt: "Kraft Heinz", height: 20 },
+  { src: "/images/used-by/starbucks.svg", alt: "Starbucks", height: 28 },
+  { src: "/images/used-by/kraft-heinz.png", alt: "Kraft Heinz", height: 21 },
   { src: "/images/used-by/bose.svg", alt: "Bose", height: 16 },
-  { src: "/images/used-by/disney.svg", alt: "Disney", height: 24 },
-  { src: "/images/used-by/eth-zurich.svg", alt: "ETH Zurich", height: 16 },
-  { src: "/images/used-by/brave.svg", alt: "Brave", height: 22 },
-  { src: "/images/used-by/michelin.svg", alt: "Michelin", height: 22 },
-  { src: "/images/used-by/idealista.svg", alt: "idealista", height: 18 },
+  { src: "/images/used-by/disney.svg", alt: "Disney", height: 28 },
+  { src: "/images/used-by/eth-zurich.svg", alt: "ETH Zurich", height: 17 },
+  { src: "/images/used-by/brave.svg", alt: "Brave", height: 25 },
+  { src: "/images/used-by/michelin.svg", alt: "Michelin", height: 24 },
+  { src: "/images/used-by/idealista.svg", alt: "idealista", height: 20 },
 ];
 
 /** Downloads of the last 52 full weeks, for example "17.8M". */
@@ -25,35 +20,34 @@ function yearlyDownloads(): string {
   return `${(total / 1_000_000).toFixed(1)}M`;
 }
 
+const cell = "flex h-[92px] items-center justify-center px-4 md:h-[104px]";
+
 /** Customer logos and the yearly npm download count. */
 export function Proof() {
   return (
-    <div className="mt-9 flex flex-col items-start gap-5 border-y border-line py-6">
-      {/* This width splits the logos into two similar rows on larger screens. */}
-      <ul className="flex max-w-[640px] flex-wrap items-center gap-x-7 gap-y-4">
-        {logos.map((logo) => (
-          <li key={logo.alt}>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              style={{ height: logo.height, maxWidth: logo.maxWidth ?? 120 }}
-              className="object-contain"
-            />
-          </li>
-        ))}
-        <li className="flex items-center gap-[7px] text-[19px] font-bold tracking-[-0.02em]">
+    <ul className="cells grid-cols-2 border-t border-line sm:grid-cols-5">
+      {logos.map((logo) => (
+        <li key={logo.alt} className={cell}>
           <img
-            src="/images/used-by/lovable.svg"
-            alt=""
-            className="h-5 w-auto"
+            src={logo.src}
+            alt={logo.alt}
+            style={{ height: logo.height }}
+            className="max-w-[140px] object-contain"
           />
-          Lovable
         </li>
-      </ul>
-      <p className="text-[14px] text-ink-muted">
-        <span className="font-bold text-ink">{yearlyDownloads()}</span>{" "}
-        {m.home_proof_downloads_suffix()}
-      </p>
-    </div>
+      ))}
+      <li className={`${cell} gap-2 text-[20px] font-bold tracking-[-0.02em]`}>
+        <img src="/images/used-by/lovable.svg" alt="" className="h-5 w-auto" />
+        Lovable
+      </li>
+      <li className={`${cell} flex-col bg-panel-soft text-center`}>
+        <span className="text-[22px] leading-tight font-medium tracking-[-0.03em] text-brand tabular-nums">
+          {yearlyDownloads()}
+        </span>
+        <span className="mt-1 text-[12px] leading-snug text-balance text-ink-muted">
+          {m.home_proof_downloads_suffix()}
+        </span>
+      </li>
+    </ul>
   );
 }

@@ -77,13 +77,13 @@ export default function CookieBanner() {
         <div
           role="region"
           aria-label={m.cookie_banner_region_aria()}
-          className="fixed right-4 bottom-4 left-4 z-50 rounded-md border border-slate-200 bg-white p-4 text-slate-900 shadow-lg sm:left-auto sm:max-w-sm"
+          className="fixed right-4 bottom-4 left-4 z-50 rounded-md border border-line bg-white p-4 text-ink shadow-lg sm:left-auto sm:max-w-sm"
         >
           <div className="flex flex-col gap-2 text-sm">
             <div className="text-base font-medium sm:text-lg">
               {m.cookie_banner_title()}
             </div>
-            <p className="text-xs text-slate-600 sm:text-sm">
+            <p className="text-xs text-ink-muted sm:text-sm">
               {m.cookie_banner_body()}
             </p>
             <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:justify-between">
@@ -91,14 +91,14 @@ export default function CookieBanner() {
                 <button
                   type="button"
                   onClick={handleAcceptCookies}
-                  className="w-full cursor-pointer rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 sm:w-auto"
+                  className="w-full cursor-pointer rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-ink-secondary sm:w-auto"
                 >
                   {m.cookie_banner_accept()}
                 </button>
                 <button
                   type="button"
                   onClick={handleDeclineCookies}
-                  className="w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto"
+                  className="w-full cursor-pointer rounded-md border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface sm:w-auto"
                 >
                   {m.cookie_banner_reject_all()}
                 </button>
@@ -107,7 +107,7 @@ export default function CookieBanner() {
                 ref={customizeButtonRef}
                 type="button"
                 onClick={() => setShowCookieSettings(true)}
-                className="w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:w-auto"
+                className="w-full cursor-pointer rounded-md border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface sm:w-auto"
               >
                 {m.cookie_banner_customize()}
               </button>

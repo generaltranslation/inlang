@@ -366,15 +366,15 @@ function BlogPostPage() {
   };
 
   return (
-    <main className="bg-white text-slate-900">
+    <main className="bg-white text-ink">
       {/* Hero header section */}
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-line bg-white">
         <div className="mx-auto max-w-4xl px-6 py-16">
           {/* Breadcrumb */}
           <nav className="mb-8 flex justify-center">
             <Link
               to="/blog"
-              className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm text-ink-faint hover:text-ink-secondary transition-colors"
             >
               <svg
                 className="h-4 w-4"
@@ -392,7 +392,7 @@ function BlogPostPage() {
           </nav>
 
           {/* Title - centered */}
-          <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 text-center mb-8">
+          <h1 className="text-2xl md:text-3xl lg:text-4xl font-medium tracking-[-0.04em] text-balance text-ink text-center mb-8">
             {post.title}
           </h1>
 
@@ -408,11 +408,11 @@ function BlogPostPage() {
                       className="w-10 h-10 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center text-slate-600 font-medium">
+                    <div className="w-10 h-10 rounded-full bg-line-strong flex items-center justify-center text-ink-muted font-medium">
                       {author.name.charAt(0)}
                     </div>
                   )}
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-ink">
                     {author.name}
                   </span>
                   {author.twitter && (
@@ -420,7 +420,7 @@ function BlogPostPage() {
                       href={author.twitter}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-slate-600 transition-colors"
+                      className="text-ink-faint hover:text-ink-muted transition-colors"
                       aria-label={`${author.name} on X`}
                     >
                       <svg
@@ -437,7 +437,7 @@ function BlogPostPage() {
                       href={author.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-slate-600 transition-colors"
+                      className="text-ink-faint hover:text-ink-muted transition-colors"
                       aria-label={`${author.name} on GitHub`}
                     >
                       <svg
@@ -455,7 +455,7 @@ function BlogPostPage() {
           )}
 
           {/* Meta row: reading time, copy URL, date */}
-          <div className="flex items-center justify-between text-sm text-slate-500 pt-6 border-t border-slate-200">
+          <div className="flex items-center justify-between text-sm text-ink-faint pt-6 border-t border-line">
             <div className="flex items-center gap-4">
               {/* Reading time */}
               <span className="flex items-center gap-1.5">
@@ -497,7 +497,7 @@ function BlogPostPage() {
 
             {/* Date on the right */}
             {post.date && (
-              <time className="text-slate-500">
+              <time className="text-ink-faint">
                 {formatDate(post.date, intlLocale)}
               </time>
             )}
@@ -517,9 +517,9 @@ function BlogPostPage() {
           action="https://buttondown.com/api/emails/embed-subscribe/inlangs-blog"
           method="post"
           target="_blank"
-          className="mt-16 border-t border-slate-200 pt-8"
+          className="mt-16 border-t border-line pt-8"
         >
-          <p className="text-sm text-slate-500 mb-3">
+          <p className="text-sm text-ink-faint mb-3">
             {m.blog_subscribe_prompt()}
           </p>
           <div className="flex gap-2">
@@ -528,11 +528,11 @@ function BlogPostPage() {
               name="email"
               placeholder={m.blog_subscribe_placeholder()}
               required
-              className="flex-1 px-4 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              className="flex-1 px-4 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent"
             />
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-slate-900 border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-ink border border-line-strong rounded-md hover:bg-surface transition-colors"
             >
               {m.blog_subscribe_button()}
             </button>
@@ -548,12 +548,12 @@ function BlogPostPage() {
                 <Link
                   to="/blog/$slug"
                   params={{ slug: prevPost.slug }}
-                  className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
+                  className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors"
                 >
-                  <span className="text-sm text-slate-400">
+                  <span className="text-sm text-ink-faint">
                     {m.blog_previous_post()}
                   </span>
-                  <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+                  <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
                     {prevPost.title}
                   </span>
                 </Link>
@@ -566,12 +566,12 @@ function BlogPostPage() {
                 <Link
                   to="/blog/$slug"
                   params={{ slug: nextPost.slug }}
-                  className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
+                  className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors text-right"
                 >
-                  <span className="text-sm text-slate-400">
+                  <span className="text-sm text-ink-faint">
                     {m.blog_next_post()}
                   </span>
-                  <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+                  <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
                     {nextPost.title}
                   </span>
                 </Link>

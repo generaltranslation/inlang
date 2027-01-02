@@ -9,20 +9,22 @@ import {
   WrenchIcon,
 } from "./icons";
 import { Proof } from "./Proof";
-import { MonoLabel } from "./Section";
+import { Arrow, button } from "../buttons";
+import { DitherCanvas } from "../dither/DitherCanvas";
+import { paragliderScene, windScene } from "../dither/scenes";
 import { m } from "../../paraglide/messages";
 
 export function HeroHeading({ text }: { text: string }) {
   const product = m.home_hero_tool_paraglide();
   const start = text.indexOf(product);
   return (
-    <h1 className="max-w-[780px] text-[40px] leading-[1.04] font-bold tracking-[-0.04em] text-balance sm:text-[56px] md:text-[60px]">
+    <h1 className="text-[42px] leading-[1.02] font-medium tracking-[-0.05em] text-balance sm:text-[56px] lg:max-xl:max-w-[460px] xl:text-[68px]">
       {start < 0 ? (
         text
       ) : (
         <>
           {text.slice(0, start)}
-          <span className="text-brand">{product}</span>
+          <span className="whitespace-nowrap text-brand">{product}</span>
           {text.slice(start + product.length)}
         </>
       )}
@@ -31,66 +33,86 @@ export function HeroHeading({ text }: { text: string }) {
 }
 
 export function Hero({ stars }: { stars: string }) {
+  const guides = [
+    {
+      href: "https://paraglidejs.com/sveltekit",
+      label: m.home_hero_sveltekit_guide(),
+      note: m.home_hero_sveltekit_note(),
+    },
+    {
+      href: "https://paraglidejs.com/tanstack-start",
+      label: m.home_hero_tanstack_guide(),
+      note: m.home_hero_tanstack_note(),
+    },
+  ];
+
   return (
-    <section className="mx-auto max-w-[1120px] px-4 pt-12 sm:px-6 md:pt-16">
-      <a
-        href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-hero"
-        target="_blank"
-        rel="noreferrer"
-        className="mb-5 inline-flex items-center gap-2 rounded-full border border-panel-line bg-panel-soft px-3.5 py-1.5 text-[13px] font-medium text-brand-strong transition-colors hover:border-brand/30 hover:bg-panel"
-      >
-        <GeneralTranslationIcon size={16} />
-        <span>General Translation</span>
-        <span aria-hidden="true">→</span>
-      </a>
-      <HeroHeading text={m.home_hero_heading()} />
-      <p className="mt-5 max-w-[680px] text-[18px] leading-[1.6] text-ink-muted">
-        {m.home_hero_body()}
-      </p>
-      <div className="mt-7 flex flex-wrap items-center gap-3.5">
-        <a
-          href="https://paraglidejs.com"
-          className="inline-flex items-center gap-2 rounded-[10px] bg-brand px-5 py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-brand-strong"
-        >
-          <img
-            src="/images/home/paraglide.png"
-            alt=""
-            width={20}
-            height={20}
-            className="h-6 w-6 rounded-md bg-white p-0.5 object-contain"
-          />
-          {m.home_hero_get_started()}
-        </a>
-        <a
-          href="https://github.com/generaltranslation/inlang"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-[10px] border border-slate-300 bg-white px-5 py-[11px] text-[15px] font-semibold transition-colors hover:border-ink-faint"
-        >
-          {m.home_hero_star_github()}{" "}
-          <span className="font-medium text-ink-faint">{stars}</span>
-        </a>
+    <section>
+      <div className="relative">
+        {/* Below the copy on phones, behind it on wide screens. */}
+        <div className="gutter relative z-10 pt-12 pb-8 md:pt-20 lg:max-w-[700px] lg:pb-24">
+          <a
+            href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-hero"
+            target="_blank"
+            rel="noreferrer"
+            className="group mb-6 inline-flex items-center gap-2 rounded-md border border-panel-line bg-panel-soft px-3 py-1.5 text-[13px] font-medium text-brand-strong transition-colors hover:bg-panel"
+          >
+            <GeneralTranslationIcon size={16} />
+            General Translation
+            <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </a>
+          <HeroHeading text={m.home_hero_heading()} />
+          <p className="mt-6 max-w-[500px] text-[18px] lg:max-xl:max-w-[440px] leading-[1.6] text-pretty text-ink-muted">
+            {m.home_hero_body()}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a href="https://paraglidejs.com" className={button.primary}>
+              {m.home_hero_get_started()}
+              <Arrow />
+            </a>
+            <a
+              href="https://github.com/generaltranslation/inlang"
+              target="_blank"
+              rel="noreferrer"
+              className={button.secondary}
+            >
+              {m.home_hero_star_github()}{" "}
+              <span className="text-ink-faint tabular-nums">{stars}</span>
+            </a>
+          </div>
+        </div>
+        <div className="relative h-[320px] sm:h-[400px] lg:absolute lg:inset-0 lg:h-auto">
+          <DitherCanvas scene={paragliderScene} animate />
+        </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-[14px]">
-        <a
-          href="https://paraglidejs.com/sveltekit"
-          className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 font-medium text-ink transition-colors hover:border-brand/40 hover:bg-panel-soft"
-        >
-          <span className="font-semibold text-brand-strong">
-            {m.home_hero_sveltekit_guide()} →
-          </span>
-          <span className="text-ink-faint">{m.home_hero_sveltekit_note()}</span>
-        </a>
-        <a
-          href="https://paraglidejs.com/tanstack-start"
-          className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2 font-medium text-ink transition-colors hover:border-brand/40 hover:bg-panel-soft"
-        >
-          <span className="font-semibold text-brand-strong">
-            {m.home_hero_tanstack_guide()} →
-          </span>
-          <span className="text-ink-faint">{m.home_hero_tanstack_note()}</span>
-        </a>
-      </div>
+
+      <ul className="grid border-t border-line sm:grid-cols-2">
+        {guides.map((guide, index) => (
+          <li
+            key={guide.href}
+            className={
+              index > 0
+                ? "border-t border-line sm:border-t-0 sm:border-l"
+                : undefined
+            }
+          >
+            <a
+              href={guide.href}
+              className="gutter group flex items-center gap-4 py-5 transition-colors hover:bg-panel-soft"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-medium">
+                  {guide.label}
+                </span>
+                <span className="mt-0.5 block text-[14px] text-ink-muted">
+                  {guide.note}
+                </span>
+              </span>
+              <Arrow className="text-brand transition-transform group-hover:translate-x-0.5" />
+            </a>
+          </li>
+        ))}
+      </ul>
       <Proof />
       <HeroDiagram />
     </section>
@@ -108,7 +130,6 @@ function HeroDiagram() {
     {
       role: m.home_hero_role_your_app(),
       name: m.home_hero_tool_paraglide(),
-      featured: true,
       href: "https://paraglidejs.com",
     },
     { role: m.home_hero_role_ci(), name: m.home_hero_tool_cli() },
@@ -126,95 +147,65 @@ function HeroDiagram() {
   ];
 
   return (
-    <div className="mt-9 rounded-[22px] bg-linear-to-br from-amber-50 to-panel px-5 pt-10 pb-8 sm:px-10 md:px-12 md:pt-14 md:pb-10">
-      <div className="mx-auto max-w-[920px]">
-        <AgentCard />
-        <div className="mx-auto h-9 w-0 border-l-2 border-ink" />
-        <div className="flex flex-col gap-4 md:flex-row md:items-stretch md:gap-0">
-          <div className="flex flex-col gap-4 md:flex-1 md:justify-between md:gap-[18px]">
-            {leftTools.map((tool, index) => (
-              <div key={index} className="flex items-center">
-                <ToolChip {...tool} />
-                <Wire />
-              </div>
-            ))}
-          </div>
-          <RepoBox />
-          <div className="flex flex-col gap-4 md:flex-1 md:justify-between md:gap-[18px]">
-            {rightTools.map((tool, index) => (
-              <div key={index} className="flex items-center">
-                <Wire dashed={tool.dashed} />
-                <ToolChip {...tool} />
-              </div>
-            ))}
+    <>
+      <div aria-hidden="true" className="hatch" />
+      <div className="relative px-4 py-10 sm:px-8 md:py-16">
+        <DitherCanvas scene={windScene} />
+        <div className="relative mx-auto max-w-[940px] rounded-md border border-line bg-paper p-4 sm:p-8 md:p-10">
+          <AgentBar />
+          <div
+            aria-hidden="true"
+            className="mx-auto h-8 w-px bg-panel-wire md:h-10"
+          />
+          <div className="grid gap-3 md:grid-cols-[1fr_230px_1fr] md:gap-0">
+            <ToolColumn tools={leftTools} side="left" />
+            <RepoBox />
+            <ToolColumn tools={rightTools} side="right" />
           </div>
         </div>
-        <ul className="mt-7 flex flex-wrap justify-center gap-x-7 gap-y-2">
-          {badges.map((badge, index) => (
-            <li
-              key={index}
-              className="flex items-center gap-2 text-[14px] text-ink-secondary"
-            >
-              <span
-                aria-hidden="true"
-                className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-ink text-[10px] text-paper"
-              >
-                ✓
-              </span>
-              {badge}
-            </li>
-          ))}
-        </ul>
       </div>
-    </div>
+      <ul className="grid border-t border-line sm:grid-cols-3">
+        {badges.map((badge, index) => (
+          <li
+            key={index}
+            className={`flex items-center gap-2.5 px-5 py-4 text-[14px] text-ink-secondary sm:justify-center ${
+              index > 0 ? "border-t border-line sm:border-t-0 sm:border-l" : ""
+            }`}
+          >
+            <span className="text-brand">
+              <CheckCircleIcon size={17} />
+            </span>
+            {badge}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
-function AgentCard() {
-  const agentSteps = [
-    {
-      icon: <TranslateIcon color="var(--color-brand-gold)" />,
-      label: m.home_hero_step_translate(),
-    },
-    {
-      icon: <CheckCircleIcon color="var(--color-brand-gold)" />,
-      label: m.home_hero_step_check(),
-    },
-    {
-      icon: <WrenchIcon color="var(--color-brand-gold)" />,
-      label: m.home_hero_step_fix(),
-    },
-    {
-      icon: <PullRequestIcon color="var(--color-brand-gold)" />,
-      label: m.home_hero_step_pr(),
-    },
+/** What a coding agent does with the project, in order. */
+function AgentBar() {
+  const steps = [
+    { Icon: TranslateIcon, label: m.home_hero_step_translate() },
+    { Icon: CheckCircleIcon, label: m.home_hero_step_check() },
+    { Icon: WrenchIcon, label: m.home_hero_step_fix() },
+    { Icon: PullRequestIcon, label: m.home_hero_step_pr() },
   ];
 
   return (
-    <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-[18px] gap-y-3 rounded-2xl bg-ink px-4 py-3.5 text-paper sm:flex-nowrap sm:pr-[22px]">
+    <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 rounded-md bg-ink px-5 py-3.5 text-paper">
       <div className="flex gap-1.5">
-        <ClaudeAppIcon size={32} />
-        <CodexAppIcon size={32} />
+        <ClaudeAppIcon size={28} />
+        <CodexAppIcon size={28} />
       </div>
-      <div
-        aria-hidden="true"
-        className="hidden w-px self-stretch bg-slate-700 sm:block"
-      />
-      <ul className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1">
-        {agentSteps.map((step, index) => (
-          <li key={index} className="flex items-center gap-3.5">
-            {index > 0 && (
-              <span
-                aria-hidden="true"
-                className="hidden text-slate-500 sm:inline"
-              >
-                ·
-              </span>
-            )}
-            <span className="flex items-center gap-[7px] text-[16.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
-              {step.icon}
-              {step.label}
-            </span>
+      <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        {steps.map(({ Icon, label }, index) => (
+          <li
+            key={index}
+            className="flex items-center gap-2 text-[15px] font-medium whitespace-nowrap"
+          >
+            <Icon color="var(--color-brand-gold)" size={16} />
+            {label}
           </li>
         ))}
       </ul>
@@ -222,31 +213,46 @@ function AgentCard() {
   );
 }
 
-function ToolChip({
-  role,
-  name,
-  dashed,
-  featured,
-  href,
-}: {
+type DiagramTool = {
   role: string;
   name: ReactNode;
   dashed?: boolean;
-  featured?: boolean;
   href?: string;
+};
+
+function ToolColumn({
+  tools,
+  side,
+}: {
+  tools: DiagramTool[];
+  side: "left" | "right";
 }) {
-  const classes = `min-w-0 flex-1 rounded-xl px-4 py-3 ${
-    dashed
-      ? "border-[1.5px] border-dashed border-panel-wire"
-      : featured
-        ? "border-[1.5px] border-brand-bright bg-white shadow-md shadow-brand/10 transition-colors hover:bg-panel-soft"
-        : "bg-white shadow-[0_1px_2px_rgba(21,23,27,0.06)]"
-  }`;
+  return (
+    <ul className="flex flex-col gap-3 md:gap-4">
+      {tools.map((tool, index) => (
+        <li
+          key={index}
+          className={`flex flex-1 items-center ${side === "right" ? "md:flex-row-reverse" : ""}`}
+        >
+          <ToolChip {...tool} />
+          <span
+            aria-hidden="true"
+            className={`hidden w-10 shrink-0 border-t border-panel-wire md:block ${
+              tool.dashed ? "border-dashed" : ""
+            }`}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ToolChip({ role, name, dashed, href }: DiagramTool) {
   const inner = (
     <>
-      <MonoLabel className="block text-brand-strong">{role}</MonoLabel>
-      <span className="flex items-center gap-1.5 text-[15px] font-semibold">
-        {featured && (
+      <span className="block text-[13px] text-ink-muted">{role}</span>
+      <span className="mt-0.5 flex items-center gap-1.5 text-[15px] font-medium">
+        {href && (
           <img
             src="/images/home/paraglide.png"
             alt=""
@@ -259,45 +265,59 @@ function ToolChip({
       </span>
     </>
   );
+  const shape = "block min-w-0 flex-1 rounded-md border px-4 py-3";
   if (href) {
     return (
-      <a href={href} className={classes}>
+      <a
+        href={href}
+        className={`${shape} border-brand-bright bg-panel-soft transition-colors hover:bg-panel`}
+      >
         {inner}
       </a>
     );
   }
-  return <div className={classes}>{inner}</div>;
-}
-
-function Wire({ dashed }: { dashed?: boolean }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`hidden h-0 w-14 shrink-0 border-t-[1.5px] border-panel-wire md:block ${
-        dashed ? "border-dashed" : ""
-      }`}
-    />
+    <div
+      className={`${shape} ${dashed ? "border-dashed border-panel-wire" : "border-line-strong bg-paper"}`}
+    >
+      {inner}
+    </div>
   );
 }
 
 function RepoBox() {
   return (
-    <div className="order-first flex min-w-[220px] flex-col items-center gap-3 rounded-2xl border-[1.5px] border-ink bg-white px-7 py-6 md:order-none md:justify-center">
-      <span className="font-mono text-[12px] font-semibold text-brand">
+    <div className="order-first flex flex-col items-center justify-center gap-1 rounded-md border border-ink bg-paper px-6 py-6 text-center md:order-none">
+      <span className="text-[13px] text-ink-muted">
         {m.home_hero_repo_label()}
       </span>
-      <div
+      <svg
+        width="56"
+        height="68"
+        viewBox="0 0 56 68"
         aria-hidden="true"
-        className="h-20 w-16 rounded-md border-[1.5px] border-ink bg-panel"
-        style={{
-          clipPath:
-            "polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%)",
-        }}
-      />
+        className="my-3"
+      >
+        <path
+          d="M6.5.5h31l18 18v43a6 6 0 0 1-6 6h-43a6 6 0 0 1-6-6v-55a6 6 0 0 1 6-6Z"
+          fill="var(--color-panel)"
+          stroke="var(--color-ink)"
+        />
+        <path
+          d="M37.5.5v12a6 6 0 0 0 6 6h12"
+          fill="var(--color-brand-gold)"
+          stroke="var(--color-ink)"
+        />
+        <path
+          d="M12 32h26M12 41h32M12 50h19"
+          stroke="var(--color-brand-bright)"
+          strokeWidth="3"
+        />
+      </svg>
       <span className="font-mono text-[15px] font-semibold">
         project.inlang
       </span>
-      <span className="text-[12.5px] text-ink-faint">
+      <span className="text-[13px] text-ink-muted">
         {m.home_hero_repo_sublabel()}
       </span>
     </div>

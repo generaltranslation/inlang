@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import CookieSettingsDialog from "./CookieSettingsDialog";
+import { GeneralTranslationIcon } from "./home/icons";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { m } from "../paraglide/messages";
 import { docsHome } from "../documentation/docsHome";
@@ -104,132 +105,115 @@ export default function Footer() {
     { name: m.footer_get_in_touch(), href: "mailto:hello@inlang.com" },
   ];
 
+  const linkClass =
+    "block w-fit py-1.5 text-[15px] text-ink-muted transition-colors hover:text-ink";
+  const columnClass = "gutter py-10 md:px-7";
+  const titleClass = "pb-2 text-[15px] font-medium";
+
   return (
-    <footer className="w-full border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto flex max-w-7xl flex-row flex-wrap-reverse gap-10 px-6 py-16 sm:gap-x-0 md:gap-y-10 xl:gap-0">
-        {/* Brand column */}
-        <div className="flex w-full flex-col gap-3 md:w-1/4 md:pr-5">
-          <Link to="/" className="flex w-fit items-center">
-            <img
-              className="h-9 w-9"
-              src="/favicon/safari-pinned-tab.svg"
-              alt="inlang logo"
-            />
-            <span className="self-center pl-2 text-left font-semibold text-slate-900">
-              inlang
-            </span>
-          </Link>
-          <p className="pt-0.5 text-sm text-slate-600">{m.footer_tagline()}</p>
-          <p className="text-sm text-slate-500">
-            {m.footer_maintained_by()}{" "}
-            <a
-              href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer"
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-brand underline underline-offset-2 transition-colors hover:text-brand-strong"
-            >
-              General Translation
-            </a>
-          </p>
-          <div className="flex flex-wrap gap-6 pt-1">
-            {socialMediaLinks.map((link) => (
+    <footer className="w-full border-t border-line">
+      <div className="rail">
+        <div className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1.2fr_1fr] md:divide-x md:divide-line">
+          <div className="gutter col-span-2 flex flex-col items-start py-10 max-md:border-b max-md:border-line md:col-span-1">
+            <Link to="/" className="flex items-center gap-2.5">
+              <img
+                className="h-8 w-8"
+                src="/favicon/safari-pinned-tab.svg"
+                alt=""
+              />
+              <span className="text-[18px] font-medium tracking-[-0.02em]">
+                inlang
+              </span>
+            </Link>
+            <p className="mt-4 max-w-[300px] text-[15px] leading-[1.55] text-pretty text-ink-muted">
+              {m.footer_tagline()}
+            </p>
+            <div className="mt-6 -ml-2.5 flex">
+              {socialMediaLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-strong hover:text-ink"
+                >
+                  {link.icon}
+                  <span className="sr-only">{link.name}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div className={columnClass}>
+            <p className={titleClass}>{m.footer_resources()}</p>
+            {resourceLinks.map(({ link, name }) => (
+              <Link key={link.to} {...link} className={linkClass}>
+                {name}
+              </Link>
+            ))}
+          </div>
+
+          <div className={`${columnClass} max-md:row-span-2`}>
+            <p className={titleClass}>{m.footer_ecosystem()}</p>
+            {externalEcosystemLinks.map((link) => (
+              <a key={link.href} href={link.href} className={linkClass}>
+                {link.name}
+              </a>
+            ))}
+            {categoriesLinks.map((link) => (
+              <Link key={link.href} to={link.href} className={linkClass}>
+                {link.name}
+              </Link>
+            ))}
+          </div>
+
+          <div className={columnClass}>
+            <p className={titleClass}>{m.footer_lets_talk()}</p>
+            {contactLinks.map((link) => (
               <a
-                key={link.name}
+                key={link.href}
                 href={link.href}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center space-x-2 text-slate-600 transition-colors hover:text-slate-900"
+                className={linkClass}
               >
-                {link.icon}
-                <span className="sr-only">{link.name}</span>
+                {link.name}
               </a>
             ))}
           </div>
         </div>
 
-        {/* Resources column */}
-        <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">
-            {m.footer_resources()}
+        <div className="gutter flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line py-5 text-[14px] text-ink-muted">
+          <p className="flex items-center gap-1.5">
+            {m.footer_maintained_by()}{" "}
+            <a
+              href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors hover:text-brand"
+            >
+              <GeneralTranslationIcon size={17} />
+              General Translation
+            </a>
           </p>
-          {resourceLinks.map(({ link, name }) => (
-            <div key={link.to} className="w-fit opacity-80">
-              <Link
-                {...link}
-                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-              >
-                {name}
-              </Link>
-            </div>
-          ))}
-        </div>
-
-        {/* Ecosystem column */}
-        <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">
-            {m.footer_ecosystem()}
-          </p>
-          {externalEcosystemLinks.map((link) => (
-            <div key={link.href} className="w-fit opacity-80">
-              <a
-                href={link.href}
-                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-              >
-                {link.name}
-              </a>
-            </div>
-          ))}
-          {categoriesLinks.map((link) => (
-            <div key={link.href} className="w-fit opacity-80">
-              <Link
-                to={link.href}
-                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-              >
-                {link.name}
-              </Link>
-            </div>
-          ))}
-        </div>
-
-        {/* Contact column */}
-        <div className="flex w-full flex-col pt-2 sm:w-1/3 md:w-1/4">
-          <p className="pb-3 font-semibold text-slate-900">
-            {m.footer_lets_talk()}
-          </p>
-          {contactLinks.map((link) => (
-            <div key={link.href} className="w-fit opacity-80">
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                className="block py-1.5 text-sm text-slate-700 hover:text-slate-900"
-              >
-                {link.name}
-              </a>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Bottom section */}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 pb-16">
-        <LanguageSwitcher dropdownPosition="above" align="start" />
-        <div className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setShowCookieSettings(true)}
-            className="cursor-pointer text-sm text-slate-500 transition-colors hover:text-slate-700"
-          >
-            {m.footer_cookie_settings()}
-          </button>
-          <a
-            href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer-copyright"
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm text-slate-500 transition-colors hover:text-slate-700"
-          >
-            {m.footer_copyright()}
-          </a>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <button
+              type="button"
+              onClick={() => setShowCookieSettings(true)}
+              className="cursor-pointer transition-colors hover:text-ink"
+            >
+              {m.footer_cookie_settings()}
+            </button>
+            <a
+              href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer-copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              {m.footer_copyright()}
+            </a>
+            <LanguageSwitcher dropdownPosition="above" />
+          </div>
         </div>
       </div>
       {showCookieSettings && (

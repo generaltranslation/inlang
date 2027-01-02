@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { PointerEvent } from "react";
 import npmDownloads from "../../npm-downloads.json";
-import { Section, SectionHeading } from "./Section";
+import { Section, SectionHead } from "./Section";
+import { DitherCanvas } from "../dither/DitherCanvas";
+import { areaScene } from "../dither/scenes";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import {
@@ -56,6 +58,9 @@ function formatCount(value: number): string {
   }
   return value >= 1000 ? `${Math.round(value / 1000)}k` : String(value);
 }
+
+const toPercent = (value: number, total: number) =>
+  `${((value / total) * 100).toFixed(2)}%`;
 
 function weekStart(weekEnding: string): Date {
   const start = new Date(`${weekEnding}T00:00:00Z`);
@@ -116,14 +121,16 @@ export function DownloadsChart() {
   const linePath = points
     .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)
     .join(" ");
-  const areaPath = `${linePath} L${VW} ${VH} L0 ${VH} Z`;
-  const last = points[points.length - 1];
+  const area = useMemo(
+    () => areaScene(points.map(([x, y]) => [x / VW, y / VH] as const)),
+    [points],
+  );
   const latest = allWeeks[allWeeks.length - 1];
   const latestDate = latest
     ? formatDay(new Date(`${latest.weekEnding}T00:00:00Z`), intlLocale)
     : "";
 
-  const onMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const wrap = wrapRef.current;
     if (!wrap || points.length === 0) return;
     const rect = wrap.getBoundingClientRect();
@@ -139,14 +146,12 @@ export function DownloadsChart() {
 
   return (
     <Section id="adoption">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="flex flex-col gap-2.5">
-          <SectionHeading>{m.home_adoption_heading()}</SectionHeading>
-          <p className="text-[15px] text-ink-faint">
+      <SectionHead
+        title={m.home_adoption_heading()}
+        lead={
+          <>
             {m.home_adoption_subtitle_prefix()}{" "}
-            <code className="text-[13.5px] text-ink-secondary">
-              @inlang/sdk
-            </code>
+            <code className="text-[15px] text-ink-secondary">@inlang/sdk</code>
             {latest && (
               <>
                 {" "}
@@ -157,137 +162,113 @@ export function DownloadsChart() {
                 })}
               </>
             )}
-          </p>
-        </div>
-        <div className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-white">
-          {ranges.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              aria-pressed={range === r.key}
-              onClick={() => {
-                setRange(r.key);
-                setHoverIdx(null);
-              }}
-              className={`min-h-8 cursor-pointer px-3 py-[7px] font-mono text-[11px] leading-none transition-colors ${
-                range === r.key
-                  ? "bg-brand text-paper"
-                  : "bg-transparent text-ink-faint hover:text-ink"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
+          </>
+        }
+        action={
+          <div className="inline-flex gap-1 rounded-md border border-line-strong p-1">
+            {ranges.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                aria-pressed={range === r.key}
+                onClick={() => {
+                  setRange(r.key);
+                  setHoverIdx(null);
+                }}
+                className={`min-h-9 min-w-12 cursor-pointer rounded-md px-3 text-[14px] font-medium tabular-nums transition-colors ${
+                  range === r.key
+                    ? "bg-ink text-paper"
+                    : "text-ink-muted hover:bg-surface-strong hover:text-ink"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-      <div className="mt-5 rounded-2xl border border-line bg-white px-5 pt-7 pb-4 sm:px-7">
+      <div className="pt-10">
         <div
           ref={wrapRef}
-          className="relative cursor-crosshair"
-          onMouseMove={onMouseMove}
-          onMouseLeave={() => setHoverIdx(null)}
+          className="relative h-[220px] cursor-crosshair md:h-[320px]"
+          onPointerMove={onPointerMove}
+          onPointerLeave={() => setHoverIdx(null)}
         >
+          {ticks.map((tick) => (
+            <span
+              key={tick.value}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 border-t border-line"
+              style={{ top: toPercent(tick.y, VH) }}
+            />
+          ))}
+          <DitherCanvas scene={area} />
           <svg
             viewBox={`0 0 ${VW} ${VH}`}
-            className="block h-auto w-full overflow-visible"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full"
             role="img"
             aria-label={m.home_adoption_chart_aria()}
           >
-            {ticks.map((tick) => (
-              <line
-                key={tick.value}
-                x1="0"
-                y1={tick.y.toFixed(1)}
-                x2={VW}
-                y2={tick.y.toFixed(1)}
-                stroke="var(--color-line-soft)"
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-            <path
-              d={areaPath}
-              fill="var(--color-brand-bright)"
-              fillOpacity="0.10"
-            />
             <path
               d={linePath}
               fill="none"
               stroke="var(--color-brand-bright)"
-              strokeWidth="2.5"
+              strokeWidth="2"
               strokeLinejoin="round"
-              strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
-            {hoveredPoint && (
-              <line
-                x1={hoveredPoint[0].toFixed(1)}
-                y1="0"
-                x2={hoveredPoint[0].toFixed(1)}
-                y2={VH}
-                stroke="#9aa0a6"
-                strokeWidth="1"
-                strokeDasharray="3 4"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-            {hoveredPoint && (
-              <circle
-                cx={hoveredPoint[0].toFixed(1)}
-                cy={hoveredPoint[1].toFixed(1)}
-                r="4.5"
-                fill="#ffffff"
-                stroke="var(--color-brand-bright)"
-                strokeWidth="2"
-              />
-            )}
-            {last && (
-              <circle
-                cx={last[0].toFixed(1)}
-                cy={last[1].toFixed(1)}
-                r="3.5"
-                fill="var(--color-brand-bright)"
-              />
-            )}
           </svg>
           {ticks.map((tick) => (
             <span
               key={tick.value}
-              className="pointer-events-none absolute left-0 -translate-y-full pb-[3px] font-mono text-[11px] leading-none text-ink-faint"
-              style={{ top: `${((tick.y / VH) * 100).toFixed(2)}%` }}
+              className="pointer-events-none absolute left-5 -translate-y-1/2 rounded-md bg-paper px-1.5 text-[13px] leading-[1.4] text-ink-muted tabular-nums md:left-[30px]"
+              style={{ top: toPercent(tick.y, VH) }}
             >
               {formatCount(tick.value)}
             </span>
           ))}
           {hovered && hoveredPoint && (
-            <div
-              className="pointer-events-none absolute z-[5] flex -translate-x-1/2 translate-y-[-128%] flex-col gap-[3px] rounded-lg bg-ink px-[13px] py-[9px] whitespace-nowrap text-paper shadow-[0_6px_18px_rgba(20,23,26,0.22)]"
-              style={{
-                left: `${Math.min(88, Math.max(10, (hoveredPoint[0] / VW) * 100)).toFixed(1)}%`,
-                top: `${((hoveredPoint[1] / VH) * 100).toFixed(1)}%`,
-              }}
-            >
-              <span className="text-[13.5px] font-bold tracking-[-0.01em]">
-                {m.home_adoption_tooltip_downloads({
-                  count: hovered.downloads.toLocaleString(intlLocale),
-                })}
-              </span>
-              <span className="text-xs text-slate-300">
-                {m.home_adoption_tooltip_week_of({
-                  date: formatDay(weekStart(hovered.weekEnding), intlLocale),
-                })}
-              </span>
-            </div>
+            <>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 border-l border-dashed border-ink-faint"
+                style={{ left: toPercent(hoveredPoint[0], VW) }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute h-2.5 w-2.5 -translate-1/2 rounded-full border-2 border-brand-bright bg-paper"
+                style={{
+                  left: toPercent(hoveredPoint[0], VW),
+                  top: toPercent(hoveredPoint[1], VH),
+                }}
+              />
+              <div
+                className="pointer-events-none absolute z-[5] flex -translate-x-1/2 translate-y-[-128%] flex-col gap-0.5 rounded-md bg-ink px-3 py-2 whitespace-nowrap text-paper"
+                style={{
+                  // Keeps the tooltip inside the rails at either end.
+                  left: `clamp(84px, ${toPercent(hoveredPoint[0], VW)}, 100% - 84px)`,
+                  top: `max(72px, ${toPercent(hoveredPoint[1], VH)})`,
+                }}
+              >
+                <span className="text-[14px] font-medium">
+                  {m.home_adoption_tooltip_downloads({
+                    count: hovered.downloads.toLocaleString(intlLocale),
+                  })}
+                </span>
+                <span className="text-[13px] text-white/70">
+                  {m.home_adoption_tooltip_week_of({
+                    date: formatDay(weekStart(hovered.weekEnding), intlLocale),
+                  })}
+                </span>
+              </div>
+            </>
           )}
         </div>
-        <div className="mt-2 flex items-baseline justify-between border-t border-line-soft pt-2.5 font-mono text-xs text-ink-faint">
+        <div className="gutter flex items-baseline justify-between gap-4 border-t border-line py-4 text-[14px] text-ink-muted">
           <span>
-            {data[0] &&
-              formatMonth(
-                weekStart(data[0].weekEnding),
-                intlLocale,
-              ).toLowerCase()}
+            {data[0] && formatMonth(weekStart(data[0].weekEnding), intlLocale)}
           </span>
           <span className="text-right">
             {latest && m.home_adoption_through({ date: latestDate })}

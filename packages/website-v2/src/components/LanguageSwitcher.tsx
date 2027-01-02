@@ -236,17 +236,17 @@ export function LanguageSwitcher({
         aria-controls={listboxId}
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
-        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
           open
-            ? "bg-slate-100 text-slate-900"
-            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            ? "bg-surface text-ink"
+            : "text-ink-muted hover:bg-surface hover:text-ink"
         }`}
       >
-        <LanguagesIcon className="h-4 w-4 shrink-0 text-slate-500" />
+        <LanguagesIcon className="h-4 w-4 shrink-0 text-ink-faint" />
         <span>{LOCALE_LABELS[activeLocale]}</span>
         <ChevronDownIcon
-          className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-            open ? "rotate-180 text-slate-600" : ""
+          className={`h-3.5 w-3.5 shrink-0 text-ink-faint transition-transform duration-200 ${
+            open ? "rotate-180 text-ink-muted" : ""
           }`}
         />
       </button>
@@ -257,7 +257,7 @@ export function LanguageSwitcher({
           role="listbox"
           aria-label={m.language_switcher_label()}
           style={maxHeight ? { maxHeight: `${maxHeight}px` } : undefined}
-          className={`absolute z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-lg ring-1 ring-slate-900/5 backdrop-blur-md ${positionClass} ${alignClass}`}
+          className={`absolute z-50 max-h-72 min-w-[180px] overflow-y-auto rounded-md border border-line/90 bg-white/95 p-1 shadow-lg ring-1 ring-ink/5 backdrop-blur-md ${positionClass} ${alignClass}`}
         >
           <div className="flex flex-col gap-0.5">
             {SUPPORTED_LOCALES.map((locale, index) => {
@@ -274,15 +274,15 @@ export function LanguageSwitcher({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handleSelect(locale)}
                   onKeyDown={(event) => handleOptionKeyDown(event, index)}
-                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     isActive
-                      ? "bg-panel-soft font-medium text-slate-900"
-                      : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
+                      ? "bg-panel-soft font-medium text-ink"
+                      : "text-ink-secondary hover:bg-surface/80 hover:text-ink"
                   }`}
                 >
                   <span
                     className={`w-5 shrink-0 font-mono text-[11px] font-medium tracking-wider uppercase ${
-                      isActive ? "text-brand" : "text-slate-400"
+                      isActive ? "text-brand" : "text-ink-faint"
                     }`}
                   >
                     {locale}

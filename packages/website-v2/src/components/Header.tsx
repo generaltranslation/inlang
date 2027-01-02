@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { getGithubStars } from "../github-stars-cache";
 import { m } from "../paraglide/messages";
@@ -20,10 +20,10 @@ function GithubStars({ count }: { count: number | null }) {
       href="https://github.com/generaltranslation/inlang"
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+      className="inline-flex items-center gap-1.5 min-h-9 rounded-md border border-line px-3 text-[14px] font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface"
       aria-label={m.header_github_stars_aria({ stars: formatted })}
     >
-      <span className="text-yellow-500" aria-hidden="true">
+      <span className="text-brand-bright" aria-hidden="true">
         ★
       </span>
       {formatted}
@@ -37,17 +37,31 @@ export default function Header() {
   const pathname = stripLocalePrefix(location.pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const githubStars = getGithubStars("generaltranslation/inlang");
-  const ecosystemLinks = [
-    { label: m.header_tools(), to: "/c/tools" as const },
-    { label: m.header_plugins(), to: "/c/plugins" as const },
-  ];
+  const links = [
+    { label: m.header_tools(), link: { to: "/c/tools" as const } },
+    { label: m.header_plugins(), link: { to: "/c/plugins" as const } },
+    { label: m.header_docs(), link: docsHome, section: "/docs" },
+    { label: m.header_blog(), link: { to: "/blog" as const } },
+  ].map(({ section, ...item }) => ({
+    ...item,
+    active: pathname.startsWith(section ?? item.link.to),
+  }));
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-6 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-line bg-paper">
+      <div className="rail gutter flex h-[60px] items-center gap-7 border-transparent">
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 text-slate-900 transition-opacity hover:opacity-75"
+          className="flex shrink-0 items-center gap-2.5"
           onClick={() => setMobileMenuOpen(false)}
         >
           <img
@@ -55,46 +69,39 @@ export default function Header() {
             alt=""
             className="h-[26px] w-[26px]"
           />
-          <span className="text-[16.5px] font-semibold tracking-tight">
+          <span className="text-[17px] font-medium tracking-[-0.02em]">
             inlang
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-[22px] text-sm font-medium md:flex">
+        <nav className="hidden items-center gap-1 text-[15px] md:flex">
           <a
             href="https://paraglidejs.com"
-            className="font-semibold text-brand hover:text-brand-strong"
+            className="rounded-md px-2.5 py-1.5 font-medium whitespace-nowrap text-brand transition-colors hover:bg-panel-soft"
           >
             {m.header_paraglide()}
           </a>
-          <Link
-            {...docsHome}
-            className={
-              pathname.startsWith("/docs")
-                ? "text-brand"
-                : "text-slate-700 hover:text-brand"
-            }
-          >
-            {m.header_docs()}
-          </Link>
-          <Link
-            to="/blog"
-            className={
-              pathname.startsWith("/blog")
-                ? "text-brand"
-                : "text-slate-700 hover:text-brand"
-            }
-          >
-            {m.header_blog()}
-          </Link>
+          {links.map(({ label, link, active }) => (
+            <Link
+              key={link.to}
+              {...link}
+              className={`rounded-md px-2.5 py-1.5 transition-colors hover:bg-surface hover:text-ink ${
+                active ? "font-medium text-ink" : "text-ink-muted"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
 
         <div className="ml-auto hidden items-center gap-3 md:flex">
-          <LanguageSwitcher />
-          <GithubStars count={githubStars} />
+          <div className="hidden items-center gap-3 lg:flex">
+            <LanguageSwitcher />
+            <GithubStars count={githubStars} />
+          </div>
           <a
             href="https://paraglidejs.com"
-            className="whitespace-nowrap rounded-lg bg-brand px-[15px] py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-strong"
+            className="inline-flex min-h-9 items-center rounded-md bg-brand px-3.5 text-[14px] font-medium whitespace-nowrap text-paper transition-colors hover:bg-brand-strong"
           >
             {m.header_get_paraglide()}
           </a>
@@ -103,113 +110,62 @@ export default function Header() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
-          className="ml-auto flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 md:hidden"
+          className="-mr-2 ml-auto flex h-11 w-11 items-center justify-center rounded-md hover:bg-surface md:hidden"
           aria-label={m.header_toggle_navigation()}
           aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-menu"
         >
-          {mobileMenuOpen ? (
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="m6 6 12 12M18 6 6 18" />
-            </svg>
-          ) : (
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path
+              d={mobileMenuOpen ? "m6 6 12 12M18 6 6 18" : "M4 8h16M4 16h16"}
+            />
+          </svg>
         </button>
       </div>
 
-      <div className="border-t border-slate-200 bg-slate-50">
-        <div className="mx-auto hidden max-w-[1200px] items-center gap-5 px-4 py-2 sm:px-6 md:flex lg:px-8">
-          <span className="shrink-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
-            {m.header_built_on_inlang()}
-          </span>
-          <nav className="flex items-center gap-5 text-[13.5px] font-medium">
-            <a
-              href="https://paraglidejs.com"
-              className="font-semibold text-slate-800 hover:text-brand"
-            >
-              {m.header_paraglide()}
-            </a>
-            {ecosystemLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={
-                  pathname === link.to
-                    ? "font-semibold text-brand"
-                    : "text-slate-600 hover:text-slate-900"
-                }
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </div>
-
       {mobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
-          <nav className="mx-auto flex max-w-[1200px] flex-col gap-1 text-sm font-medium">
+        <div
+          id="mobile-menu"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-61px)] overflow-y-auto border-y border-line bg-paper md:hidden"
+        >
+          <nav className="flex flex-col divide-y divide-line text-[17px]">
             <a
               href="https://paraglidejs.com"
-              className="rounded-md px-3 py-2 font-semibold text-brand hover:bg-slate-50"
+              className="gutter py-4 font-medium text-brand"
               onClick={() => setMobileMenuOpen(false)}
             >
               {m.header_paraglide()}
             </a>
-            <Link
-              {...docsHome}
-              className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {m.header_docs()}
-            </Link>
-            <Link
-              to="/blog"
-              className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {m.header_blog()}
-            </Link>
-            <div className="my-2 border-t border-slate-200" />
-            <span className="px-3 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-ink-faint">
-              {m.header_built_on_inlang()}
-            </span>
-            {ecosystemLinks.map((link) => (
+            {links.map(({ label, link, active }) => (
               <Link
                 key={link.to}
-                to={link.to}
-                className="rounded-md px-3 py-2 text-slate-700 hover:bg-slate-50"
+                {...link}
+                className={`gutter py-4 ${active ? "font-medium" : ""}`}
                 onClick={() => setMobileMenuOpen(false)}
               >
-                {link.label}
+                {label}
               </Link>
             ))}
-            <div className="mt-3 flex flex-wrap items-center gap-3 px-3">
-              <LanguageSwitcher dropdownPosition="above" align="start" />
-              <GithubStars count={githubStars} />
-              <a
-                href="https://paraglidejs.com"
-                className="rounded-lg bg-brand px-4 py-2 text-[13.5px] font-semibold text-white"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {m.header_get_paraglide()}
-              </a>
-            </div>
           </nav>
+          <div className="gutter flex flex-wrap items-center gap-3 border-t border-line py-5">
+            <a
+              href="https://paraglidejs.com"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-brand px-4 text-[16px] font-medium text-paper"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {m.header_get_paraglide()}
+            </a>
+            <GithubStars count={githubStars} />
+            <LanguageSwitcher dropdownPosition="above" align="start" />
+          </div>
         </div>
       )}
     </header>

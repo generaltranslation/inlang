@@ -106,14 +106,14 @@ export default function MarketplacePage({
       <ProductHeader manifest={data.manifest} />
 
       {/* Mobile navigation bar - visible below lg breakpoint */}
-      <div className="sticky top-[118px] sm:top-[153px] z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
+      <div className="sticky top-[117px] sm:top-[117px] z-30 flex items-center justify-between border-b border-line bg-white px-4 py-2 lg:hidden">
         <button
           type="button"
           onClick={() => {
             setMobileMenuOpen(!mobileMenuOpen);
             setMobileOnThisPageOpen(false);
           }}
-          className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
         >
           <svg
             className="h-4 w-4"
@@ -136,7 +136,7 @@ export default function MarketplacePage({
             setMobileOnThisPageOpen(!mobileOnThisPageOpen);
             setMobileMenuOpen(false);
           }}
-          className="flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="flex items-center gap-1 text-sm font-medium text-ink-muted hover:text-ink"
         >
           {m.docs_on_this_page()}
           <svg
@@ -159,7 +159,7 @@ export default function MarketplacePage({
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed left-0 right-0 bottom-0 top-[162px] sm:top-[197px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div className="fixed left-0 right-0 bottom-0 top-[161px] sm:top-[161px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
             <DocNav
               manifest={data.manifest}
@@ -172,7 +172,7 @@ export default function MarketplacePage({
 
       {/* Mobile "On this page" Drawer */}
       {mobileOnThisPageOpen && (
-        <div className="fixed left-0 right-0 bottom-0 top-[162px] sm:top-[197px] z-50 bg-white lg:hidden overflow-y-auto">
+        <div className="fixed left-0 right-0 bottom-0 top-[161px] sm:top-[161px] z-50 bg-white lg:hidden overflow-y-auto">
           <div className="px-4 pb-8 pt-4">
             <MobileOnThisPage
               headings={headings}
@@ -186,13 +186,13 @@ export default function MarketplacePage({
       <div className="bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex gap-6">
-            <aside className="sticky top-[153px] hidden h-[calc(100vh-153px)] w-56 shrink-0 lg:block">
+            <aside className="sticky top-[117px] hidden h-[calc(100vh-117px)] w-56 shrink-0 lg:block">
               <div className="h-full overflow-y-auto pb-8 pr-2 pt-4">
                 <DocNav manifest={data.manifest} currentRoute={data.pagePath} />
               </div>
             </aside>
 
-            <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-153px)]">
+            <section className="min-w-0 flex-1 pb-16 min-h-[calc(100vh-117px)]">
               {(() => {
                 const currentLocale = getLocale();
                 const activeLocale = isSupportedLocale(currentLocale)
@@ -279,7 +279,7 @@ export default function MarketplacePage({
               data.recommends &&
               data.recommends.length > 0 ? (
                 <div className="mt-16">
-                  <h3 className="text-lg font-semibold text-slate-900">
+                  <h3 className="text-lg font-semibold text-ink">
                     {m.marketplace_recommended_heading()}
                   </h3>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -300,7 +300,7 @@ export default function MarketplacePage({
                       href={githubLink}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
+                      className="inline-flex items-center gap-2 text-sm text-ink-faint hover:text-ink-secondary"
                     >
                       <svg
                         className="h-4 w-4"
@@ -328,7 +328,7 @@ export default function MarketplacePage({
               />
             </section>
 
-            <aside className="sticky top-[153px] hidden h-[calc(100vh-153px)] w-56 flex-shrink-0 xl:block">
+            <aside className="sticky top-[117px] hidden h-[calc(100vh-117px)] w-56 flex-shrink-0 xl:block">
               <div className="h-full overflow-y-auto pb-8 pl-2 pt-4">
                 <DocMeta
                   manifest={data.manifest}
@@ -366,7 +366,7 @@ function ProductHeader({ manifest }: { manifest: MarketplaceManifest }) {
   const badge = getCategoryBadge();
 
   return (
-    <div className="sticky top-[62px] sm:top-[97px] z-40 border-b border-slate-200 bg-white">
+    <div className="sticky top-[61px] sm:top-[61px] z-40 border-b border-line bg-white">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3">
           {/* Product icon */}
@@ -377,16 +377,16 @@ function ProductHeader({ manifest }: { manifest: MarketplaceManifest }) {
               className="h-7 w-7 rounded-md object-cover"
             />
           ) : (
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-800 text-xs font-semibold text-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-ink-secondary text-xs font-semibold text-white">
               {displayName[0]}
             </div>
           )}
           {/* Product name */}
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-ink">
             {displayName}
           </h2>
           {/* Category badge */}
-          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-surface-strong px-2 py-0.5 text-xs font-medium text-ink-muted">
             {badge}
           </span>
         </div>
@@ -395,7 +395,7 @@ function ProductHeader({ manifest }: { manifest: MarketplaceManifest }) {
         {manifest.website && (
           <a
             href={manifest.website}
-            className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            className="inline-flex items-center rounded-md bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-ink-secondary"
           >
             {isInstallable
               ? m.marketplace_action_install()
@@ -466,10 +466,10 @@ function DocNav({
 
   return (
     <div>
-      <div className="flex flex-col gap-1 text-sm text-slate-700">
+      <div className="flex flex-col gap-1 text-sm text-ink-secondary">
         {normalizedSections.map((section, index) => (
           <div key={section.title} className={index === 0 ? "" : "pt-4"}>
-            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
               {section.title}
             </p>
             <div className="flex flex-col gap-1">
@@ -485,7 +485,7 @@ function DocNav({
                     href={href}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex justify-between item rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    className="flex justify-between item rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink"
                     onClick={onNavigate}
                   >
                     {displayTitle}
@@ -509,8 +509,8 @@ function DocNav({
                     to={href}
                     className={`rounded-md px-3 py-2 text-sm transition-colors ${
                       isActive
-                        ? "bg-slate-200 font-semibold text-slate-900"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        ? "bg-surface-strong font-semibold text-ink"
+                        : "text-ink-muted hover:bg-surface hover:text-ink"
                     }`}
                     onClick={onNavigate}
                   >
@@ -561,7 +561,7 @@ function CollapsibleSection({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-600"
+        className="flex w-full items-center justify-between pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint hover:text-ink-muted"
       >
         {title}
         <svg
@@ -626,7 +626,7 @@ function DocMeta({
           className="h-4 w-4 rounded-full"
         />
       ) : (
-        <div className="flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 text-[10px] font-medium text-slate-600">
+        <div className="flex h-4 w-4 items-center justify-center rounded-full bg-surface-strong text-[10px] font-medium text-ink-muted">
           {displayName[0]}
         </div>
       )}
@@ -635,11 +635,11 @@ function DocMeta({
   );
 
   return (
-    <div className="text-sm text-slate-700">
+    <div className="text-sm text-ink-secondary">
       {/* ON THIS PAGE - Primary navigation, always at top */}
       {headings.length > 0 ? (
         <>
-          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
             {m.docs_on_this_page()}
           </p>
           <div className="flex flex-col">
@@ -657,8 +657,8 @@ function DocMeta({
                   type="button"
                   className={`text-left text-sm py-1 border-l-2 pl-3 transition-colors ${indent} ${
                     isActive
-                      ? "border-blue-500 text-slate-900 font-medium"
-                      : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+                      ? "border-brand text-ink font-medium"
+                      : "border-transparent text-ink-faint hover:text-ink hover:border-line-strong"
                   }`}
                   onClick={() => scrollToAnchor(heading.id)}
                 >
@@ -667,14 +667,14 @@ function DocMeta({
               );
             })}
           </div>
-          <div className="my-4 h-px w-full bg-slate-200" />
+          <div className="my-4 h-px w-full bg-surface-strong" />
         </>
       ) : null}
 
       {/* REPOSITORY */}
       {repository && (
         <>
-          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
             {m.marketplace_repository()}
           </p>
 
@@ -685,7 +685,7 @@ function DocMeta({
               href={repository}
               target="_blank"
               rel="noreferrer"
-              className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
+              className="group flex items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
               title={m.marketplace_view_github()}
             >
               <svg
@@ -713,7 +713,7 @@ function DocMeta({
                   href={`${repository}/stargazers`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
+                  className="group flex items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
                   title={m.marketplace_stars({
                     count: repoMetrics.stars.toLocaleString(),
                   })}
@@ -742,14 +742,14 @@ function DocMeta({
                   href={`${repository}/issues`}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
+                  className="group flex items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
                   title={m.marketplace_issues_summary({
                     closed: repoMetrics.closedIssues.toLocaleString(),
                     open: repoMetrics.openIssues.toLocaleString(),
                   })}
                 >
                   <svg
-                    className="h-4 w-4 text-slate-400"
+                    className="h-4 w-4 text-ink-faint"
                     viewBox="0 0 16 16"
                     fill="currentColor"
                     aria-hidden="true"
@@ -771,13 +771,13 @@ function DocMeta({
                     href={`${repository}/graphs/contributors`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-slate-900"
+                    className="flex items-center gap-2 text-sm text-ink-muted transition-colors hover:text-ink"
                     title={m.marketplace_contributors({
                       count: String(repoMetrics.contributorCount),
                     })}
                   >
                     <svg
-                      className="h-4 w-4 text-slate-400"
+                      className="h-4 w-4 text-ink-faint"
                       viewBox="0 0 16 16"
                       fill="currentColor"
                       aria-hidden="true"
@@ -799,12 +799,12 @@ function DocMeta({
             )}
           </div>
 
-          <div className="my-4 h-px w-full bg-slate-200" />
+          <div className="my-4 h-px w-full bg-surface-strong" />
         </>
       )}
 
       {/* AUTHOR */}
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
         {m.marketplace_author()}
       </p>
       {manifest.publisherLink ? (
@@ -812,45 +812,45 @@ function DocMeta({
           href={manifest.publisherLink}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-2 text-sm text-ink-muted hover:text-ink"
         >
           {authorContent}
         </a>
       ) : (
-        <div className="inline-flex items-center gap-2 text-sm text-slate-600">
+        <div className="inline-flex items-center gap-2 text-sm text-ink-muted">
           {authorContent}
         </div>
       )}
 
-      <div className="my-4 h-px w-full bg-slate-200" />
+      <div className="my-4 h-px w-full bg-surface-strong" />
 
       {/* LICENSE */}
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
         {m.marketplace_license()}
       </p>
-      <span className="text-sm text-slate-600">{manifest.license}</span>
+      <span className="text-sm text-ink-muted">{manifest.license}</span>
 
       {/* PRICING */}
       {manifest.pricing ? (
         <>
-          <div className="my-4 h-px w-full bg-slate-200" />
-          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <div className="my-4 h-px w-full bg-surface-strong" />
+          <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
             {m.marketplace_pricing()}
           </p>
-          <span className="text-sm text-slate-600">{manifest.pricing}</span>
+          <span className="text-sm text-ink-muted">{manifest.pricing}</span>
         </>
       ) : null}
 
       {/* KEYWORDS - Collapsible */}
       {manifest.keywords && manifest.keywords.length > 0 ? (
         <>
-          <div className="my-4 h-px w-full bg-slate-200" />
+          <div className="my-4 h-px w-full bg-surface-strong" />
           <CollapsibleSection title={m.marketplace_keywords()}>
             <div className="flex flex-wrap gap-2">
               {manifest.keywords.map((keyword) => (
                 <span
                   key={keyword}
-                  className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700"
+                  className="rounded-full bg-surface px-2 py-1 text-xs font-medium text-ink-secondary"
                 >
                   {keyword}
                 </span>
@@ -873,8 +873,8 @@ function MobileOnThisPage({
   onClose: () => void;
 }) {
   return (
-    <div className="text-sm text-slate-700">
-      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+    <div className="text-sm text-ink-secondary">
+      <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
         On this page
       </p>
       <div className="flex flex-col">
@@ -888,8 +888,8 @@ function MobileOnThisPage({
               type="button"
               className={`text-left text-sm py-2 border-l-2 pl-3 transition-colors ${indent} ${
                 isActive
-                  ? "border-blue-500 text-slate-900 font-medium"
-                  : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
+                  ? "border-brand text-ink font-medium"
+                  : "border-transparent text-ink-faint hover:text-ink hover:border-line-strong"
               }`}
               onClick={() => {
                 scrollToAnchor(heading.id);
@@ -922,23 +922,23 @@ function RecommendationCard({
   const href = `/m/${(item as any).uniqueID}/${slug}`;
   const redirect = getStandaloneSiteRedirectForPath(href);
   const className =
-    "rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 hover:shadow-sm";
+    "rounded-md border border-line bg-white p-4 hover:border-line-strong";
   const content = (
     <div className="flex items-start gap-3">
       {item.icon ? (
         <img
           src={item.icon}
           alt={displayName}
-          className="h-10 w-10 rounded-lg object-cover"
+          className="h-10 w-10 rounded-md object-cover"
         />
       ) : (
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-800 text-sm font-semibold text-white">
+        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-ink-secondary text-sm font-semibold text-white">
           {displayName[0]}
         </div>
       )}
       <div>
-        <p className="text-sm font-semibold text-slate-900">{displayName}</p>
-        <p className="mt-2 text-sm text-slate-600">{description}</p>
+        <p className="text-sm font-semibold text-ink">{displayName}</p>
+        <p className="mt-2 text-sm text-ink-muted">{description}</p>
       </div>
     </div>
   );
@@ -967,7 +967,7 @@ function scrollToAnchor(anchor: string) {
   const element = document.getElementById(anchor);
   if (element && window) {
     window.scrollTo({
-      top: element.offsetTop - 210,
+      top: element.offsetTop - 174,
       behavior: "smooth",
     });
   }
@@ -1093,16 +1093,16 @@ function PageNavigation({
   if (!prevPage && !nextPage) return null;
 
   return (
-    <nav className="mt-8 grid grid-cols-2 gap-4 border-t border-slate-200 pt-8">
+    <nav className="mt-8 grid grid-cols-2 gap-4 border-t border-line pt-8">
       {/* Previous page */}
       <div>
         {prevPage && (
           <Link
             to={basePath + prevPage.route}
-            className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
+            className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors"
           >
-            <span className="text-sm text-slate-400">{m.docs_previous()}</span>
-            <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+            <span className="text-sm text-ink-faint">{m.docs_previous()}</span>
+            <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
               {prevPage.title}
             </span>
           </Link>
@@ -1114,10 +1114,10 @@ function PageNavigation({
         {nextPage && (
           <Link
             to={basePath + nextPage.route}
-            className="group block rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors text-right"
+            className="group block rounded-md border border-line p-4 hover:border-line-strong transition-colors text-right"
           >
-            <span className="text-sm text-slate-400">{m.docs_next()}</span>
-            <span className="mt-1 block font-medium text-[#3451b2] group-hover:text-[#3a5ccc]">
+            <span className="text-sm text-ink-faint">{m.docs_next()}</span>
+            <span className="mt-1 block font-medium text-brand group-hover:text-brand-strong">
               {nextPage.title}
             </span>
           </Link>
