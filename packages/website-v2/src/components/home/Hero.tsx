@@ -65,7 +65,8 @@ export function Hero({ stars }: { stars: string }) {
           <p className="mt-6 max-w-[500px] text-[18px] lg:max-xl:max-w-[440px] leading-[1.6] text-pretty text-ink-muted">
             {m.home_hero_body()}
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          {/* One grid, so both rows of buttons end at the same edges. */}
+          <div className="mt-8 grid gap-3 sm:w-fit sm:grid-cols-[auto_auto] lg:max-w-[560px]">
             <a href="https://paraglidejs.com" className={button.primary}>
               <img
                 src="/images/home/paraglide.png"
@@ -85,25 +86,25 @@ export function Hero({ stars }: { stars: string }) {
               {m.home_hero_star_github()}{" "}
               <span className="text-ink-faint tabular-nums">{stars}</span>
             </a>
+            <ul className="contents">
+              {guides.map((guide) => (
+                <li key={guide.href}>
+                  <a
+                    href={guide.href}
+                    className="block h-full rounded-md border border-line-strong bg-paper px-4 py-2 text-[14px] leading-[1.45] transition-colors hover:border-brand hover:bg-panel-soft"
+                  >
+                    <span className="flex items-center justify-between gap-1.5 font-medium text-brand-strong">
+                      {guide.label}
+                      <Arrow className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="block text-[13px] text-ink-muted">
+                      {guide.note}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {guides.map((guide) => (
-              <li key={guide.href}>
-                <a
-                  href={guide.href}
-                  className="block rounded-md border border-line-strong bg-paper px-4 py-2 text-[14px] leading-[1.45] transition-colors hover:border-brand hover:bg-panel-soft"
-                >
-                  <span className="flex items-center gap-1.5 font-medium text-brand-strong">
-                    {guide.label}
-                    <Arrow className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="block text-[13px] text-ink-muted">
-                    {guide.note}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
         <div className="relative h-[320px] sm:h-[400px] lg:absolute lg:inset-0 lg:h-auto">
           <DitherCanvas scene={paragliderScene} animate />
