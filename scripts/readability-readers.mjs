@@ -5,6 +5,7 @@
  * @property {string} text The text as a reader sees it.
  * @property {{ start: number, end: number }[]} opaque Ranges to read as one word, such as inline code.
  * @property {{ start: number, line: number }[]} lines Maps offsets in the text to source lines.
+ * @property {number} [tableLine] The line that the table around a cell starts on.
  */
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
@@ -75,6 +76,10 @@ function* markdownBlocks(source, firstLine = 1) {
       yield* htmlBlocks(node.value, line);
     } else if (node.type === "yaml") {
       yield* frontmatterBlocks(node.value, line + 1);
+    } else if (node.type === "table") {
+      for (const row of node.children) {
+        for (const block of visit(row)) yield { ...block, tableLine: line };
+      }
     } else {
       for (const child of node.children ?? []) yield* visit(child);
     }
@@ -187,37 +192,59 @@ function* frontmatterBlocks(yaml, firstLine) {
 // JSON
 
 function* jsonBlocks(file, source) {
-  const json = JSON.parse(source);
-  const isMessages = file.includes("messages/");
-  const values = isMessages
-    ? Object.entries(json)
-        .filter(([key]) => key !== "$schema")
-        .flatMap(([, value]) => strings(value))
-    : // The marketplace description has one entry for each language.
-      strings(json.description?.en ?? json.description);
-  const sourceLines = source.split("\n");
-  for (const value of values) {
-    const quoted = JSON.stringify(value);
-    const line = sourceLines.findIndex((text) => text.includes(quoted)) + 1;
-    yield plainText(value, line);
+  const tree = ts.parseJsonText(file, source);
+  const root = tree.statements[0]?.expression;
+  for (const node of userFacingJson(file, root)) {
+    const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
+    yield plainText(node.text, line + 1);
   }
 }
 
-function strings(value) {
-  if (typeof value === "string") return [value];
-  if (value && typeof value === "object") {
-    return Object.values(value).flatMap(strings);
+/** The string nodes that people read. */
+function* userFacingJson(file, root) {
+  if (file.includes("messages/")) {
+    for (const { name, initializer } of properties(root)) {
+      if (name.text !== "$schema") yield* stringNodes(initializer);
+    }
+  } else if (file.endsWith("table_of_contents.json")) {
+    // Only the sections have titles. The page titles come from the pages.
+    for (const section of root.elements) {
+      yield* stringNodes(property(section, "title"));
+    }
+  } else {
+    const description = property(root, "description");
+    // The marketplace description has one entry for each language.
+    yield* stringNodes(property(description, "en") ?? description);
   }
-  return [];
+}
+
+function properties(node) {
+  return node && ts.isObjectLiteralExpression(node) ? node.properties : [];
+}
+
+function property(node, key) {
+  return properties(node).find(({ name }) => name.text === key)?.initializer;
+}
+
+function* stringNodes(node) {
+  if (!node) return;
+  if (ts.isStringLiteral(node)) yield node;
+  else if (ts.isArrayLiteralExpression(node)) {
+    for (const element of node.elements) yield* stringNodes(element);
+  } else {
+    for (const { initializer } of properties(node)) {
+      yield* stringNodes(initializer);
+    }
+  }
 }
 
 // TypeScript and JavaScript
 
 const MESSAGE_CALLS =
-  /^(argument|box|confirm|description|error|info|log|option|prompt\w*|requiredOption|success|warn)$/;
+  /^(addHelpText|argument|box|confirm|description|error|info|log|option|prompt\w*|requiredOption|success|warn)$/;
 const MESSAGE_CLASSES = /(Error|^Option)$/;
 /** CLI choices and ESLint rule messages. */
-const MESSAGE_PROPERTIES = /^(description|hint|label|messages)$/;
+const MESSAGE_PROPERTIES = /^(description|hint|label|messages?)$/;
 const TEXT_ATTRIBUTES = /^(alt|aria-label|placeholder|title)$/;
 
 function parseCode(file, source) {
@@ -263,19 +290,30 @@ function* codeComments(file, source) {
  */
 function* codeBlocks(file, source) {
   const tree = parseCode(file, source);
+  const lineAt = (position) =>
+    tree.getLineAndCharacterOfPosition(position).line + 1;
   yield* visit(tree, false);
 
   function* visit(node, isMessage) {
-    const line = tree.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    const line = lineAt(node.getStart());
     const text = stringValue(node);
     if (text !== undefined) {
       if (isMarkdown(text)) {
         yield* markdownBlocks(text, line);
-      } else if (isMessage ? /\S\s+\S/.test(text) : looksLikeSentence(text)) {
+      } else if (isMessage) {
+        yield* messageBlocks(node, text, lineAt);
+      } else if (looksLikeSentence(text)) {
         yield plainText(text.replace(/\s+/g, " ").trim(), line);
       }
       if (!ts.isTemplateExpression(node)) return;
       isMessage = false;
+    } else if (isHtmlTemplate(node)) {
+      yield* htmlBlocks(templateHtml(node.template), line);
+      // The expressions can hold more templates.
+      for (const { expression } of node.template.templateSpans ?? []) {
+        yield* visit(expression, false);
+      }
+      return;
     } else if (ts.isJsxText(node)) {
       const prose = node.text.replace(/\s+/g, " ").trim();
       if (prose) yield plainText(prose, line);
@@ -284,7 +322,9 @@ function* codeBlocks(file, source) {
     } else if (ts.isCallExpression(node)) {
       const callee = node.expression;
       const name = ts.isPropertyAccessExpression(callee) ? callee.name : callee;
-      isMessage ||= MESSAGE_CALLS.test(name.getText());
+      isMessage ||=
+        MESSAGE_CALLS.test(name.getText()) ||
+        (name.kind === ts.SyntaxKind.SuperKeyword && isInErrorClass(node));
     } else if (ts.isNewExpression(node)) {
       isMessage = MESSAGE_CLASSES.test(node.expression.getText());
     } else if (ts.isPropertyAssignment(node)) {
@@ -294,6 +334,66 @@ function* codeBlocks(file, source) {
     }
     for (const child of node.getChildren()) yield* visit(child, isMessage);
   }
+}
+
+/**
+ * Splits a message into lines, because a line break ends a sentence in help
+ * texts and reports. Lines that start with `$` are example commands.
+ */
+function* messageBlocks(node, text, lineAt) {
+  let start = 0;
+  for (const part of text.split("\n")) {
+    if (!/^\s*\$ /.test(part) && /\S\s+\S/.test(part)) {
+      const prose = part.replace(/\s+/g, " ").trim();
+      yield plainText(prose, lineAt(positionInSource(node, start)));
+    }
+    start += part.length + 1;
+  }
+}
+
+/** Where the text at an offset of a string's value is in the source. */
+function positionInSource(node, offset) {
+  const literals = ts.isTemplateExpression(node)
+    ? [node.head, ...node.templateSpans.map(({ literal }) => literal)]
+    : [node];
+  for (const literal of literals) {
+    const value = literal.text ?? "";
+    if (offset <= value.length) {
+      const breaks = countLines(value.slice(0, offset));
+      const raw = literal.getText();
+      // Escaped line breaks don't start a new source line.
+      if (countLines(raw) !== countLines(value)) return literal.getStart();
+      const before = raw.split("\n").slice(0, breaks).join("\n");
+      return literal.getStart() + before.length + (breaks > 0 ? 1 : 0);
+    }
+    offset -= value.length + 1; // The expression is an `X` in the value.
+  }
+  return node.getStart();
+}
+
+function isInErrorClass(node) {
+  const parent = ts.findAncestor(node, ts.isClassLike);
+  return !!parent?.heritageClauses?.some(
+    ({ token, types }) =>
+      token === ts.SyntaxKind.ExtendsKeyword &&
+      MESSAGE_CLASSES.test(types[0].expression.getText())
+  );
+}
+
+/** A Lit template, such as html`<p>Text</p>`. */
+function isHtmlTemplate(node) {
+  return (
+    ts.isTaggedTemplateExpression(node) && node.tag.getText() === "html"
+  );
+}
+
+/** The HTML of a template, with `X` and the same line breaks for expressions. */
+function templateHtml(template) {
+  if (ts.isNoSubstitutionTemplateLiteral(template)) return template.text;
+  return template.templateSpans.reduce((html, { expression, literal }) => {
+    const breaks = "\n".repeat(countLines(expression.getFullText()));
+    return `${html}X${breaks}${literal.text}`;
+  }, template.head.text);
 }
 
 /** The value of a string, with `X` in place of anything only known at runtime. */

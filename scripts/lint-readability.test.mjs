@@ -1,0 +1,146 @@
+// Run with: node --test scripts/lint-readability.test.mjs
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT = fileURLToPath(new URL("lint-readability.mjs", import.meta.url));
+
+/** Lints files in a new repository. Returns the places of the errors. */
+function lint(files, paths = Object.keys(files)) {
+  const cwd = mkdtempSync(join(tmpdir(), "lint-readability-"));
+  try {
+    execFileSync("git", ["init", "-q"], { cwd });
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(join(cwd, dirname(path)), { recursive: true });
+      writeFileSync(join(cwd, path), content);
+    }
+    const { stdout, stderr } = spawnSync("node", [SCRIPT, ...paths], {
+      cwd,
+      encoding: "utf8",
+    });
+    assert.equal(stderr, "");
+    return [...stdout.matchAll(/^(\S+:\d+) error/gm)].map(([, at]) => at);
+  } finally {
+    rmSync(cwd, { recursive: true });
+  }
+}
+
+test("finds blocking wording in Markdown", () => {
+  assert.deepEqual(lint({ "a.md": "Fine.\n\nThis is very important.\n" }), [
+    "a.md:3",
+  ]);
+});
+
+test("accepts any reason to ignore a block, but needs one", () => {
+  const ignore = (reason) =>
+    lint({
+      "a.md": `<!-- readability-ignore: ${reason}-->\n\nThis is very important.\n`,
+    });
+  assert.deepEqual(ignore("quotes the specification "), []);
+  assert.deepEqual(ignore('"quotes" the specification '), []);
+  assert.deepEqual(ignore("`--flag` is a name "), []);
+  assert.deepEqual(ignore(""), ["a.md:1", "a.md:3"]);
+});
+
+test("ignores a whole table, and only that table", () => {
+  const table = "| A |\n| - |\n| One |\n| This is very important. |\n";
+  const ignore = "<!-- readability-ignore: quotes the specification -->\n\n";
+  assert.deepEqual(lint({ "a.md": table }), ["a.md:4"]);
+  assert.deepEqual(lint({ "a.md": `${ignore}${table}\n${table}` }), [
+    "a.md:11",
+  ]);
+});
+
+test("reports a file it can't read and checks the others", () => {
+  assert.deepEqual(
+    lint({
+      "a.md": "---\ntitle: One\ntitle: Two\n---\n",
+      "b.md": "This is very important.\n",
+    }),
+    ["a.md:1", "b.md:1"]
+  );
+});
+
+test("reports the line of repeated and escaped JSON text", () => {
+  const messages = `{
+  "$schema": "This is very important.",
+  "a": "This is very important.",
+  "b": "This is very important.",
+  "c": [{ "match": { "x": "This \\u2014 is very important." } }]
+}`;
+  assert.deepEqual(lint({ "messages/en.json": messages }), [
+    "messages/en.json:3",
+    "messages/en.json:4",
+    "messages/en.json:5",
+  ]);
+});
+
+test("reads descriptions and section titles, and skips other JSON", () => {
+  const files = {
+    "docs/table_of_contents.json":
+      '[\n{ "title": "This is very important.", "pages": [] }]',
+    "package.json": '{\n"description": "This is very important." }',
+    "marketplace-manifest.json":
+      '{ "description": {\n"en": "This is very important." } }',
+    "tsconfig.json": '{ /* comment */ "description": "This is very bad." }',
+  };
+  assert.deepEqual(lint(files, ["."]).sort(), [
+    "docs/table_of_contents.json:2",
+    "marketplace-manifest.json:2",
+    "package.json:2",
+  ]);
+});
+
+test("reads help texts, errors and diagnostics", () => {
+  const source = `cli.addHelpText("after", \`
+This is fine.
+This is very important.
+
+Examples:
+  $ inlang very important\`);
+class PluginImportError extends PluginError {
+  constructor(options) {
+    super(
+      \`This is very important, \${
+        options.plugin
+      }:\\n\\n\${options.cause}\`
+    );
+  }
+}
+const diagnostic = { message: \`The message is very wrong {\${name}} there\` };
+class Other extends Base {
+  constructor() {
+    super("not very important text");
+  }
+}
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:3", "a.ts:10", "a.ts:16"]);
+});
+
+test("reads the visible text of Lit templates", () => {
+  const source = `const view = html\`<div class="very important" @click=\${() => {
+  save();
+}}>
+  <style>.very { content: "very important"; }</style>
+  <p>This is very important.</p>
+  \${open
+    ? html\`<p>
+        This is very important.
+      </p>\`
+    : undefined}
+</div>\`;
+const styles = css\`.very { color: red; }\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:5", "a.ts:8"]);
+});
+
+test("skips tests and test utilities", () => {
+  const source = 'throw new Error("This is very important.");\n';
+  const names = ["a.test.ts", "a.test-d.ts", "a.test-util.ts", "b.ts"];
+  const files = Object.fromEntries(names.map((name) => [name, source]));
+  assert.deepEqual(lint(files), ["b.ts:1"]);
+});

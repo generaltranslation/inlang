@@ -32,5 +32,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --filter monorepo --ignore-scripts
 
+      - name: Test the lint
+        run: node --test scripts/lint-readability.test.mjs
+
       - name: Lint readability
         run: pnpm lint:readability

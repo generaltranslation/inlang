@@ -7,7 +7,7 @@
  * Exits with 1 if there is a blocking issue. Pass --warnings to also list the
  * advisory issues, which never fail the check.
  *
- * To skip one block of text, put a comment with a reason on the line above it:
+ * To skip one block of text or a whole table, put a comment with a reason on the line above it:
  *
  *   <!-- readability-ignore: quotes the specification -->
  *   # readability-ignore: quotes the specification
@@ -31,13 +31,18 @@ const DEFAULT_PATHS = [
   // The changelogs are generated from these.
   ".changeset/*.md",
   "packages/website-v2/messages/en.json",
+  "docs/table_of_contents.json",
   "packages/**/marketplace-manifest.json",
+  "packages/marketplace-registry/external/*.json",
   "packages/**/package.json",
   "packages/**/src/**/*.ts",
   "packages/**/src/**/*.tsx",
 ];
 const EXCLUDED =
-  /(^|\/)CHANGELOG\.md$|\.(test|bench|stories)\.|\.gen\.ts$|\/(tests?|fixtures|examples?|mocks?)\//;
+  /(^|\/)CHANGELOG\.md$|\.(test|test-d|test-util|bench|stories)\.|\.gen\.ts$|\/(tests?|fixtures|examples?|mocks?)\//;
+/** The JSON files that hold text. Others, such as tsconfig.json, are skipped. */
+const TEXT_JSON =
+  /(^|\/)(messages\/en|package|marketplace-manifest|table_of_contents)\.json$|\/marketplace-registry\/external\//;
 /** Published before this check existed. New posts are checked. */
 const OLD_BLOG_POSTS = new Set([
   "blog/addressing-tanstack-feedback/index.md",
@@ -85,9 +90,19 @@ for (const file of files) {
   const source = readFileSync(file, "utf8");
   const sourceLines = source.split("\n");
   const ignoreLines = new Set();
-  for (const { text, line, endLine } of readComments(file, source)) {
+  let blocks;
+  let comments;
+  try {
+    blocks = readBlocks(file, source);
+    comments = readComments(file, source);
+  } catch (error) {
+    report(file, 1, "error: can't read the file", error.message);
+    errors++;
+    continue;
+  }
+  for (const { text, line, endLine } of comments) {
     if (!text.includes("readability-ignore")) continue;
-    if (/readability-ignore:\s*\w/.test(text)) {
+    if (/readability-ignore:\s*(?!-->|\*\/)\S/.test(text)) {
       ignoreLines.add(endLine);
     } else {
       report(
@@ -99,8 +114,9 @@ for (const file of files) {
       errors++;
     }
   }
-  for (const { text, opaque, lines } of readBlocks(file, source)) {
+  for (const { text, opaque, lines, tableLine } of blocks) {
     if (isIgnored(sourceLines, ignoreLines, lines[0]?.line)) continue;
+    if (isIgnored(sourceLines, ignoreLines, tableLine)) continue;
     if (isQuotation(text, opaque)) continue;
     for (const { type, range } of grader.grade(text, { opaque }).issues) {
       const found = text.slice(range.start, range.end);
@@ -147,7 +163,7 @@ function listFiles(patterns) {
   );
   return [...new Set(output.split("\0"))].filter(
     (file) =>
-      /\.(md|json|[jt]sx?)$/.test(file) &&
+      (/\.(md|[jt]sx?)$/.test(file) || TEXT_JSON.test(file)) &&
       !EXCLUDED.test(file) &&
       !OLD_BLOG_POSTS.has(file) &&
       existsSync(file)
