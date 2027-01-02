@@ -1,18 +1,19 @@
-import type { CSSProperties } from "react";
 import npmDownloads from "../../npm-downloads.json";
 import { m } from "../../paraglide/messages";
 
-/** One-color artwork. Heights are set by eye so each logo carries equal weight. */
+/** Heights are set by eye so each logo carries equal weight. */
 const logos = [
-  { src: "/images/used-by/mono/starbucks.svg", alt: "Starbucks", height: 24 },
-  { src: "/images/used-by/mono/disney.svg", alt: "Disney", height: 36 },
-  { src: "/images/used-by/mono/bose.svg", alt: "Bose", height: 14 },
-  { src: "/images/used-by/mono/michelin.svg", alt: "Michelin", height: 25 },
-  { src: "/images/used-by/mono/brave.svg", alt: "Brave", height: 28 },
+  { src: "/images/used-by/starbucks.svg", alt: "Starbucks", height: 21 },
+  { src: "/images/used-by/kraft-heinz.png", alt: "Kraft Heinz", height: 19 },
+  { src: "/images/used-by/disney.svg", alt: "Disney", height: 32 },
+  { src: "/images/used-by/bose.svg", alt: "Bose", height: 13 },
+  { src: "/images/used-by/michelin.svg", alt: "Michelin", height: 23 },
+  { src: "/images/used-by/eth-zurich.svg", alt: "ETH Zurich", height: 15 },
+  { src: "/images/used-by/brave.svg", alt: "Brave", height: 25 },
   {
-    src: "/images/used-by/mono/lovable.svg",
+    src: "/images/used-by/lovable.svg",
     alt: "",
-    height: 20,
+    height: 19,
     wordmark: "Lovable",
   },
 ];
@@ -29,8 +30,8 @@ function yearlyDownloads(): string {
 export function Proof() {
   return (
     <div className="border-y border-line">
-      <div className="page flex flex-col gap-7 py-7 xl:flex-row xl:items-center xl:gap-12">
-        <p className="flex shrink-0 items-center gap-3.5">
+      <div className="page flex flex-col gap-7 py-7 xl:flex-row xl:items-center xl:gap-11">
+        <p className="flex shrink-0 items-center gap-x-3.5 gap-y-1.5 xl:flex-col xl:items-start">
           <span className="text-[36px] leading-none font-medium tracking-[-0.045em] text-brand tabular-nums">
             {yearlyDownloads()}
           </span>
@@ -38,21 +39,18 @@ export function Proof() {
             {m.home_proof_downloads_suffix()}
           </span>
         </p>
-        {/* Two rows of three that reach both page edges, then one row. */}
-        <ul className="grid grow grid-cols-3 items-center gap-y-6 lg:flex lg:justify-between">
+        {/* Two columns on phones, four on tablets, then one row. */}
+        <ul className="grid grow grid-cols-2 items-center gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-y-6 lg:flex lg:justify-between">
           {logos.map((logo) => (
-            <li
-              key={logo.src}
-              className="flex items-center gap-1.5 justify-self-center nth-[3n]:justify-self-end nth-[3n+1]:justify-self-start sm:gap-2"
-            >
+            <li key={logo.src} className="flex items-center gap-1.5">
               <img
                 src={logo.src}
                 alt={logo.alt}
-                style={{ "--logo": `${logo.height}px` } as CSSProperties}
-                className="h-[calc(var(--logo)*0.7)] w-auto sm:h-(--logo)"
+                style={{ height: logo.height }}
+                className="w-auto"
               />
               {logo.wordmark && (
-                <span className="text-[15px] leading-none font-bold tracking-[-0.03em] sm:text-[20px]">
+                <span className="text-[18px] leading-none font-bold tracking-[-0.03em]">
                   {logo.wordmark}
                 </span>
               )}
