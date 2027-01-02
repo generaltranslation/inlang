@@ -11,7 +11,7 @@
     "format": "pnpm exec nx run-many --target=format --parallel",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile",
-    "release": "changeset publish",
+    "release": "node ./scripts/verify-npm-publishing.mjs && node ./scripts/verify-npm-publishing.mjs --build && node ./scripts/verify-npm-publishing.mjs --pack && changeset publish",
     "clean": "pnpm recursive run clean && rm -rf ./.env ./node_modules",
     "----- CI ---- used to test the codebase on every commit": "",
     "ci": "pnpm build && pnpm lint && pnpm test"

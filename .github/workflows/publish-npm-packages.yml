@@ -18,6 +18,8 @@ permissions:
 concurrency:
   group: npm-publishing
   cancel-in-progress: false
+  # Keep every waiting run, so a later push can't cancel a release.
+  queue: max
 
 jobs:
   release:
@@ -37,20 +39,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Detect unreleased changesets
-        id: changeset-state
-        # changesets/action only versions while there are changesets, and only
-        # publishes once none remain. Versioning needs no build.
-        run: |
-          has_changesets=false
-          for file in .changeset/*.md; do
-            [ -e "$file" ] || continue
-            [ "$(basename "$file")" = README.md ] && continue
-            has_changesets=true
-            break
-          done
-          echo "has_changesets=$has_changesets" >> "$GITHUB_OUTPUT"
-
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
@@ -66,26 +54,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install pinned npm with trusted publishing support
-        if: steps.changeset-state.outputs.has_changesets == 'false'
         run: npm install --global npm@11.21.2
-
-      - name: Verify every package's trusted publisher
-        if: steps.changeset-state.outputs.has_changesets == 'false'
-        run: node scripts/verify-npm-publishing.mjs
-
-      - name: Build published packages and their workspace dependencies
-        if: steps.changeset-state.outputs.has_changesets == 'false'
-        run: node scripts/verify-npm-publishing.mjs --build
-
-      - name: Verify package archives
-        if: steps.changeset-state.outputs.has_changesets == 'false'
-        run: node scripts/verify-npm-publishing.mjs --pack
 
       - name: Create release pull request or publish to npm
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm run version-packages
+          # Also checks npm access, builds the packages and checks their contents.
           publish-script: pnpm run release
           commit-message: "[ci] release"
           pr-title: "[ci] release"
