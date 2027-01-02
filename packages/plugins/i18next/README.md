@@ -20,7 +20,7 @@ If you're using i18next for internationalization, this plugin lets you:
 
 ## How it works
 
-The plugin reads and writes i18next JSON files. It keeps your file structure, including nested or flat keys, namespaces and plurals. It also tells Sherlock how to detect `t()` function calls in your code so you see inline translation previews.
+The plugin reads and writes i18next JSON files, preserving your existing file structure (nested or flat keys, namespaces, plurals). It also tells Sherlock how to detect `t()` function calls in your code so you see inline translation previews.
 
 ## Find unused keys
 
@@ -294,7 +294,7 @@ i18next looks up `key_zero` whenever `count === 0`, in every language and before
 | `countPlural` category `zero` (Latvian, Arabic, …) | `key_zero` |
 | other exact numbers (`=1`, `=5`), an exact number of an ordinal plural, a Latvian exact `0` without a `zero` form of the same text | not representable: export fails with an error naming the bundle and number |
 
-Where the `zero` category covers more than 0 (Latvian: 10, 11–19, 20, …), i18next uses `key_zero` for all of those counts. An exact `0` alone cannot be expressed, because its text would also show for 10, 11, 20. There an exact `0` exports only next to a `zero` form with the same text; otherwise the export fails with an error.
+Where the `zero` category covers more than 0 (Latvian: 10, 11–19, 20, …), i18next uses `key_zero` for all of those counts, so an exact `0` alone cannot be expressed, because its text would also show for 10, 11, 20. There an exact `0` exports only next to a `zero` form with the same text; otherwise the export fails with an error.
 
 On import, `key_zero` becomes an exact `count = 0` match next to `countPlural`, plus a second form with `countPlural = zero` and the same text. Editors and the inlang SDK treat `count` and `countPlural` as one choice, like `countPluralExact` and `countPlural`. Both forms export to `key_zero`, at the position `key_zero` had in the file. In some languages, the `zero` category selects no number other than 0 (English, French: none; Arabic, Welsh: only 0). There, i18next shows the exact text for `key_zero`, so export writes the exact form's text. Where it also selects other numbers (Latvian: 10, 11–19, 20, …), both forms need the same text; if they differ, the export fails instead of dropping one.
 

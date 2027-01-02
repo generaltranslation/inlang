@@ -20,6 +20,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { Grader } from "gt-grader";
+import { defaultPlugins, sentenceDifficulty } from "gt-grader/plugins";
 import { readBlocks, readComments } from "./readability-readers.mjs";
 
 const DEFAULT_PATHS = [
@@ -77,7 +78,17 @@ const args = process.argv.slice(2);
 const showWarnings = args.includes("--warnings");
 const paths = args.filter((arg) => arg !== "--warnings");
 
-const grader = new Grader();
+/**
+ * The Technical level of the gt.page editor, because our readers are
+ * developers. gt-grader defaults to the Normal level, 10 and 14.
+ */
+const TECHNICAL = { hard: 14, veryHard: 18 };
+
+const grader = new Grader({
+  plugins: defaultPlugins.map((plugin) =>
+    plugin.name === "difficulty" ? sentenceDifficulty(TECHNICAL) : plugin
+  ),
+});
 let errors = 0;
 let warnings = 0;
 

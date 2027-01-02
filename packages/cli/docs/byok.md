@@ -141,7 +141,7 @@ export INLANG_OPENAI_REASONING_EFFORT="none"
 
 `INLANG_OPENAI_REASONING_EFFORT` is sent as the Responses API `reasoning.effort` value; supported values depend on the selected model (commonly `none`, `minimal`, `low`, `medium`, or `high`). Only set it to a value supported by your model. The CLI sends requests directly to the OpenAI Responses API using `fetch`; it does not require the OpenAI SDK.
 
-OpenAI throttling (HTTP 429) or an incomplete Responses API result makes the translation command fail with a non-zero exit code. It doesn't report success or accept partial text.
+OpenAI throttling (HTTP 429) or an incomplete Responses API result causes the translation command to fail with a non-zero exit code rather than silently reporting success or accepting partial text.
 
 ## Usage
 

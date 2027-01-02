@@ -164,7 +164,7 @@ exportFiles: async ({ bundles, messages, variants, settings }) => {
 - `settings` — Project settings
 - `files` _(optional)_ — The current content of the files the export overwrites: `{ path, locale, content, metadata? }`. `path`, `locale` and `metadata` are the ones `toBeImportedFiles` returned. To import a file with your own `importFiles`, pass `metadata` as `toBeImportedFilesMetadata`. Only files that exist are passed. Hosts that don't support it (SDK < 4) and exports of new files pass none. With a `pathPattern` array, a locale can have several existing files.
 
-**Keep unchanged entries.** An export should only change the bytes of the messages that changed. Saving a project then doesn't rewrite translation files in git. If `files` has the file that an exported file replaces, keep:
+**Keep unchanged entries.** An export should only change the bytes of the messages that changed, so that saving a project doesn't rewrite translation files in git. If `files` has the file that an exported file replaces, keep:
 
 - the text of every entry whose message didn't change
 - the key order of the file
@@ -174,7 +174,7 @@ Only write the entries that changed, were added or were removed. Compare message
 
 Set `verbatim: true` on an exported file that keeps the formatting of the existing file. `saveProjectToDirectory` then writes it byte for byte. Without it, `saveProjectToDirectory` re-indents exported JSON like the existing file (and writes LF line endings).
 
-JSON plugins can use `keepUnchangedJsonEntries` from `@inlang/sdk/json-formatting`. It takes the files of the full export and the plugin's own `importFiles` and `exportFiles`. If the plugin writes the same value for an entry of the previous file as for the new data, that entry is kept:
+JSON plugins can use `keepUnchangedJsonEntries` from `@inlang/sdk/json-formatting`. It takes the files of the full export and the plugin's own `importFiles` and `exportFiles`, and keeps every entry of the previous file for which the plugin writes the same value as for the new data:
 
 ```typescript
 import { keepUnchangedJsonEntries } from "@inlang/sdk/json-formatting";

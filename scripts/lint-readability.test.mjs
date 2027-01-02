@@ -288,3 +288,11 @@ test("skips tests and test utilities", () => {
   const files = Object.fromEntries(names.map((name) => [name, source]));
   assert.deepEqual(lint(files), ["b.ts:1"]);
 });
+
+test("grades sentences at the Technical level", () => {
+  const hard =
+    "Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF for compatibility with existing translation files and runtimes.\n";
+  const veryHard =
+    "If files has the file that an exported file replaces, keep the text of every entry whose message didn't change, the key order of the file and its formatting (indentation, final newline, line endings), and only write the entries that changed, were added or were removed.\n";
+  assert.deepEqual(lint({ "a.md": hard, "b.md": veryHard }), ["b.md:1"]);
+});
