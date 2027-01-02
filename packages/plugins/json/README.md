@@ -133,7 +133,7 @@ Run the following commands in your terminal (node and npm must be installed):
 1. `npm install`
 2. `npm run dev`
 
-`npm run dev` will start the development environment which automatically compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
+`npm run dev` starts the development environment. It compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
 
 ## Translation descriptions
 

@@ -1,10 +1,11 @@
 # Optimized read-only catalog loading
 
-> Historical measurements: the updated-plugin column used an experimental scalar
-> hook that has since been removed. The ordinary `project` and frozen-plugin
+> These are historical measurements. The updated-plugin column used an experimental
+> scalar hook, which was later removed. The ordinary `project` and frozen-plugin
 > `catalog` controls use the existing `importFiles()` API. These results do not
-> describe the current updated-plugin path; see the post-removal measurements in
-> the Paraglide PR's `benchmark/project-catalog/round3/no-v2` report.
+> describe the current updated-plugin path. For measurements made
+> after the removal, see the report in the Paraglide PR:
+> `benchmark/project-catalog/round3/no-v2`.
 
 
 Local macOS arm64, Node 22.21.1, 2026-10-28. Three serial fresh processes per

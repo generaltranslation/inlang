@@ -151,7 +151,13 @@ To learn about namespaces and how to use translation functions in your code, ref
 
 # Unused messages
 
-The plugin analyzes where your code uses messages (`analyzeUsage`), so that the inlang SDK's `checkProject` and `findUsages`, [`inlang check --unused-messages`](https://inlang.com/m/2qj2w8pu/app-inlang-cli) and [Fink](https://fink.inlang.com) can find unused messages and show where each message is used. It reads `.ts`, `.tsx`, `.js`, `.jsx` (also `.mjs`, `.cjs`) and `.mdx` files.
+The plugin analyzes where your code uses messages (`analyzeUsage`). These tools can then find unused messages and show where each message is used:
+
+- the inlang SDK's `checkProject` and `findUsages`
+- [`inlang check --unused-messages`](https://inlang.com/m/2qj2w8pu/app-inlang-cli)
+- [Fink](https://fink.inlang.com)
+
+It reads `.ts`, `.tsx`, `.js`, `.jsx` (also `.mjs`, `.cjs`) and `.mdx` files.
 
 A message is used by:
 
@@ -259,7 +265,7 @@ Run the following commands in your terminal (node and npm must be installed):
 1. `npm install`
 2. `npm run dev`
 
-`npm run dev` will start the development environment, which automatically compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
+`npm run dev` starts the development environment. It compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
 
 ## Translation descriptions
 

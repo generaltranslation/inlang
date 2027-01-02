@@ -30,7 +30,7 @@ import {
 } from "@inlang/editor-component";
 ```
 
-**Translation rules live in `@inlang/sdk`.** Which forms a locale needs, which selectors are one choice and what counts as a problem (missing variables, unknown variables, missing markup, missing forms) come from the SDK's checks — `checkBundle` / `checkTranslation` for problems, `selectorGroups` / `requiredVariants` / `missingVariants` for forms. `<inlang-message-forms>` uses them too, so its "+ Add form" buttons are exactly the SDK's `missing-variant` diagnostics. The component only presents them and transforms bundles. `@inlang/sdk` is a peer dependency; the component imports the rules from `@inlang/sdk/browser`.
+**Translation rules live in `@inlang/sdk`.** The SDK's checks decide which forms a locale needs and which selectors are one choice. They also decide what counts as a problem: missing or unknown variables, missing markup, or missing forms. Problems come from `checkBundle` / `checkTranslation`, and forms from `selectorGroups` / `requiredVariants` / `missingVariants`. `<inlang-message-forms>` uses them too, so its "+ Add form" buttons are exactly the SDK's `missing-variant` diagnostics. The component only presents them and transforms bundles. `@inlang/sdk` is a peer dependency; the component imports the rules from `@inlang/sdk/browser`.
 
 ### Theming
 
@@ -77,7 +77,7 @@ CSS parts: `variable`, `markup`, `placeholder`.
 
 ### `<inlang-pattern-editor>`
 
-Lexical-based editor for a variant's pattern (light DOM). Expressions and markup are atomic tokens: they cannot be partially edited, Backspace/Delete removes the whole token, and typing `{name}` creates an expression token. Text between known markup is shown formatted. Existing usage keeps working.
+Lexical-based editor for a variant's pattern (light DOM). Expressions and markup are atomic tokens. They cannot be partially edited, Backspace/Delete removes the whole token, and typing `{name}` creates an expression token. Text between known markup is shown formatted. Existing usage keeps working.
 
 | Property / attribute | Type | |
 | --- | --- | --- |
@@ -85,8 +85,8 @@ Lexical-based editor for a variant's pattern (light DOM). Expressions and markup
 | `declarations` | `Declaration[]` (optional) | token tooltips |
 | `placeholder` | `string` | default `"Enter pattern ..."` |
 | `aria-label` | `string` | accessible name of the text box |
-| `markupOptions` | `Array<{ part: MarkupStart; label: string }>` | markup a selection can be wrapped in, usually the reference's (`{ part: <link href=…>, label: "Link like “docs”" }`). Selecting text shows a toolbar with these labels; ⌘K / ⌘B / ⌘I wrap the selection in the link / bold / italic option, and inside such markup the toolbar and the same shortcut remove it again |
-| `variables` | `Array<{ name: string; hint?: string }>` | suggested after typing `{`, in this order (e.g. the reference's variables missing in the translation first); ↑/↓ choose, Enter or Tab insert, Escape types a plain `{` |
+| `markupOptions` | `Array<{ part: MarkupStart; label: string }>` | markup a selection can be wrapped in, usually the reference's (`{ part: <link href=…>, label: "Link like “docs”" }`). Selecting text shows a toolbar with these labels. ⌘K / ⌘B / ⌘I wrap the selection in the link / bold / italic option. Inside such markup, the toolbar and the same shortcut remove it again |
+| `variables` | `Array<{ name: string; hint?: string }>` | suggested after typing `{`, in this order (e.g. the reference's variables missing in the translation first). ↑/↓ choose, Enter or Tab insert, Escape types a plain `{` |
 
 Methods:
 
@@ -99,10 +99,25 @@ Methods:
 
 Events: `change` (`ChangeEventDetail` with the updated variant), `pattern-editor-focus`, `pattern-editor-blur`.
 
-Saving asynchronously is fine: the editor remembers what it emitted and ignores those patterns when the host passes them back while the user keeps typing (compared structurally, so a store may reorder keys). A pattern it did not emit replaces the content, and a `variant` with another `id` always does. Deleting one tag of a markup pair removes its partner and keeps the words; markup that has no partner to begin with (a lone `markup-start` is valid MessageFormat 2) is kept.
+Saving asynchronously is fine. The editor remembers what it emitted and ignores those patterns when the host passes them back while the user keeps typing. It compares them structurally, so a store may reorder keys. A pattern it did not emit replaces the content, and a `variant` with another `id` always does. Deleting one tag of a markup pair removes its partner and keeps the words. Markup that has no partner to begin with (a lone `markup-start` is valid MessageFormat 2) is kept.
 
 **Undo is owned by the host.** The editor has no undo history of its own (⌘Z does nothing in it), so it never fights an app-level undo such as Figma's or a store's. To undo, the host restores the previous pattern, calls `forgetEdits()` and passes the variant again.
-Styling: all styles are scoped to the element. Custom properties: `--inlang-pattern-padding` (`14px 12px`), `--inlang-pattern-min-height` (`44px`), `--inlang-pattern-background` (`#fff`), `--inlang-pattern-hover-background`, `--inlang-pattern-font-size` (`14px`), `--inlang-pattern-line-height`, `--inlang-pattern-color`, `--inlang-pattern-focus-ring` (a box shadow; `none` removes it), `--inlang-pattern-border-width` (`0`), `--inlang-pattern-border-color` (`transparent`), `--inlang-pattern-hover-border-color` and `--inlang-pattern-focus-border-color` (both default to the border color), `--inlang-pattern-border-radius` (`0`). The border is part of the editable area: its padding and min-height include it, and the placeholder lines up with the text.
+Styling: all styles are scoped to the element. Custom properties, with their defaults:
+
+- `--inlang-pattern-padding` (`14px 12px`)
+- `--inlang-pattern-min-height` (`44px`)
+- `--inlang-pattern-background` (`#fff`)
+- `--inlang-pattern-hover-background`
+- `--inlang-pattern-font-size` (`14px`)
+- `--inlang-pattern-line-height`
+- `--inlang-pattern-color`
+- `--inlang-pattern-focus-ring` (a box shadow; `none` removes it)
+- `--inlang-pattern-border-width` (`0`)
+- `--inlang-pattern-border-color` (`transparent`)
+- `--inlang-pattern-hover-border-color` and `--inlang-pattern-focus-border-color` (both default to the border color)
+- `--inlang-pattern-border-radius` (`0`)
+
+The border is part of the editable area: its padding and min-height include it, and the placeholder lines up with the text.
 
 ```html
 <inlang-pattern-editor
@@ -117,9 +132,9 @@ Styling: all styles are scoped to the element. Custom properties: `--inlang-patt
 
 Compact overview of a message's variants for picking one. One selector: a list (match, plural example numbers, pattern). Two selectors: a grid (rows: first selector incl. "any other" for `*`, columns: second selector with plural examples). Three or more: segmented tabs for each leading selector plus a grid for the last two. Forms the locale needs without a variant (`missingVariants` of `@inlang/sdk`, the same rule as the `missing-variant` check) are "+ Add form" buttons; other empty combinations are a quiet "+ Add". Scrolls horizontally with a sticky first column.
 
-A plural's explicit `other` key (the shape Paraglide imports) is its catch-all: it is shown once as "other". Example numbers are shifted by an ICU `offset`. Categories a translation does not need (`pluralRules().requiredCategories` of the SDK leaves out French, Spanish or Italian "many", which only millions select) are a quiet "+ Add", so they can still be added.
+A plural's explicit `other` key (the shape Paraglide imports) is its catch-all: it is shown once as "other". Example numbers are shifted by an ICU `offset`. Categories a translation does not need are a quiet "+ Add", so they can still be added. For example, `pluralRules().requiredCategories` of the SDK leaves out French, Spanish or Italian "many", which only millions select.
 
-An exact number next to a plural category of the same input — what `@inlang/plugin-icu1` imports for `{count, plural, =0 {…} one {…} other {…}}`: an un-annotated selector (`countPluralExact`) plus a `:plural` selector (`countPlural`), both reading `count` — is shown as **one** choice (`0 exactly`, `one`, `other`) and a form never needs a number *and* a category (see `selectorGroups` of `@inlang/sdk`). The data is not changed.
+An exact number next to a plural category of the same input is shown as **one** choice (`0 exactly`, `one`, `other`). `@inlang/plugin-icu1` imports this for `{count, plural, =0 {…} one {…} other {…}}`: an un-annotated selector (`countPluralExact`) plus a `:plural` selector (`countPlural`), both reading `count`. A form never needs a number *and* a category (see `selectorGroups` of `@inlang/sdk`). The data is not changed.
 
 | Property | Type | |
 | --- | --- | --- |
@@ -146,7 +161,12 @@ Events: `select-variant` (`{ variantId }`), `add-variant` (`{ matches }`, in sel
 
 ### `<inlang-message-preview>`
 
-Inputs for the bundle's input variables (number for plural/number functions, date for datetime, a select for selectors with the keys used by the variants plus "other", text otherwise) and the formatted result with real bold/italic, plus the form that was used.
+Shows inputs for the bundle's input variables, the formatted result with real bold/italic, and the form that was used. The input depends on the variable:
+
+- plural/number functions: number
+- datetime: date
+- selectors: a select with the keys used by the variants plus "other"
+- otherwise: text
 
 | Property | Type | |
 | --- | --- | --- |
@@ -212,6 +232,6 @@ formatPattern({ pattern, declarations, values: { name: "Anna", count: 3 }, local
 formatMessage({ message, variants, declarations, values, locale: "en" }); // "Anna sent you 3 files"
 ```
 
-`addSelector`, `removeSelector`, `addExactNumber`, `removeExactNumber`, `addSelectValue` and `removeSelectValue` are pure: they return a new bundle and accept `BundleNested` (`messageId`) as well as database rows (`message_id`); fields they do not know are kept. New forms are created only in the message of `locale` (normally the reference): they copy a variant of their row, get an empty pattern and a new `id` (default uuid v7, `createId` to override) and are put before the row's catch-all, so exports keep "other" last. Other languages never get empty forms: they show "+ Add form" and the `missing-variant` check until a translator adds the form. Removing a value or number removes its forms from every language. They throw for requests that make no sense (a select value on a plural, a word as an exact number, a value that does not exist). Afterwards `missingVariants` / `checkBundle` of `@inlang/sdk` require the new forms in every other language.
+`addSelector`, `removeSelector`, `addExactNumber`, `removeExactNumber`, `addSelectValue` and `removeSelectValue` are pure. They return a new bundle and accept `BundleNested` (`messageId`) as well as database rows (`message_id`). Fields they do not know are kept. New forms are created only in the message of `locale` (normally the reference). They copy a variant of their row, and get an empty pattern and a new `id` (default uuid v7, `createId` to override). They are put before the row's catch-all, so exports keep "other" last. Other languages never get empty forms: they show "+ Add form" and the `missing-variant` check until a translator adds the form. Removing a value or number removes its forms from every language. They throw for requests that make no sense (a select value on a plural, a word as an exact number, a value that does not exist). Afterwards `missingVariants` / `checkBundle` of `@inlang/sdk` require the new forms in every other language.
 
 Also exported: `formatPatternToString`, `previewInputs`, `languageName`, `selectorMatches`, `patternToString`, `stringToPattern`, `createChangeEvent`.

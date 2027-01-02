@@ -18,7 +18,7 @@ The benchmark uses a real in-memory Lix and the built m-function matcher. Each b
 
 Catalog-only, IDs-only, warm full scans and one-bundle refreshes report the median and maximum of five runs. Cold source analysis and an applied single deletion fix each have one sample. Fixture construction, project opening and source collection are outside the check timings. The first result is retained when reporting post-GC JavaScript heap, as it would be in an editor displaying the diagnostics.
 
-These numbers were re-measured after the translation checks became part of the default run (October 2026): every check without a `checks` option now loads all patterns. The three sizes run one after another in one process, so process memory below grows across rows; the isolated 25,000-bundle run is reported separately.
+These numbers were re-measured after the translation checks became part of the default run (October 2026). Every check without a `checks` option now loads all patterns. The three sizes run one after another in one process, so process memory below grows across rows. The isolated 25,000-bundle run is reported separately.
 
 ## Catalog and source checks
 
@@ -30,7 +30,7 @@ Times below are milliseconds. "Catalog only" is `checkProject({ project })` with
 |  10,000 |     20,000 / 20,000 |           90 |           119.32 |               460.66 |         725.77 |                 661.84 |                       3.53 |           218.85 |
 |  25,000 |     50,000 / 50,000 |          225 |           321.98 |             1,211.89 |       1,931.55 |               1,751.30 |                       5.13 |           539.06 |
 
-At 25,000 bundles, the largest warm full sample was 1,853.85 ms; the largest one-bundle sample was 10.18 ms. The SDK invoked the analyzer exactly once across the cold scan, five warm scans and five scoped refreshes. Applying a fix invoked it again, deliberately. About 0.9 s of a 25,000-bundle full scan is loading and checking patterns; skip the translation checks with `checks` when only missing translations and unused messages matter.
+At 25,000 bundles, the largest warm full sample was 1,853.85 ms; the largest one-bundle sample was 10.18 ms. The SDK invoked the analyzer exactly once across the cold scan, five warm scans and five scoped refreshes. Applying a fix invoked it again, deliberately. About 0.9 s of a 25,000-bundle full scan is loading and checking patterns. Skip the translation checks with `checks` when only missing translations and unused messages matter.
 
 ## Worst case: every message is unused
 
@@ -44,7 +44,7 @@ Large revision sets use one metadata join rather than repeatedly scanning/joinin
 
 ## Process memory
 
-Whole-process memory is far larger than the JavaScript heap: it is dominated by the native Lix engine, which keeps the memory a query needed. In an isolated 25,000-bundle run, the process had about 915 MiB RSS after fixture construction. Loading every pattern with one join of the bundle, message and variant tables raised the peak to about 2,011 MiB. Full scans now read the three tables with one query each and nest the rows in JavaScript, which keeps the same speed and brings the peak to about 1,610 MiB (−400 MiB). Chunking the join by bundle IDs (an `IN` list or an ID range) cut the peak to about 1,040–1,100 MiB but took 16–18 s instead of 1.2 s, because every chunk scanned the tables again, so it isn't used. In the sequential run above, the peak RSS was 418 MiB, 930 MiB and 1,654 MiB after the 1,000-, 10,000- and 25,000-bundle rows. Large in-memory catalogs still have a substantial process-memory cost.
+Whole-process memory is far larger than the JavaScript heap: it is dominated by the native Lix engine, which keeps the memory a query needed. In an isolated 25,000-bundle run, the process had about 915 MiB RSS after fixture construction. Loading every pattern with one join of the bundle, message and variant tables raised the peak to about 2,011 MiB. Full scans now read the three tables with one query each and nest the rows in JavaScript. This keeps the same speed and brings the peak to about 1,610 MiB (−400 MiB). Chunking the join by bundle IDs (an `IN` list or an ID range) cut the peak to about 1,040–1,100 MiB. It took 16–18 s instead of 1.2 s, because every chunk scanned the tables again, so it isn't used. In the sequential run above, the peak RSS was 418 MiB, 930 MiB and 1,654 MiB after the 1,000-, 10,000- and 25,000-bundle rows. Large in-memory catalogs still have a substantial process-memory cost.
 
 ## Source-volume profile
 
@@ -55,7 +55,7 @@ node --expose-gc packages/plugins/m-function-matcher/benchmarks/analyze-usage.mj
 node --expose-gc packages/plugins/m-function-matcher/benchmarks/analyze-usage.mjs svelte
 ```
 
-The source tables below were measured after the QA fixes, with no concurrent review tests/builds (not re-measured after the parser now also tries decorator syntaxes; a file that parses on the first try costs the same). This isolates parser/traversal costs from database costs. Each ESM TSX component includes a typed parameter, JSX and 40 static message references. The analyzer runs three times per size without an SDK cache.
+The source tables below were measured after the QA fixes, with no concurrent review tests or builds. They were not re-measured after the parser began to also try decorator syntaxes. A file that parses on the first try costs the same. This isolates parser/traversal costs from database costs. Each ESM TSX component includes a typed parameter, JSX and 40 static message references. The analyzer runs three times per size without an SDK cache.
 
 |  Files | Source size | Median analysis | Largest sample | Post-GC JS heap |
 | -----: | ----------: | --------------: | -------------: | --------------: |
@@ -75,7 +75,7 @@ Svelte was profiled separately after adding its compiler parser. Each TypeScript
 
 ## Browser bundle cost
 
-The existing matcher bundle was about 19 KB minified / 7 KB gzip. Including Babel's JavaScript/TypeScript parser increases the bundle to about 330 KB minified / 88 KB gzip. Adding the Svelte compiler parser brings the final bundle to about 835 KB minified / 214 KB gzip (about 503 KB minified / 126 KB gzip more than Babel alone). Both parsers are bundled for browsers, with no filesystem or Node parser dependency. This is a one-time download/module-load cost, not an allocation for every project check. It can't be lazy-loaded: the SDK imports a plugin as one `data:` URL module, where a separately loaded chunk can't be resolved.
+The existing matcher bundle was about 19 KB minified / 7 KB gzip. Including Babel's JavaScript/TypeScript parser increases the bundle to about 330 KB minified / 88 KB gzip. Adding the Svelte compiler parser brings the final bundle to about 835 KB minified / 214 KB gzip. That is about 503 KB minified / 126 KB gzip more than Babel alone. Both parsers are bundled for browsers, with no filesystem or Node parser dependency. This is a one-time download/module-load cost, not an allocation for every project check. It can't be lazy-loaded: the SDK imports a plugin as one `data:` URL module, where a separately loaded chunk can't be resolved.
 
 ## Implications
 

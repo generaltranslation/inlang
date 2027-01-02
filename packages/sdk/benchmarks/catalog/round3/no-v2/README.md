@@ -2,7 +2,7 @@
 
 All candidates use the existing `importFiles()` API. No V2 hook or sink is present.
 These are the loader phases extracted from 20 serial fresh-process diagnostic
-trials: five rotated trials per plugin and size, on macOS arm64 and Node 22.21.1.
+trials. There were five rotated trials per plugin and size, on macOS arm64 and Node 22.21.1.
 The same SDK build loads three flat JSON locale files (en/de/fr), with a username
 input per message, through either frozen message-format 4.5.5 or the updated plugin.
 
@@ -21,9 +21,9 @@ cohorts. Complex-message behavior is covered by tests rather than this fixture.
 
 `results.jsonl` extracts only the loader time and validation/provenance fields;
 `summary.json` reports median/min/max. Compiler-output hashes agree across the
-plugin variants for each size. The complete diagnostic rows, five-run public
-compile comparison, and reproduction commands are in the Paraglide PR's
-`benchmark/project-catalog/round3/no-v2` report:
-[Paraglide PR #842](https://github.com/generaltranslation/paraglide-js/pull/842).
+plugin variants for each size. [Paraglide PR #842](https://github.com/generaltranslation/paraglide-js/pull/842)
+has the full report in `benchmark/project-catalog/round3/no-v2`. It includes the
+complete diagnostic rows, the five-run public compile comparison, and the
+reproduction commands.
 `provenance.json` captures the measured working trees and artifact hashes;
 recorded commits alone omit the uncommitted API removal at measurement time.

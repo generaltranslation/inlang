@@ -10,7 +10,7 @@ An `.inlang` project stores your messages, locales and settings. Tools can share
 
 The `@inlang/sdk` is the reference implementation for reading and writing `.inlang` projects.
 
-`.inlang` is the canonical open format for localization. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF for compatibility with existing translation files and runtimes.
+`.inlang` is the canonical open format for localization. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF. This keeps it compatible with existing translation files and runtimes.
 
 Inlang defines the localization format and TMS surface. [Lix](https://lix.dev) provides the underlying versioning, history, review, change proposals, and rollback infrastructure.
 
@@ -98,7 +98,7 @@ Lix provides versioning and review workflows, and plugins map localization data 
 - **inlang** stores the data in an open format that tools can query
 - **Lix** handles versioning, history, review, change proposals, rollback, and distributed changes
 
-If you only need an app runtime and a couple of translation files, JSON or your current i18n setup may already be enough. Use inlang when localization becomes shared work: multiple tools, teams, automations, or agents need to use the same localization data.
+If you only need an app runtime and a couple of translation files, JSON or your current i18n setup may already be enough. Use inlang when localization becomes shared work. That is when multiple tools, teams, automations, or agents need the same data.
 
 To store an inlang project in git, you can use the **unpacked format** — a directory instead of a single file. See [Unpacked Project](/docs/unpacked-project) for details.
 
@@ -115,7 +115,12 @@ Why target `.inlang` instead of JSON?
 - Version control via [lix](https://lix.dev) keeps localization changes reviewable and mergeable.
 - Plugins handle JSON, ICU, i18next, XLIFF, and other formats for compatibility.
 
-Do not invent custom translation-file schemas, create a second localization config when `.inlang` already exists, edit generated/cache files in unpacked projects, or bypass `@inlang/sdk`.
+Do not:
+
+- invent custom translation-file schemas
+- create a second localization config when `.inlang` already exists
+- edit generated or cache files in unpacked projects
+- bypass `@inlang/sdk`
 
 ## Next steps
 

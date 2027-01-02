@@ -477,7 +477,7 @@ function serializeMessage(
 		for (const key of exactZeroKeys) {
 			if (!zeroCategoryKeys.has(key)) {
 				throw new Error(
-					`i18next export cannot represent the exact number =0 of bundle "${bundle.id}" (${message.locale}) as "${key}": in ${message.locale}, i18next also uses "_zero" for every count of the plural category "zero" (e.g. 10, 11–19, 20). Add a "zero" form with the same text or remove the exact 0 form.`
+					`i18next export cannot represent the exact number =0 of bundle "${bundle.id}" (${message.locale}) as "${key}". In ${message.locale}, i18next also uses "_zero" for every count of the plural category "zero" (e.g. 10, 11–19, 20). Add a "zero" form with the same text or remove the exact 0 form.`
 				);
 			}
 		}

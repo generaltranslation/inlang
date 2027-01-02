@@ -86,7 +86,7 @@ Create `messages/en.json`:
 npx @inlang/cli machine translate --project ./project.inlang
 ```
 
-In a terminal, the first run asks which translation provider the project should use: General Translation (recommended; signing up is free), the community translation service, or Other. For CI, coding agents and your own translation API key, see [`machine translate`](#machine-translate).
+In a terminal, the first run asks which translation provider the project should use. The choices are General Translation (recommended; signing up is free), the community translation service, or Other. For CI, coding agents and your own translation API key, see [`machine translate`](#machine-translate).
 
 This creates `messages/de.json` and `messages/fr.json` with translations.
 
@@ -122,7 +122,7 @@ npx @inlang/cli [command]
 
 Minimum node version: `v20.3.0`
 
-If one of the commands can't be found, you probably use an outdated CLI version. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
+If one of the commands can't be found, your CLI version may be outdated. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
 
 # Commands
 
@@ -145,7 +145,7 @@ We recommend using the CLI with `npx` to avoid installing the CLI globally. Not 
 
 `npx` is auto-installed with Node and NPM.
 
-If one of the commands can't be found, you probably use an outdated CLI version. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
+If one of the commands can't be found, your CLI version may be outdated. You can always get the **latest version** by running `npx @inlang/cli@latest [command]`.
 
 ```sh
 Usage: inlang [options] [command]
@@ -198,15 +198,29 @@ The translate command has the following options:
 
 **General Translation**
 
-[General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-machine-translate), which maintains Paraglide JS, is the recommended provider. The first time you run the command in a terminal, it asks which translation provider the project should use: General Translation (recommended), the community translation service, or Other. A project that already chose General Translation (see below) skips the question and signs you in. If you choose General Translation, it signs you in, opening General Translation in your browser if you aren't signed in yet; signing up is free. A sign-in to the `gt` CLI on the same machine counts too. Where no browser can be shown, as over SSH, in a container or on Linux without a display, it shows a sign-in code to enter in any browser instead; `--no-browser` does the same anywhere. Unless the project names one, it asks which of your General Translation projects to use, or creates a new one, asking which organization should own it if you have several. The CLI saves a development API key, which can only translate, to `.env.local` next to `project.inlang` and adds `.env.local` to `.gitignore` unless git already ignores it. It also saves the project ID to `gt.config.json`; commit that file so teammates who sign in use the same project instead of creating their own.
+[General Translation](https://generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-machine-translate), which maintains Paraglide JS, is the recommended provider. The first time you run the command in a terminal, it asks which translation provider the project should use. The choices are General Translation (recommended), the community translation service, or Other. A project that already chose General Translation (see below) skips the question and signs you in. If you choose General Translation, it signs you in, opening General Translation in your browser if you aren't signed in yet; signing up is free. A sign-in to the `gt` CLI on the same machine counts too. Where no browser can be shown, as over SSH, in a container or on Linux without a display, it shows a sign-in code to enter in any browser instead; `--no-browser` does the same anywhere. Unless the project names one, it asks which of your General Translation projects to use, or creates a new one. If you have several organizations, it asks which should own the new project. The CLI saves a development API key, which can only translate, to `.env.local` next to `project.inlang` and adds `.env.local` to `.gitignore` unless git already ignores it. It also saves the project ID to `gt.config.json`; commit that file so teammates who sign in use the same project instead of creating their own.
 
-If you choose the community translation service, the command uses the community-operated translation service at translate.demosjarco.dev (not affiliated with inlang), the previous default. It saves that choice as `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` in `.env.local`, so later runs don't ask; remove that line to be asked again. In CI, set the same variable to choose that service explicitly.
+If you choose the community translation service, the command uses the community-operated service at translate.demosjarco.dev, the previous default. It is not affiliated with inlang. It saves that choice as `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` in `.env.local`, so later runs don't ask; remove that line to be asked again. In CI, set the same variable to choose that service explicitly.
 
 If you choose Other, the command links to the [BYOK setup guide](https://inlang.com/m/2qj2w8pu/app-inlang-cli/byok) and saves nothing: once another provider is set up, later runs use it without asking.
 
 Later runs read the key from the environment, or else from `.env.local` (or `.env`) next to `project.inlang`. Sign-in saves `GT_DEV_API_KEY` and `GT_PROJECT_ID`. `GT_API_KEY` works too, and so do framework-prefixed names such as `VITE_GT_DEV_API_KEY` and `VITE_GT_PROJECT_ID`.
 
-SSH and other terminals without a display show the same provider choices, and sign in with a code. Without a terminal, as in CI, or through a task runner that captures the output, the command doesn't ask. Without a key, it uses the community-operated service, as before, and links to GT setup. Under a coding agent (Claude Code, Cursor, Codex or Gemini CLI), it fails instead, also in a terminal or with `--no-browser`, and prints the choices for the agent to put to the user: General Translation, by running again with `--provider gt --no-browser`; the community service, by adding `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` to `.env.local`; or your own key. A project that chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`, with `--provider gt`, or with `INLANG_MACHINE_TRANSLATE_PROVIDER=gt`, fails instead and prints the steps to get a key, so a missing CI secret doesn't send its text to another service. If you are signed in to General Translation on that machine, it saves a development key instead, without asking. Without a project ID, it creates a project only if your account has none yet and one organization. Otherwise it lists your projects with their IDs, or, without projects, your organizations to create one in, and asks you to run it again with `GT_PROJECT_ID` set to the project's ID, or in a terminal to choose. In CI, set `GT_API_KEY` and `GT_PROJECT_ID` from your project at [dash.generaltranslation.com](https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-ci). Once the project chose General Translation, coding agents can run the command with `--no-browser` in the background: it prints a sign-in URL and code for a person to open, waits until they sign in, then saves a development key and translates. Where the agent's sandbox blocks network access, as Codex's does by default, a sign-in or translation that can't reach General Translation says so, so the agent can ask for network access.
+SSH and other terminals without a display show the same provider choices, and sign in with a code. Without a terminal, as in CI, or through a task runner that captures the output, the command doesn't ask. Without a key, it uses the community-operated service, as before, and links to GT setup.
+
+Under a coding agent (Claude Code, Cursor, Codex or Gemini CLI), it fails instead, also in a terminal or with `--no-browser`. It prints the choices for the agent to put to the user:
+
+- General Translation, by running again with `--provider gt --no-browser`
+- the community service, by adding `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` to `.env.local`
+- your own key
+
+A project chooses General Translation in one of these ways:
+
+- a project ID in `gt.config.json` or `GT_PROJECT_ID`
+- `--provider gt`
+- `INLANG_MACHINE_TRANSLATE_PROVIDER=gt`
+
+Without a key, such a project fails instead and prints the steps to get one. A missing CI secret then doesn't send its text to another service. If you are signed in to General Translation on that machine, it saves a development key instead, without asking. Without a project ID, it creates a project only if your account has none yet and one organization. Otherwise it lists your projects with their IDs. If you have no projects, it lists the organizations you can create one in. It then asks you to run it again with `GT_PROJECT_ID` set to the project's ID, or in a terminal to choose. In CI, set `GT_API_KEY` and `GT_PROJECT_ID` from your project at [dash.generaltranslation.com](https://dash.generaltranslation.com/?utm_source=inlang&utm_medium=docs&utm_content=cli-ci). Once the project chose General Translation, coding agents can run the command with `--no-browser` in the background. It prints a sign-in URL and code for a person to open. It waits until they sign in, then saves a development key and translates. Where the agent's sandbox blocks network access, as Codex's does by default, a sign-in or translation that can't reach General Translation says so, so the agent can ask for network access.
 
 To commit the project's provider choice, pass `--provider` in the script that runs the command, for example in `package.json`:
 
@@ -228,19 +242,19 @@ To use your own translation API key instead, see the [BYOK setup guide](https://
 
 When a bundle has a description, providers that support context, including General Translation, receive it as translation context. Descriptions are preserved in the project and are never included in translated strings.
 
-General Translation also gets the code around up to 3 usages of each message, so translations fit where messages are used, in Paraglide JS projects with `@generaltranslation/paraglide-js` installed as a dev dependency, of the project or of its workspace root. Each run first writes its metadata files next to the base locale's message files, such as `messages/en.metadata.json`.
+In some Paraglide JS projects, General Translation also gets the code around up to 3 usages of each message, so translations fit where messages are used. This needs `@generaltranslation/paraglide-js` installed as a dev dependency of the project or of its workspace root. Each run first writes its metadata files next to the base locale's message files, such as `messages/en.metadata.json`.
 
-With a provider that supports context, a plural gets every form the target language needs: an English message with `one` and `other` gets `one`, `few`, `many` and `other` in Russian. With a provider without context, such a plural gets the source's forms, as before, and the forms it lacks stay missing until they are added. Whether those numbers fall back to another form depends on the message format: i18next, for example, shows the message key. The command lists these plurals by locale when it finishes, even if it fails, leaving out messages it didn't create, so you can add the forms by hand, or translate them with a provider that supports context. A translation whose selectors differ from the source's is listed and left as it is. A translation with a select value the source lacks, such as a hand-written `neuter`, gets the source's forms and is listed: no form can be translated for that value, and added forms would take its numbers.
+With a provider that supports context, a plural gets every form the target language needs: an English message with `one` and `other` gets `one`, `few`, `many` and `other` in Russian. With a provider without context, such a plural gets the source's forms, as before, and the forms it lacks stay missing until they are added. Whether those numbers fall back to another form depends on the message format: i18next, for example, shows the message key. The command lists these plurals by locale when it finishes, even if it fails. The list leaves out messages it didn't create. You can add the forms by hand, or translate them with a provider that supports context. A translation whose selectors differ from the source's is listed and left as it is. A translation with a select value the source lacks, such as a hand-written `neuter`, gets the source's forms and is listed. No form can be translated for that value, and added forms would take its numbers.
 
-The requests of all locales share the provider's request slots, and the command writes the translation files as each locale finishes, so a run that is stopped or times out keeps the locales it finished. If one translation fails, the command continues with unrelated messages and other locales. A rate-limited request (HTTP 429, or Google's per-minute quota error) is sent again up to 3 times, after the provider's `Retry-After` or 2, 4 and 8 seconds, waiting at most a minute in total; other failures aren't retried. If the provider is unavailable, rejects the key or keeps throttling requests, the command starts no more requests. In either case, it saves successful translations and exits with code 1; run it again to translate the rest. Ctrl+C or SIGTERM also stops new requests: the command waits for the requests in flight, saves what came back and exits with code 1. Press Ctrl+C again to quit at once without saving them. A new message, or one without forms, gets a language only when all its forms succeed, and then gets the source's selectors.
+The requests of all locales share the provider's request slots. The command writes the translation files as each locale finishes, so a run that is stopped or times out keeps the locales it finished. If one translation fails, the command continues with unrelated messages and other locales. A rate-limited request (HTTP 429, or Google's per-minute quota error) is sent again up to 3 times. The command waits for the provider's `Retry-After`, or for 2, 4 and 8 seconds, and at most a minute in total. Other failures aren't retried. If the provider is unavailable, rejects the key or keeps throttling requests, the command starts no more requests. In either case, it saves successful translations and exits with code 1; run it again to translate the rest. Ctrl+C or SIGTERM also stops new requests: the command waits for the requests in flight, saves what came back and exits with code 1. Press Ctrl+C again to quit at once without saving them. A new message, or one without forms, gets a language only when all its forms succeed, and then gets the source's selectors.
 
 A translation that comes back empty, drops, adds or changes a variable or markup tag, or breaks markup nesting isn't saved. Fixed-count plural forms can spell out the count instead of repeating its variable, as in “one item” or “two items”; other variables and formatting still have to match. The command lists rejected translations, saves the other messages and exits with code 1. General Translation requests time out after 5 minutes.
 
 **Changed source messages**
 
-When a source message changes, the command translates it again in every locale. To tell which translations are outdated, it records what each translation was made from in `project.translations.lock.json` next to `project.inlang`: a hash of the source message and of the translation. Commit that file. The first run records the existing translations as they are, so an existing project needs no setup step, and translations that were already outdated then aren't detected: delete them to have them translated again.
+When a source message changes, the command translates it again in every locale. To tell which translations are outdated, it records what each translation was made from: a hash of the source message and of the translation. The record is in `project.translations.lock.json` next to `project.inlang`. Commit that file. The first run records the existing translations as they are, so an existing project needs no setup step. It can't detect translations that were already outdated by then. Delete those to have them translated again.
 
-A translation edited by hand after it was translated is never overwritten. When its source message changes, the command lists it once and keeps it; delete it to have it translated again. Translations that existed before the first run count as translated, so they are translated again when their source changes. Each run records the source of the translations it leaves missing, also when it stops for want of a provider or key, so a translation added there later by hand is translated again once that source changes. To only add missing translations, run with `--no-update-changed`. If the lock file can't be read, for example after a merge conflict, the command says so, leaves it as it is and translates nothing again.
+A translation edited by hand after it was translated is never overwritten. When its source message changes, the command lists it once and keeps it; delete it to have it translated again. Translations that existed before the first run count as translated, so they are translated again when their source changes. Each run records the source of the translations it leaves missing, also when it stops for want of a provider or key. A translation added there later by hand is therefore translated again once that source changes. To only add missing translations, run with `--no-update-changed`. If the lock file can't be read, for example after a merge conflict, the command says so, leaves it as it is and translates nothing again.
 
 ## `check`
 
@@ -317,7 +331,7 @@ Replace the command in your CI:
 - `--project <path>`: Path to the inlang project.
 - `--locales <locales...>`: Only report findings for these locales, comma or space separated, e.g. `--locales de,fr`. Findings that don't belong to a locale, such as unused messages, are always reported.
 - `--source <paths...>`: Files or directories to search for message usages. Defaults to the project's parent directory. In a git repository, directories are read without git-ignored files; outside of one, without dot directories and a top-level `dist`, `build` and `coverage`. `node_modules`, `*.inlang` projects, Paraglide's compiled output, dotfiles and known build tool configs (`vite.config.ts`, `tailwind.config.cjs`, …) are always skipped; symlinked directories are followed. Files passed explicitly are always read.
-- `--format <text|json>`: `json` prints the full report for CI and editors: every finding, the status of each check and the location of each usage that couldn't be analyzed (1-based lines, 0-based columns). The report has a `version`; findings are identified by `bundleId`, `locale` and, for a form, `matches`.
+- `--format <text|json>`: `json` prints the full report for CI and editors. It has every finding, the status of each check and the location of each usage that couldn't be analyzed (1-based lines, 0-based columns). The report has a `version`; findings are identified by `bundleId`, `locale` and, for a form, `matches`.
 - `--no-fail`: Exit with 0 even if there are findings.
 
 ### Check examples
@@ -387,12 +401,20 @@ jq '[.diagnostics[] | select(.checkId == "missing-translation") | .locale] | gro
 Unused messages need the source code and a plugin that analyzes message usages:
 
 - [`@inlang/plugin-m-function-matcher`](https://inlang.com/m/632iow21/plugin-inlang-mFunctionMatcher) 2.3.0 or later for Paraglide's `m.message_key()`.
-- [`@inlang/plugin-i18next`](https://inlang.com/m/kl95463j) 6.5.0 or later for i18next's `t("key")` from `useTranslation`, `getFixedT` and `i18next.t`, and `<Trans i18nKey="key">`, in `.ts`, `.tsx`, `.js`, `.jsx` and `.mjs` files. Namespaces, plurals, context and keys written as constants (`t(KEYS.title)`) are resolved. Dynamic keys, `keyPrefix`, `returnObjects`, `fallbackNS`, custom separators, translation files read directly and Vue, Svelte, Astro and CommonJS files that use i18next make the analysis incomplete.
+- [`@inlang/plugin-i18next`](https://inlang.com/m/kl95463j) 6.5.0 or later for i18next's `t("key")` from `useTranslation`, `getFixedT` and `i18next.t`, and `<Trans i18nKey="key">`, in `.ts`, `.tsx`, `.js`, `.jsx` and `.mjs` files. Namespaces, plurals, context and keys written as constants (`t(KEYS.title)`) are resolved. The analysis is incomplete with dynamic keys, `keyPrefix`, `returnObjects` or `fallbackNS`. The same goes for custom separators and translation files read directly, and for Vue, Svelte, Astro and CommonJS files that use i18next.
 - [`@inlang/plugin-next-intl`](https://inlang.com/m/193hsyds/plugin-inlang-nextIntl) 2.4.0 or later for next-intl's `useTranslations("Home")` and `getTranslations("Home")` with `t("title")`, `t.rich()` and `t.markup()`, in `.ts`, `.tsx`, `.js`, `.jsx` and `.mdx` files.
 
 With an older version, `check` asks you to update the module URL in `settings.json`.
 
-A message is only reported as unused when every usage in the analyzed source could be resolved. Dynamic keys such as ``m[`${fieldName}_label`]()``, `m[key]()`, ``t(`items.${id}`)`` or `t(key)`, a translator passed to another function or component, `useMessages()` read directly, `t.raw()` of a namespace or `keyof typeof m` make the analysis incomplete; `check` then lists where they are instead of reporting unused messages. "Unused" means not used in the analyzed source: messages used by other repositories or code outside `--source` can still be reported.
+A message is only reported as unused when every usage in the analyzed source could be resolved. These make the analysis incomplete:
+
+- dynamic keys such as ``m[`${fieldName}_label`]()``, `m[key]()`, ``t(`items.${id}`)`` or `t(key)`
+- a translator passed to another function or component
+- `useMessages()` read directly
+- `t.raw()` of a namespace
+- `keyof typeof m`
+
+`check` then lists where they are instead of reporting unused messages. "Unused" means not used in the analyzed source: messages used by other repositories or code outside `--source` can still be reported.
 
 ### JSON output
 
@@ -439,7 +461,7 @@ A message is only reported as unused when every usage in the analyzed source cou
 - `version`: the version of the report's shape.
 - `errors`: the project's settings and plugin errors (`name`, `message`).
 - `checks`: the status of each check that ran: `complete`, `incomplete` or `unavailable`, with a `reason`. An incomplete `unused-message` check lists `issues` with `path`, `start`, `end` and the `code` there (1-based lines, 0-based columns).
-- `diagnostics`: findings, identified by `checkId`, `bundleId`, `locale` and, for a form, `matches`; the other fields depend on the check (`name` of a variable or markup, `suggestion`, `values`).
+- `diagnostics`: findings, identified by `checkId`, `bundleId`, `locale` and, for a form, `matches`. The other fields depend on the check (`name` of a variable or markup, `suggestion`, `values`).
 - `summary`: the number of findings, project errors and findings per check.
 
 ## `cloud`
@@ -492,9 +514,9 @@ npx @inlang/cli plugin build --entry ./path/to/index.ts --outdir ./path/to/dist
 
 `--entry <entry>`: Specifies the path to the module's entry point, typically src/index.js or src/index.ts.
 `--outdir <path>`: Specifies the output directory for the build files. The default output directory is "./dist."
-`--watch`: An optional flag that, when provided, enables a watch mode to monitor for changes and automatically rebuild the module when changes are detected.
+`--watch`: Optional. Watches for changes and rebuilds the module when it detects any.
 
-See how there is also a `--watch` flag, which enables a watch mode to monitor for changes and automatically rebuild the module when changes are detected. This command runs with `esbuild` under the hood. -->
+This command runs with `esbuild` under the hood. -->
 
 ## Telemetry
 
