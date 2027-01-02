@@ -74,7 +74,7 @@ export default function Header() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 text-[15px] md:flex">
+        <nav className="hidden items-center gap-1 text-[15px] whitespace-nowrap lg:flex">
           <a
             href="https://paraglidejs.com"
             className="rounded-md px-2.5 py-1.5 font-medium whitespace-nowrap text-brand transition-colors hover:bg-panel-soft"
@@ -94,8 +94,8 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto hidden items-center gap-3 md:flex">
-          <div className="hidden items-center gap-3 lg:flex">
+        <div className="ml-auto hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-3 xl:flex">
             <LanguageSwitcher />
             <GithubStars count={githubStars} />
           </div>
@@ -110,7 +110,7 @@ export default function Header() {
         <button
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
-          className="-mr-2 ml-auto flex h-11 w-11 items-center justify-center rounded-md hover:bg-surface md:hidden"
+          className="-mr-2 ml-auto flex h-11 w-11 items-center justify-center rounded-md hover:bg-surface lg:hidden"
           aria-label={m.header_toggle_navigation()}
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-menu"
@@ -134,7 +134,7 @@ export default function Header() {
       {mobileMenuOpen && (
         <div
           id="mobile-menu"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-61px)] overflow-y-auto border-y border-line bg-paper md:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-61px)] overflow-y-auto border-y border-line bg-paper lg:hidden"
         >
           <nav className="flex flex-col divide-y divide-line text-[17px]">
             <a
