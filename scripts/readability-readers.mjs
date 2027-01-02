@@ -5,7 +5,7 @@
  * @property {string} text The text as a reader sees it.
  * @property {{ start: number, end: number }[]} opaque Ranges to read as one word, such as inline code.
  * @property {{ start: number, line: number }[]} lines Maps offsets in the text to source lines.
- * @property {number} [parentLine] The line that the table, element or string around the text starts on.
+ * @property {number[]} [parentLines] The lines that the table, element and string around the text start on.
  */
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
@@ -74,7 +74,7 @@ function* markdownBlocks(source, firstLine = 1) {
       yield* frontmatterBlocks(node.value, line + 1);
     } else if (node.type === "table") {
       for (const row of node.children) {
-        for (const block of visit(row)) yield { ...block, parentLine: line };
+        yield* within(visit(row), line);
       }
     } else {
       for (const child of node.children ?? []) yield* visit(child);
@@ -157,10 +157,8 @@ function* htmlAttributeTexts(html, firstLine) {
         (name === "content" && tagName.toLowerCase() === "sl-tooltip");
       if (!isText || !text) continue;
       const before = html.slice(0, index + attribute.index);
-      yield {
-        ...plainText(text, firstLine + countLines(before)),
-        parentLine: firstLine + countLines(html.slice(0, index)),
-      };
+      const tagLine = firstLine + countLines(html.slice(0, index));
+      yield* within([plainText(text, firstLine + countLines(before))], tagLine);
     }
   }
 }
@@ -171,23 +169,27 @@ function* htmlBlocks(html, firstLine) {
   yield* htmlAttributeTexts(visible, firstLine);
 
   const inline = /^<\/?(a|b|code|em|i|img|kbd|small|span|strong|sub|sup)\b/i;
+  // The text after these is not inside of them.
+  const closed =
+    /^<\/|\/>$|^<(area|base|br|col|embed|hr|input|link|meta|source|track|wbr)\b/i;
   const pieces = visible
-    .replace(/<[^>]+>/g, (tag) =>
-      inline.test(tag) ? blank(tag) : `\0${blank(tag)}`
-    )
+    .replace(/<[^>]+>/g, (tag) => {
+      if (inline.test(tag)) return blank(tag);
+      return `\0${closed.test(tag) ? "" : "\x01"}${blank(tag)}`;
+    })
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .split("\0");
   let line = firstLine;
-  for (const piece of pieces) {
+  for (const marked of pieces) {
+    const isInElement = marked.startsWith("\x01");
+    const piece = marked.replace("\x01", "");
     const text = piece.trim().replace(/\s+/g, " ");
     const leading = piece.slice(0, piece.length - piece.trimStart().length);
     if (text) {
-      // A piece starts with the tag before it.
-      yield {
-        ...plainText(text, line + countLines(leading)),
-        parentLine: line,
-      };
+      const block = plainText(text, line + countLines(leading));
+      if (isInElement) yield* within([block], line);
+      else yield block;
     }
     line += countLines(piece);
   }
@@ -273,7 +275,7 @@ const STYLE_ATTRIBUTES = /^(class|className|\w+ClassName|style)$/;
 const SQL_CLAUSE =
   /^(AND|CREATE|DELETE|FROM|INSERT|JOIN|LEFT|ON|OR|ORDER|SELECT|UPDATE|WHERE|WITH)\b/;
 const SQL_STATEMENT =
-  /^(select\b.+\bfrom\s+[\w."]+(\s*;?$|\s+(\w+\s+)?(where|(left |inner )?join|group by|order by|limit)\b)|insert into\b|update\s+\S+\s+set\b|delete from\b|create (table|index|view|trigger)\b|with\s+\w+\s+as\s*\()/i;
+  /^(select\b.+\bfrom\s+\S+\s.*\b(where|join|group by|order by|limit)\b|insert into\s+\S+\s*(\(|values\b|select\b)|update\s+\S+\s+set\s+\S+\s*=|delete from\s+\S+\s+where\b|create (table|index|view|trigger)\b.*[(;]|with\s+\w+\s+as\s*\()/i;
 
 function parseCode(file, source) {
   return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -331,10 +333,10 @@ function* codeBlocks(file, source) {
     const text = stringValue(node);
     if (text !== undefined) {
       if (isMarkdown(text)) {
-        yield* markdownBlocks(text, line);
+        yield* within(markdownBlocks(text, line), line);
       } else if (isMessage || !isSqlStatement(text)) {
         const isText = isMessage ? hasSeveralWords : looksLikeProse;
-        yield* messageBlocks(node, text, isText, lineAt);
+        yield* within(messageBlocks(node, text, isText, lineAt), line);
       }
       if (!ts.isTemplateExpression(node)) return;
       isMessage = false;
@@ -342,7 +344,8 @@ function* codeBlocks(file, source) {
       return;
     } else if (isTagged(node, "html")) {
       const html = templateHtml(node.template);
-      yield* htmlBlocks(html, lineAt(node.template.getStart()));
+      const blocks = htmlBlocks(html, lineAt(node.template.getStart()));
+      yield* within(blocks, line);
       // The expressions can hold more templates.
       for (const { expression } of node.template.templateSpans ?? []) {
         yield* visit(expression, false);
@@ -380,10 +383,7 @@ function* messageBlocks(node, text, isText, lineAt) {
   for (const part of text.split("\n")) {
     const prose = part.replace(/\s+/g, " ").trim();
     if (!prose.startsWith("$ ") && isText(prose)) {
-      yield {
-        ...plainText(prose, lineAt(positionInSource(node, start))),
-        parentLine: lineAt(node.getStart()),
-      };
+      yield plainText(prose, lineAt(positionInSource(node, start)));
     }
     start += part.length + 1;
   }
@@ -476,6 +476,13 @@ function looksLikeProse(text) {
 }
 
 // Shared
+
+/** Adds the line that something around the blocks starts on. */
+function* within(blocks, line) {
+  for (const block of blocks) {
+    yield { ...block, parentLines: [...(block.parentLines ?? []), line] };
+  }
+}
 
 function comment(text, line) {
   return { text, line, endLine: line + countLines(text) };

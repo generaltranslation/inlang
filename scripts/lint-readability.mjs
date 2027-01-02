@@ -114,9 +114,11 @@ for (const file of files) {
       errors++;
     }
   }
-  for (const { text, opaque, lines, parentLine } of blocks) {
-    if (isIgnored(sourceLines, ignoreLines, lines[0]?.line)) continue;
-    if (isIgnored(sourceLines, ignoreLines, parentLine)) continue;
+  for (const { text, opaque, lines, parentLines = [] } of blocks) {
+    const starts = [lines[0]?.line, ...parentLines];
+    if (starts.some((line) => isIgnored(sourceLines, ignoreLines, line))) {
+      continue;
+    }
     if (isQuotation(text, opaque)) continue;
     for (const { type, range } of grader.grade(text, { opaque }).issues) {
       const found = text.slice(range.start, range.end);

@@ -75,6 +75,34 @@ test("ignores the attributes of a tag that spans lines", () => {
   assert.deepEqual(lint({ "a.md": `${ignore}${input}${input}` }), ["a.md:6"]);
 });
 
+test("ignores an element, but not the ones after it", () => {
+  const source = `const view = html\`<div>
+  <!-- readability-ignore: quotes the specification -->
+  <p>This is very important.</p>
+  <span>This is very important.</span>
+  <!-- readability-ignore: quotes the specification -->
+  <br />
+  This is very important.
+</div>\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:4", "a.ts:7"]);
+});
+
+test("ignores a whole string of Markdown", () => {
+  const text = `See [this](https://example.com).
+
+This is very important.
+
+| This is very important. |
+| - |
+`;
+  const source = `// readability-ignore: quotes the specification
+const a = \`${text}\`;
+const b = \`${text}\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:11", "a.ts:13"]);
+});
+
 test("reports invalid JSON", () => {
   const files = { "package.json": '{"description": "Fine" "name": "a"}' };
   assert.deepEqual(lint(files), ["package.json:1"]);
@@ -185,8 +213,15 @@ const c = \`
   where the text is very long
 \`;
 const d = "Select a very important file";
+const e = "Select a very large file from disk.";
+const f = "Insert into the very large table";
 `;
-  assert.deepEqual(lint({ "a.tsx": source }), ["a.tsx:2", "a.tsx:9"]);
+  assert.deepEqual(lint({ "a.tsx": source }), [
+    "a.tsx:2",
+    "a.tsx:9",
+    "a.tsx:10",
+    "a.tsx:11",
+  ]);
 });
 
 test("reads the attributes of Lit templates that people see", () => {
