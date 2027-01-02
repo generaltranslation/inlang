@@ -1,20 +1,42 @@
 import npmDownloads from "../../npm-downloads.json";
 import { m } from "../../paraglide/messages";
 
+/** Heights are set by eye so each logo carries equal weight. */
 const logos = [
   {
     src: "/images/used-by/starbucks.svg",
     alt: "Starbucks",
-    height: 28,
-    maxWidth: 180,
+    width: 130,
+    height: 21,
   },
-  { src: "/images/used-by/kraft-heinz.png", alt: "Kraft Heinz", height: 20 },
-  { src: "/images/used-by/bose.svg", alt: "Bose", height: 16 },
-  { src: "/images/used-by/disney.svg", alt: "Disney", height: 24 },
-  { src: "/images/used-by/eth-zurich.svg", alt: "ETH Zurich", height: 16 },
-  { src: "/images/used-by/brave.svg", alt: "Brave", height: 22 },
-  { src: "/images/used-by/michelin.svg", alt: "Michelin", height: 22 },
-  { src: "/images/used-by/idealista.svg", alt: "idealista", height: 18 },
+  {
+    src: "/images/used-by/kraft-heinz.png",
+    alt: "Kraft Heinz",
+    width: 112,
+    height: 19,
+  },
+  { src: "/images/used-by/disney.svg", alt: "Disney", width: 75, height: 32 },
+  { src: "/images/used-by/bose.svg", alt: "Bose", width: 110, height: 13 },
+  {
+    src: "/images/used-by/michelin.svg",
+    alt: "Michelin",
+    width: 126,
+    height: 23,
+  },
+  {
+    src: "/images/used-by/eth-zurich.svg",
+    alt: "ETH Zurich",
+    width: 90,
+    height: 15,
+  },
+  { src: "/images/used-by/brave.svg", alt: "Brave", width: 81, height: 25 },
+  {
+    src: "/images/used-by/lovable.svg",
+    alt: "",
+    width: 18,
+    height: 19,
+    wordmark: "Lovable",
+  },
 ];
 
 /** Downloads of the last 52 full weeks, for example "17.8M". */
@@ -25,35 +47,40 @@ function yearlyDownloads(): string {
   return `${(total / 1_000_000).toFixed(1)}M`;
 }
 
-/** Customer logos and the yearly npm download count. */
+/** The yearly npm download count and customer logos, closing the hero. */
 export function Proof() {
   return (
-    <div className="mt-9 flex flex-col items-start gap-5 border-y border-line py-6">
-      {/* This width splits the logos into two similar rows on larger screens. */}
-      <ul className="flex max-w-[640px] flex-wrap items-center gap-x-7 gap-y-4">
-        {logos.map((logo) => (
-          <li key={logo.alt}>
-            <img
-              src={logo.src}
-              alt={logo.alt}
-              style={{ height: logo.height, maxWidth: logo.maxWidth ?? 120 }}
-              className="object-contain"
-            />
-          </li>
-        ))}
-        <li className="flex items-center gap-[7px] text-[19px] font-bold tracking-[-0.02em]">
-          <img
-            src="/images/used-by/lovable.svg"
-            alt=""
-            className="h-5 w-auto"
-          />
-          Lovable
-        </li>
-      </ul>
-      <p className="text-[14px] text-ink-muted">
-        <span className="font-bold text-ink">{yearlyDownloads()}</span>{" "}
-        {m.home_proof_downloads_suffix()}
-      </p>
+    <div className="border-y border-line">
+      <div className="page flex flex-col gap-7 py-7 xl:flex-row xl:items-center xl:gap-7">
+        <p className="flex shrink-0 items-center gap-x-3.5 gap-y-1.5 xl:flex-col xl:items-start">
+          <span className="text-[36px] leading-none font-medium tracking-[-0.045em] text-brand tabular-nums">
+            {yearlyDownloads()}
+          </span>
+          <span className="max-w-[170px] text-[13px] leading-[1.35] text-ink-muted">
+            {m.home_proof_downloads_suffix()}
+          </span>
+        </p>
+        {/* Two columns on phones, four on tablets, then one row. */}
+        <ul className="grid grow grid-cols-2 items-center gap-x-4 gap-y-5 sm:grid-cols-4 sm:gap-y-6 lg:flex lg:justify-between">
+          {logos.map((logo) => (
+            <li key={logo.src} className="flex items-center gap-1.5">
+              <img
+                src={logo.src}
+                alt={logo.alt}
+                width={logo.width}
+                height={logo.height}
+                style={{ height: logo.height }}
+                className="w-auto"
+              />
+              {logo.wordmark && (
+                <span className="text-[18px] leading-none font-bold tracking-[-0.03em]">
+                  {logo.wordmark}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -102,7 +102,7 @@ export default function CookieSettingsDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -114,7 +114,7 @@ export default function CookieSettingsDialog({
         aria-modal="true"
         aria-labelledby="cookie-settings-title"
         aria-describedby="cookie-settings-description"
-        className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xl focus:outline-none"
+        className="w-full max-w-md rounded-md border border-line bg-white p-6 text-ink shadow-xl focus:outline-none"
       >
         <div className="space-y-2">
           <h2 id="cookie-settings-title" className="text-lg font-semibold">
@@ -122,7 +122,7 @@ export default function CookieSettingsDialog({
           </h2>
           <p
             id="cookie-settings-description"
-            className="text-sm text-slate-600"
+            className="text-sm text-ink-muted"
           >
             {m.cookie_dialog_description_prefix()}{" "}
             <a
@@ -145,7 +145,7 @@ export default function CookieSettingsDialog({
                 type="button"
                 aria-expanded={trackingOpen}
                 onClick={() => setTrackingOpen((open) => !open)}
-                className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-900 hover:underline"
+                className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink hover:underline"
               >
                 <span>{m.cookie_dialog_analytics_title()}</span>
                 <svg
@@ -172,7 +172,7 @@ export default function CookieSettingsDialog({
                   setConsentValue((prev) => (prev === "yes" ? "no" : "yes"))
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                  consentValue === "yes" ? "bg-brand" : "bg-slate-300"
+                  consentValue === "yes" ? "bg-brand" : "bg-line-strong"
                 }`}
               >
                 <span
@@ -183,7 +183,7 @@ export default function CookieSettingsDialog({
               </button>
             </div>
             {trackingOpen && (
-              <p className="pt-2 text-sm text-slate-600">
+              <p className="pt-2 text-sm text-ink-muted">
                 {m.cookie_dialog_analytics_description()}
               </p>
             )}
@@ -195,7 +195,7 @@ export default function CookieSettingsDialog({
                 type="button"
                 aria-expanded={essentialOpen}
                 onClick={() => setEssentialOpen((open) => !open)}
-                className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-900 hover:underline"
+                className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink hover:underline"
               >
                 <span>{m.cookie_dialog_essential_title()}</span>
                 <svg
@@ -225,7 +225,7 @@ export default function CookieSettingsDialog({
               </button>
             </div>
             {essentialOpen && (
-              <p className="pt-2 text-sm text-slate-600">
+              <p className="pt-2 text-sm text-ink-muted">
                 {m.cookie_dialog_essential_description()}
               </p>
             )}
@@ -236,14 +236,14 @@ export default function CookieSettingsDialog({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="cursor-pointer rounded-md border border-line-strong bg-white px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface"
           >
             {m.cookie_dialog_cancel()}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+            className="cursor-pointer rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-secondary"
           >
             {m.cookie_dialog_save()}
           </button>

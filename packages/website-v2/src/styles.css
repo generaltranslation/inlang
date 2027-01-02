@@ -19,12 +19,15 @@
 
 @theme {
   --color-paper: #ffffff;
-  --color-ink: var(--color-slate-900);
-  --color-ink-secondary: var(--color-slate-700);
-  --color-ink-muted: var(--color-slate-600);
-  --color-ink-faint: #58677c;
-  --color-line: var(--color-slate-200);
-  --color-line-soft: var(--color-slate-100);
+  --color-ink: #14100e;
+  --color-ink-secondary: #3d3530;
+  --color-ink-muted: #5c524c;
+  --color-ink-faint: #6f645d;
+  --color-line: #e8e2dd;
+  --color-line-soft: #f2eeeb;
+  --color-line-strong: #cfc6bf;
+  --color-surface: #faf8f6;
+  --color-surface-strong: #efeae6;
 
   /* Paraglide canopy colors, with deeper oranges for text on light surfaces. */
   --color-brand: #c8400c;
@@ -35,14 +38,78 @@
   --color-panel-line: #fed6bb;
   --color-panel-soft: #fff8f2;
   --color-panel-wire: #d78759;
+
+  /* One corner radius for every surface. Only dots and avatars are round. */
+  --radius-*: initial;
+  --radius-md: 6px;
+}
+
+/* Centered page column with side margins. */
+@utility page {
+  width: min(1128px, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+/* Inner side padding of panels and their cells. */
+@utility gutter {
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 1.75rem;
+  }
+}
+
+/* Outlined panel. */
+@utility panel {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+/* Full-width hatched band between sections. */
+@utility hatch {
+  height: 2.25rem;
+  border-block: 1px solid var(--color-line);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-line) 0 1px,
+    transparent 1px 8px
+  );
+}
+
+/*
+ * Cells divided by hairlines. Each cell draws the lines to its right and below
+ * in the 1px gap, and the container clips the outermost ones.
+ */
+@utility cells {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+
+  & > * {
+    box-shadow:
+      1px 0 0 var(--color-line),
+      0 1px 0 var(--color-line),
+      1px 1px 0 var(--color-line);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-brand-gold);
+  color: var(--color-ink);
 }
 
 body {
   @apply m-0;
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   font-optical-sizing: none;
-  color: #1f2328;
-  background-color: #ffffff;
+  color: var(--color-ink);
+  background-color: var(--color-paper);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -51,10 +118,6 @@ code {
   font-family:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
     monospace;
-}
-
-.project-file-card {
-  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {

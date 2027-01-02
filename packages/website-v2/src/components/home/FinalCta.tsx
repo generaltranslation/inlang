@@ -1,44 +1,54 @@
 import { Link } from "@tanstack/react-router";
+import { button } from "../buttons";
+import { DitherCanvas } from "../dither/DitherCanvas";
+import { canopyScene } from "../dither/scenes";
 import { m } from "../../paraglide/messages";
 import { docsHome } from "../../documentation/docsHome";
 
 export function FinalCta() {
   return (
-    <section className="mx-auto max-w-[1120px] px-4 pt-24 pb-24 sm:px-6 md:pt-[120px]">
-      <div className="flex flex-col items-start gap-[18px] rounded-[22px] bg-ink px-7 py-12 text-paper sm:px-14">
-        <h2 className="max-w-[760px] text-[32px] leading-[1.1] font-bold tracking-[-0.035em] text-balance sm:text-[40px]">
-          {m.home_final_cta_heading()}
-        </h2>
-        <p className="max-w-[620px] text-[16px] text-slate-300">
-          {m.home_final_cta_body()}
-        </p>
-        <div className="flex flex-wrap items-center gap-3.5 pt-1">
-          <a
-            href="https://paraglidejs.com"
-            className="rounded-[10px] bg-brand px-6 py-3 text-[15px] font-semibold text-paper transition-colors hover:bg-brand-strong"
-          >
-            {m.home_hero_get_started()}
-          </a>
-          <a
-            href="https://paraglidejs.com/sveltekit"
-            className="rounded-[10px] border border-slate-600 px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-brand-gold"
-          >
-            {m.home_hero_sveltekit_guide()} →
-          </a>
-          <a
-            href="https://paraglidejs.com/tanstack-start"
-            className="rounded-[10px] border border-slate-600 px-4 py-3 text-[14.5px] font-medium text-paper transition-colors hover:border-brand-gold"
-          >
-            {m.home_hero_tanstack_guide()} →
-          </a>
-          <Link
-            {...docsHome}
-            className="px-2 py-3 text-[14.5px] font-medium text-slate-300 underline underline-offset-4 transition-colors hover:text-paper"
-          >
-            {m.home_final_cta_docs()}
-          </Link>
+    <>
+      <div aria-hidden="true" className="hatch" />
+      <section className="relative overflow-hidden bg-ink text-paper">
+        <div className="relative h-[200px] md:absolute md:inset-0 md:h-auto">
+          <DitherCanvas scene={canopyScene} animate />
         </div>
-      </div>
-    </section>
+        <div className="page relative py-12 md:py-24">
+          <h2 className="max-w-[600px] text-[34px] leading-[1.08] font-medium tracking-[-0.04em] text-balance md:text-[48px]">
+            {m.home_final_cta_heading()}
+          </h2>
+          <p className="mt-4 max-w-[460px] text-[17px] leading-[1.6] text-pretty text-white/75">
+            {m.home_final_cta_body()}
+          </p>
+          <div className="mt-8 flex max-w-[500px] flex-wrap items-center gap-3">
+            <a href="https://paraglidejs.com" className={button.primary}>
+              <img
+                src="/images/home/paraglide.png"
+                alt=""
+                width={24}
+                height={24}
+                className="h-6 w-6 rounded-md bg-white object-contain p-0.5"
+              />
+              {m.home_hero_get_started()}
+            </a>
+            <Link {...docsHome} className={button.onInk}>
+              {m.home_final_cta_docs()}
+            </Link>
+            <a
+              href="https://paraglidejs.com/sveltekit"
+              className={button.onInk}
+            >
+              {m.home_hero_sveltekit_guide()}
+            </a>
+            <a
+              href="https://paraglidejs.com/tanstack-start"
+              className={button.onInk}
+            >
+              {m.home_hero_tanstack_guide()}
+            </a>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

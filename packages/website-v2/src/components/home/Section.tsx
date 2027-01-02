@@ -1,28 +1,47 @@
 import type { ReactNode } from "react";
 
-/** Page-width section wrapper shared by all landing page sections. */
+/** A page section, set off from the one above by a hatched band. */
 export function Section({
   children,
-  className = "",
   id,
 }: {
   children: ReactNode;
-  className?: string;
   id?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={`mx-auto max-w-[1120px] px-4 pt-24 sm:px-6 md:pt-[120px] ${className}`}
-    >
-      {children}
-    </section>
+    <>
+      <div aria-hidden="true" className="hatch" />
+      <section id={id} className="page scroll-mt-[61px] py-14 md:py-20">
+        {children}
+      </section>
+    </>
+  );
+}
+
+/** Section title and lead, with an optional control on the right. */
+export function SectionHead({
+  title,
+  lead,
+  action,
+}: {
+  title: ReactNode;
+  lead?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 md:mb-10">
+      <div>
+        <SectionHeading>{title}</SectionHeading>
+        {lead && <SectionLead>{lead}</SectionLead>}
+      </div>
+      {action}
+    </div>
   );
 }
 
 export function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="max-w-[820px] text-[32px] leading-[1.1] font-bold tracking-[-0.035em] text-balance sm:text-[44px]">
+    <h2 className="max-w-[680px] text-[32px] leading-[1.1] font-medium tracking-[-0.04em] text-balance md:text-[44px]">
       {children}
     </h2>
   );
@@ -30,25 +49,8 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 
 export function SectionLead({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-4 max-w-[640px] text-[17px] leading-[1.7] text-ink-muted">
+    <p className="mt-4 max-w-[660px] text-[17px] leading-[1.6] text-pretty text-ink-muted">
       {children}
     </p>
-  );
-}
-
-/** Small mono label used above cards and diagrams. */
-export function MonoLabel({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={`font-mono text-[10.5px] font-medium tracking-[0.08em] uppercase ${className}`}
-    >
-      {children}
-    </span>
   );
 }

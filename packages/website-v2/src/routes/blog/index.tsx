@@ -1,8 +1,13 @@
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { parse } from "@opral/markdown-wc";
 import { getBlogDescription, getBlogTitle } from "../../blog/blogMetadata";
 import { getParaglideBlogRedirect } from "../../blog/paraglideBlogRedirects";
+import { PageHeader } from "../../components/PageHeader";
+import { button } from "../../components/buttons";
+import { DitherCanvas } from "../../components/dither/DitherCanvas";
+import { createCoverScene } from "../../components/dither/scenes";
 import { m } from "../../paraglide/messages";
 import { getLocale } from "../../paraglide/runtime";
 import {
@@ -162,98 +167,89 @@ function BlogIndexPage() {
   const intlLocale = INTL_LOCALE_MAP[locale];
 
   return (
-    <main className="bg-white text-slate-900">
-      <div className="mx-auto max-w-3xl px-6 py-16">
-        {/* Header */}
-        <h1 className="text-4xl font-bold tracking-tight text-slate-900 mb-6">
-          {m.blog_heading()}
-        </h1>
-
-        {/* Subscribe CTA */}
+    <div>
+      <PageHeader title={m.blog_heading()}>
         <form
           action="https://buttondown.com/api/emails/embed-subscribe/inlangs-blog"
           method="post"
           target="_blank"
-          className="mb-12"
+          className="mt-7 max-w-[440px]"
         >
-          <p className="text-sm text-slate-500 mb-3">
+          <label htmlFor="blog-email" className="text-[16px] text-ink-muted">
             {m.blog_subscribe_prompt()}
-          </p>
-          <div className="flex gap-2">
+          </label>
+          <div className="mt-3 flex gap-2">
             <input
+              id="blog-email"
               type="email"
               name="email"
+              autoComplete="email"
               placeholder={m.blog_subscribe_placeholder()}
               required
-              className="flex-1 px-4 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-line-strong bg-paper px-3.5 text-[16px] placeholder:text-ink-faint"
             />
-            <button
-              type="submit"
-              className="px-4 py-2 text-sm font-medium text-slate-900 border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
-            >
+            <button type="submit" className={`cursor-pointer ${button.ink}`}>
               {m.blog_subscribe_button()}
             </button>
           </div>
         </form>
-
-        {/* Blog post list */}
-        <div className="flex flex-col gap-6">
-          {posts.map((post) => (
+      </PageHeader>
+      <div aria-hidden="true" className="hatch" />
+      <ul className="page panel my-12 divide-y divide-line md:my-16">
+        {posts.map((post, index) => (
+          <li key={post.slug}>
             <Link
-              key={post.slug}
               to="/blog/$slug"
               params={{ slug: post.slug }}
-              className="group block rounded-xl p-6 -mx-6 hover:bg-slate-50 transition-colors"
+              className="gutter group flex flex-col gap-5 py-7 transition-colors hover:bg-panel-soft sm:flex-row sm:items-center sm:gap-8"
             >
-              <article className="flex gap-6">
-                {/* OG Image */}
-                {post.ogImage && (
-                  <div className="flex-shrink-0 w-40 h-24 rounded-lg overflow-hidden bg-slate-100">
-                    <img
-                      src={post.ogImage}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+              <span className="relative block aspect-[40/21] w-full shrink-0 overflow-hidden rounded-md border border-line bg-panel-soft sm:w-[220px]">
+                {post.ogImage ? (
+                  <img
+                    src={post.ogImage}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <CoverArt seed={index + 1} />
                 )}
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-xl font-semibold text-slate-900 group-hover:text-slate-700 transition-colors">
-                    {post.title ?? post.slug}
-                  </h2>
-                  <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-                    {post.authors && post.authors.length > 0 && (
-                      <>
-                        {post.authors.map((author, index) => (
-                          <div key={index} className="flex items-center gap-2">
-                            {author.avatar ? (
-                              <img
-                                src={author.avatar}
-                                alt={author.name}
-                                className="w-5 h-5 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-5 h-5 rounded-full bg-slate-300 flex items-center justify-center text-xs text-slate-600 font-medium">
-                                {author.name.charAt(0)}
-                              </div>
-                            )}
-                            <span>{author.name}</span>
-                          </div>
-                        ))}
-                        {post.date && <span className="text-slate-300">·</span>}
-                      </>
-                    )}
-                    {post.date && (
-                      <time>{formatDate(post.date, intlLocale)}</time>
-                    )}
-                  </div>
-                </div>
-              </article>
+              </span>
+              <span className="min-w-0 flex-1">
+                <h2 className="text-[21px] leading-snug font-medium tracking-[-0.025em] text-balance transition-colors group-hover:text-brand">
+                  {post.title ?? post.slug}
+                </h2>
+                <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-muted">
+                  {post.authors?.map((author) => (
+                    <span key={author.name} className="flex items-center gap-2">
+                      {author.avatar && (
+                        <img
+                          src={author.avatar}
+                          alt=""
+                          className="h-5 w-5 rounded-full object-cover"
+                        />
+                      )}
+                      {author.name}
+                    </span>
+                  ))}
+                  {post.date && (
+                    <time dateTime={post.date}>
+                      {formatDate(post.date, intlLocale)}
+                    </time>
+                  )}
+                </span>
+              </span>
             </Link>
-          ))}
-        </div>
-      </div>
-    </main>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
+}
+
+function CoverArt({ seed }: { seed: number }) {
+  const scene = useMemo(() => createCoverScene(seed), [seed]);
+  return <DitherCanvas scene={scene} cell={2} />;
 }
 
 function formatDate(dateString: string, intlLocale: string): string {

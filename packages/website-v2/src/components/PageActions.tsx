@@ -10,7 +10,7 @@ import {
 import { m } from "../paraglide/messages";
 
 const triggerClassName =
-  "inline-flex cursor-pointer items-center whitespace-nowrap text-[13px] font-medium text-slate-600 transition-colors duration-150 hover:text-slate-950 focus-visible:bg-slate-100 focus-visible:text-slate-950 focus-visible:outline-none motion-reduce:transition-none";
+  "inline-flex cursor-pointer items-center whitespace-nowrap text-[13px] font-medium text-ink-muted transition-colors duration-150 hover:text-ink focus-visible:bg-surface focus-visible:text-ink focus-visible:outline-none motion-reduce:transition-none";
 
 function MenuItem({
   icon,
@@ -26,25 +26,25 @@ function MenuItem({
   href?: string;
 }) {
   const className =
-    "flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors duration-150 hover:bg-slate-100/80 focus-visible:bg-slate-100/80 focus-visible:outline-none motion-reduce:transition-none";
+    "flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors duration-150 hover:bg-surface/80 focus-visible:bg-surface/80 focus-visible:outline-none motion-reduce:transition-none";
   const body = (
     <>
       <span
         aria-hidden="true"
-        className="shrink-0 text-slate-500 [&_svg]:size-4.5"
+        className="shrink-0 text-ink-faint [&_svg]:size-4.5"
       >
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="block text-sm font-medium leading-5 text-slate-900">
+        <span className="block text-sm font-medium leading-5 text-ink">
           {title}
         </span>
-        <span className="block text-[13px] leading-snug text-slate-500">
+        <span className="block text-[13px] leading-snug text-ink-faint">
           {description}
         </span>
       </span>
       {href && (
-        <ExternalLinkIcon className="size-4 shrink-0 text-slate-500" />
+        <ExternalLinkIcon className="size-4 shrink-0 text-ink-faint" />
       )}
     </>
   );
@@ -222,7 +222,7 @@ export function PageActions({
       onBlur={handleContainerBlur}
       className="relative inline-flex max-w-full shrink-0 sm:mt-1"
     >
-      <div className="inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-md border border-slate-200 bg-white">
+      <div className="inline-flex h-8 max-w-full items-stretch overflow-hidden rounded-md border border-line bg-white">
         <button
           type="button"
           onClick={handleCopy}
@@ -246,7 +246,7 @@ export function PageActions({
           aria-controls={menuId}
           onClick={() => setOpen((prev) => !prev)}
           onKeyDown={handleToggleKeyDown}
-          className={`${triggerClassName} w-8 shrink-0 justify-center border-s border-slate-200`}
+          className={`${triggerClassName} w-8 shrink-0 justify-center border-s border-line`}
         >
           <ChevronDownIcon
             className={`size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
@@ -260,7 +260,7 @@ export function PageActions({
           id={menuId}
           role="menu"
           onKeyDown={handleMenuKeyDown}
-          className="absolute start-0 top-full z-20 mt-2 w-[19.5rem] max-w-[calc(100vw-3rem)] rounded-md border border-slate-200 bg-white p-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)] sm:start-auto sm:end-0"
+          className="absolute start-0 top-full z-20 mt-2 w-[19.5rem] max-w-[calc(100vw-3rem)] rounded-md border border-line bg-white p-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.25)] sm:start-auto sm:end-0"
         >
           <MenuItem
             icon={<CopyIcon />}
