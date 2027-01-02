@@ -138,6 +138,32 @@ const styles = css\`.very { color: red; }\`;
   assert.deepEqual(lint({ "a.ts": source }), ["a.ts:5", "a.ts:8"]);
 });
 
+test("counts the lines around the expressions of Lit templates", () => {
+  const source = `const view = html\`<p>
+  \${
+    name // the user
+  }
+  </p>
+  <p>This is very important.</p>\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:6"]);
+});
+
+test("ignores text in Lit templates", () => {
+  const source = `const view = html\`<div>
+  \${open
+    ? html\`<!-- readability-ignore: quotes the specification -->
+        <p>This is very important.</p>\`
+    : undefined
+  }
+  <!-- readability-ignore: quotes the specification -->
+  <p>This is very important.</p>
+  <p>This is very important.</p>
+</div>\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:9"]);
+});
+
 test("skips tests and test utilities", () => {
   const source = 'throw new Error("This is very important.");\n';
   const names = ["a.test.ts", "a.test-d.ts", "a.test-util.ts", "b.ts"];

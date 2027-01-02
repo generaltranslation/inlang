@@ -49,11 +49,7 @@ function* markdownComments(source, firstLine = 1) {
   function* visit(node) {
     const line = node.position.start.line + firstLine - 1;
     if (node.type === "html") {
-      for (const { 0: text, index } of node.value.matchAll(
-        /<!--[\s\S]*?-->/g
-      )) {
-        yield comment(text, line + countLines(node.value.slice(0, index)));
-      }
+      yield* htmlComments(node.value, line);
     } else if (node.type === "yaml") {
       for (const [index, text] of node.value.split("\n").entries()) {
         // Text that spans lines is indented, so this can't be part of a value.
@@ -124,6 +120,12 @@ function inlineText(block, firstLine) {
   visit(block);
 
   return { text, opaque, lines };
+}
+
+function* htmlComments(html, firstLine) {
+  for (const { 0: text, index } of html.matchAll(/<!--[\s\S]*?-->/g)) {
+    yield comment(text, firstLine + countLines(html.slice(0, index)));
+  }
 }
 
 /** Blanks out HTML that readers don't see, but keeps the line breaks. */
@@ -268,6 +270,10 @@ function* codeComments(file, source) {
     if (text !== undefined && isMarkdown(text)) {
       yield* markdownComments(text, lineAt(node.getStart()));
     }
+    if (isHtmlTemplate(node)) {
+      const html = templateHtml(node.template);
+      yield* htmlComments(html, lineAt(node.template.getStart()));
+    }
     const children = node.getChildren();
     // Text between tags can contain "//", which is not a comment.
     if (children.length === 0 && !ts.isJsxText(node)) {
@@ -308,7 +314,8 @@ function* codeBlocks(file, source) {
       if (!ts.isTemplateExpression(node)) return;
       isMessage = false;
     } else if (isHtmlTemplate(node)) {
-      yield* htmlBlocks(templateHtml(node.template), line);
+      const html = templateHtml(node.template);
+      yield* htmlBlocks(html, lineAt(node.template.getStart()));
       // The expressions can hold more templates.
       for (const { expression } of node.template.templateSpans ?? []) {
         yield* visit(expression, false);
@@ -390,9 +397,11 @@ function isHtmlTemplate(node) {
 /** The HTML of a template, with `X` and the same line breaks for expressions. */
 function templateHtml(template) {
   if (ts.isNoSubstitutionTemplateLiteral(template)) return template.text;
+  const source = template.getSourceFile().text;
   return template.templateSpans.reduce((html, { expression, literal }) => {
-    const breaks = "\n".repeat(countLines(expression.getFullText()));
-    return `${html}X${breaks}${literal.text}`;
+    // Everything between the braces, including space around the expression.
+    const inside = source.slice(expression.pos, literal.getStart());
+    return `${html}X${"\n".repeat(countLines(inside))}${literal.text}`;
   }, template.head.text);
 }
 
