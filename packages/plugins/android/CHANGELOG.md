@@ -1,5 +1,13 @@
 # @inlang/plugin-android
 
+## 0.3.5
+
+### Patch Changes
+
+- 8f30d6b: The plugin reports an error when it can't write a strings.xml file without losing elements. That error now links to the issue tracker at `github.com/generaltranslation/inlang`, not the old `github.com/opral/inlang` address.
+- Updated dependencies [73291d1]
+  - @inlang/sdk@4.3.3
+
 ## 0.3.4
 
 ### Patch Changes

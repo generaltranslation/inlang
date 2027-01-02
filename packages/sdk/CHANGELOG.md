@@ -1,5 +1,11 @@
 # @inlang/sdk
 
+## 4.3.3
+
+### Patch Changes
+
+- 73291d1: Some CLI messages, an i18next export error and the README that the SDK writes into projects are easier to read.
+
 ## 4.3.2
 
 ### Patch Changes

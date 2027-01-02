@@ -1,5 +1,13 @@
 # @inlang/plugin-i18next
 
+## 6.5.8
+
+### Patch Changes
+
+- 73291d1: Some CLI messages, an i18next export error and the README that the SDK writes into projects are easier to read.
+- Updated dependencies [73291d1]
+  - @inlang/sdk@4.3.3
+
 ## 6.5.7
 
 ### Patch Changes

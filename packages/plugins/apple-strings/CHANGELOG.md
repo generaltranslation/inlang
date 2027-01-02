@@ -1,5 +1,12 @@
 # @inlang/plugin-apple-strings
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [73291d1]
+  - @inlang/sdk@4.3.3
+
 ## 0.3.4
 
 ### Patch Changes
