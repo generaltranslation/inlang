@@ -13,7 +13,7 @@ export function TranslatorsSection() {
       />
       <a
         href="https://fink.inlang.com"
-        className="relative flex justify-center overflow-hidden px-4 pt-10 sm:px-12 md:pt-16"
+        className="panel relative flex justify-center px-4 pt-10 sm:px-12 md:pt-16"
       >
         <DitherCanvas scene={windScene} />
         <img

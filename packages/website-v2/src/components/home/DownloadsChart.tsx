@@ -188,7 +188,7 @@ export function DownloadsChart() {
         }
       />
 
-      <div className="pt-10">
+      <div className="panel pt-10">
         <div
           ref={wrapRef}
           className="relative h-[220px] cursor-crosshair md:h-[320px]"
@@ -223,7 +223,7 @@ export function DownloadsChart() {
           {ticks.map((tick) => (
             <span
               key={tick.value}
-              className="pointer-events-none absolute left-5 -translate-y-1/2 rounded-md bg-paper px-1.5 text-[13px] leading-[1.4] text-ink-muted tabular-nums md:left-[30px]"
+              className="pointer-events-none absolute left-5 -translate-y-1/2 rounded-md bg-paper px-1.5 text-[13px] leading-[1.4] text-ink-muted tabular-nums md:left-[22px]"
               style={{ top: toPercent(tick.y, VH) }}
             >
               {formatCount(tick.value)}

@@ -74,7 +74,7 @@ export const Route = createFileRoute("/c/tools")({
 function ToolsPage() {
   const facts = getToolFacts();
   return (
-    <div className="rail">
+    <div>
       <PageHeader title={m.tools_heading()}>
         <p className="mt-5 max-w-[520px] text-[18px] leading-[1.6] text-pretty text-ink-muted">
           {m.tools_lead()}
@@ -89,7 +89,7 @@ function ToolsPage() {
         </Link>
       </PageHeader>
       <div aria-hidden="true" className="hatch" />
-      <div className={categoryGridClass}>
+      <div className={`page my-12 md:my-16 ${categoryGridClass}`}>
         {tools.map((item) => {
           const fact = facts[item.id];
           return (

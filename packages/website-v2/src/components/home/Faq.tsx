@@ -63,14 +63,14 @@ export function Faq() {
   return (
     <Section id="faq">
       <div className="lg:grid lg:grid-cols-[1fr_2fr]">
-        <div className="gutter pt-10 pb-4 md:pt-14">
+        <div className="pb-4">
           <div className="lg:sticky lg:top-[100px]">
             <SectionHeading>{m.home_faq_heading()}</SectionHeading>
           </div>
         </div>
-        <dl className="divide-y divide-line lg:border-l lg:border-line">
+        <dl className="divide-y divide-line">
           {faqs.map((faq, index) => (
-            <div key={index} className="gutter py-7 md:py-8">
+            <div key={index} className="py-7 first:pt-2 last:pb-0">
               <dt className="text-[18px] leading-snug font-medium tracking-[-0.015em]">
                 {faq.q}
               </dt>

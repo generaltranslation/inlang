@@ -45,6 +45,9 @@ const PILOT_COLORS: Record<string, Color> = {
 
 const RIBS = 13;
 
+/** Widest area a composition uses, in CSS pixels. */
+const COLUMN = 1200;
+
 type Canopy = {
   /** Middle of the line between the two wing tips. */
   x: number;
@@ -96,11 +99,14 @@ function canopyColor(
 /** A paraglider over drifting wind. On wide canvases it flies on the right. */
 export const paragliderScene: Scene = ({ width, height, time }) => {
   const wide = width >= 900;
+  // The artwork spans the window but lines up with the page column.
+  const column = Math.min(width, COLUMN);
+  const left = (width - column) / 2;
   const radius = wide
-    ? Math.min(width * 0.235, height * 0.52)
+    ? Math.min(column * 0.235, height * 0.52)
     : Math.min(width * 0.42, height * 0.52);
   const canopy: Canopy = {
-    x: (wide ? width * 0.75 : width * 0.5) + Math.sin(time * 0.35) * 8,
+    x: left + column * (wide ? 0.75 : 0.5) + Math.sin(time * 0.35) * 8,
     y: (wide ? height * 0.52 : height * 0.5) + Math.sin(time * 0.6) * 6,
     radius,
     tilt: -0.13 + Math.sin(time * 0.45) * 0.035,
@@ -119,7 +125,7 @@ export const paragliderScene: Scene = ({ width, height, time }) => {
       const color = canopyColor(canopy, x, y, threshold);
       if (color !== CLEAR) return color;
       // Keep the left half clear for the headline on wide canvases.
-      const reach = wide ? smooth(0.42, 0.95, x / width) : 0.8;
+      const reach = wide ? smooth(0.42, 0.95, (x - left) / column) : 0.8;
       const cloud =
         wind(x, y * 1.6, time) * 0.75 + smooth(0.45, 1, y / height) * 0.35;
       return (cloud - 0.42) * reach > threshold ? PEACH : CLEAR;
@@ -173,9 +179,10 @@ export const paragliderScene: Scene = ({ width, height, time }) => {
 /** A cropped canopy on the right, for page headers and the closing banner. */
 export const canopyScene: Scene = ({ width, height, time }) => {
   const wide = width >= 700;
-  const radius = width * (wide ? 0.37 : 0.62);
+  const column = Math.min(width, COLUMN);
+  const radius = column * (wide ? 0.37 : 0.62);
   const canopy: Canopy = {
-    x: wide ? width * 0.95 : width * 0.7,
+    x: width - column * (wide ? 0.05 : 0.3),
     y: wide ? height * 0.5 + radius * 0.36 : height * 0.5 + radius * 0.26,
     radius,
     tilt: -0.24,

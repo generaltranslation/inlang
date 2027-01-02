@@ -6,8 +6,8 @@ import { m } from "../paraglide/messages";
 
 export function NotFound() {
   return (
-    <div className="rail relative">
-      <div className="gutter relative z-10 flex flex-col items-start pt-14 pb-8 lg:min-h-[600px] lg:max-w-[560px] lg:justify-center lg:py-20">
+    <div className="relative">
+      <div className="page relative z-10 flex flex-col items-start pt-14 pb-8 lg:min-h-[600px] lg:justify-center lg:py-20">
         <p className="text-[20px] font-medium text-brand">404</p>
         <h1 className="mt-3 text-[42px] leading-[1.05] font-medium tracking-[-0.045em] md:text-[60px]">
           {m.not_found_heading()}

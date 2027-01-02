@@ -167,7 +167,7 @@ function BlogIndexPage() {
   const intlLocale = INTL_LOCALE_MAP[locale];
 
   return (
-    <div className="rail">
+    <div>
       <PageHeader title={m.blog_heading()}>
         <form
           action="https://buttondown.com/api/emails/embed-subscribe/inlangs-blog"
@@ -195,7 +195,7 @@ function BlogIndexPage() {
         </form>
       </PageHeader>
       <div aria-hidden="true" className="hatch" />
-      <ul className="divide-y divide-line">
+      <ul className="page panel my-12 divide-y divide-line md:my-16">
         {posts.map((post, index) => (
           <li key={post.slug}>
             <Link

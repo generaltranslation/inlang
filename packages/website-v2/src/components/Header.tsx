@@ -58,7 +58,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-line bg-paper">
-      <div className="rail gutter flex h-[60px] items-center gap-7 border-transparent">
+      <div className="page flex h-[60px] items-center gap-7">
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2.5"

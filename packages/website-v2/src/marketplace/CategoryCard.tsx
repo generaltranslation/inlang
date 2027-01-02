@@ -9,7 +9,7 @@ import { DEFAULT_LOCALE, isSupportedLocale } from "../i18n/config";
 
 export type RegistryItem = (typeof registry)[number];
 
-export const categoryGridClass = "cells sm:grid-cols-2 lg:grid-cols-3";
+export const categoryGridClass = "panel cells sm:grid-cols-2 lg:grid-cols-3";
 
 /** A tool or plugin in a category list. `children` holds its facts. */
 export function CategoryCard({

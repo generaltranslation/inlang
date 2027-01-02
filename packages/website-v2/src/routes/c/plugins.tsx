@@ -59,7 +59,7 @@ export const Route = createFileRoute("/c/plugins")({
 
 function PluginsPage() {
   return (
-    <div className="rail">
+    <div>
       <PageHeader title={m.plugins_heading()}>
         <p className="mt-5 max-w-[520px] text-[18px] leading-[1.6] text-pretty text-ink-muted">
           {m.plugins_lead()}
@@ -80,7 +80,7 @@ function PluginsPage() {
         </Link>
       </PageHeader>
       <div aria-hidden="true" className="hatch" />
-      <div className={categoryGridClass}>
+      <div className={`page my-12 md:my-16 ${categoryGridClass}`}>
         {formatPlugins.map((item) => (
           <PluginCard key={item.id} item={item} />
         ))}
@@ -93,7 +93,7 @@ function PluginsPage() {
       {codeMatchers.length > 0 && (
         <>
           <div aria-hidden="true" className="hatch" />
-          <div className="gutter border-b border-line py-10">
+          <div className="page pt-12 md:pt-16">
             <h2 className="text-[28px] leading-tight font-medium tracking-[-0.035em]">
               {m.plugins_code_matchers_heading()}
             </h2>
@@ -101,7 +101,7 @@ function PluginsPage() {
               {m.plugins_code_matchers_lead()}
             </p>
           </div>
-          <div className={categoryGridClass}>
+          <div className={`page mt-8 mb-12 md:mb-16 ${categoryGridClass}`}>
             {codeMatchers.map((item) => (
               <PluginCard key={item.id} item={item} />
             ))}

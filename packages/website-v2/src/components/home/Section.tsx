@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A band between the page rails, set off from the one above by a hatch. */
+/** A page section, set off from the one above by a hatched band. */
 export function Section({
   children,
   id,
@@ -11,7 +11,7 @@ export function Section({
   return (
     <>
       <div aria-hidden="true" className="hatch" />
-      <section id={id} className="scroll-mt-[61px]">
+      <section id={id} className="page scroll-mt-[61px] py-14 md:py-20">
         {children}
       </section>
     </>
@@ -29,7 +29,7 @@ export function SectionHead({
   action?: ReactNode;
 }) {
   return (
-    <div className="gutter flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-b border-line py-10 md:py-14">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 md:mb-10">
       <div>
         <SectionHeading>{title}</SectionHeading>
         {lead && <SectionLead>{lead}</SectionLead>}

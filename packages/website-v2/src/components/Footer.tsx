@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import CookieSettingsDialog from "./CookieSettingsDialog";
-import { GeneralTranslationIcon } from "./home/icons";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { m } from "../paraglide/messages";
 import { docsHome } from "../documentation/docsHome";
@@ -107,14 +106,14 @@ export default function Footer() {
 
   const linkClass =
     "block w-fit py-1.5 text-[15px] text-ink-muted transition-colors hover:text-ink";
-  const columnClass = "gutter py-10 md:px-7";
+  const columnClass = "py-8 md:py-14";
   const titleClass = "pb-2 text-[15px] font-medium";
 
   return (
     <footer className="w-full border-t border-line">
-      <div className="rail">
-        <div className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1.2fr_1fr] md:divide-x md:divide-line">
-          <div className="gutter col-span-2 flex flex-col items-start py-10 max-md:border-b max-md:border-line md:col-span-1">
+      <div className="page">
+        <div className="grid grid-cols-2 gap-x-8 md:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="col-span-2 flex flex-col items-start pt-10 pb-4 md:col-span-1 md:py-14">
             <Link to="/" className="flex items-center gap-2.5">
               <img
                 className="h-8 w-8"
@@ -183,16 +182,15 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="gutter flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line py-5 text-[14px] text-ink-muted">
-          <p className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line py-5 text-[14px] text-ink-muted">
+          <p>
             {m.footer_maintained_by()}{" "}
             <a
               href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=footer"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 font-medium text-ink transition-colors hover:text-brand"
+              className="font-medium text-ink transition-colors hover:text-brand"
             >
-              <GeneralTranslationIcon size={17} />
               General Translation
             </a>
           </p>

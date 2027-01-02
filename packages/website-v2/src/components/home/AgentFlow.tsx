@@ -8,7 +8,7 @@ export function AgentFlow() {
   return (
     <Section>
       <SectionHead title={m.home_agent_heading()} lead={m.home_agent_lead()} />
-      <ol className="cells sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="panel cells sm:grid-cols-2 lg:grid-cols-4">
         <Step
           number={1}
           label={m.home_agent_step_1_label()}

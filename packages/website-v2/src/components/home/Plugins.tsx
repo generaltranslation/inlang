@@ -34,9 +34,9 @@ function ToolImage({ src }: { src: string }) {
     <img
       src={src}
       alt=""
-      width={40}
-      height={40}
-      className="h-10 w-10 shrink-0 rounded-md object-contain"
+      width={44}
+      height={44}
+      className="h-11 w-11 shrink-0 rounded-md object-contain"
     />
   );
 }
@@ -55,22 +55,13 @@ export function PluginsSection() {
           </Link>
         }
       />
-      <ul className="cells grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="flex flex-wrap gap-2.5">
         {formats.map((format) => (
           <li
             key={format.label}
-            className="gutter flex h-[76px] items-center gap-3 text-[16px] font-medium md:h-[92px]"
+            className="flex items-center gap-2 rounded-md border border-line-strong px-3.5 py-2.5 text-[15px] font-medium"
           >
-            <span className="flex w-5 justify-center">
-              {format.icon ?? (
-                <span
-                  aria-hidden="true"
-                  className="font-mono text-[14px] text-brand"
-                >
-                  {"{}"}
-                </span>
-              )}
-            </span>
+            {format.icon}
             {format.label}
           </li>
         ))}
@@ -111,8 +102,8 @@ export function EcosystemSection() {
       href: "https://www.figma.com/community/plugin/1205803482754362456/parrot-localization-language-translation-no-lorem-ipsum-translator-i18n-l10n-html-global",
       external: true,
       icon: (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-teal-600">
-          <BirdIcon size={20} color="#ffffff" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-teal-600">
+          <BirdIcon size={22} color="#ffffff" />
         </span>
       ),
     },
@@ -122,7 +113,7 @@ export function EcosystemSection() {
       body: m.home_ecosystem_sdk_body(),
       href: "/docs/getting-started",
       icon: (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-panel font-mono text-[14px] font-semibold text-brand-strong">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-panel font-mono text-[15px] font-semibold text-brand-strong">
           {"{ }"}
         </span>
       ),
@@ -136,10 +127,16 @@ export function EcosystemSection() {
         lead={m.home_ecosystem_lead()}
       />
 
-      <div className="grid grid-cols-1 border-b border-line lg:grid-cols-2">
+      <div className="panel grid grid-cols-1 lg:grid-cols-2">
         <div className="gutter py-10 md:py-12">
           <div className="flex items-center gap-4">
-            <ToolImage src="/images/home/paraglide.png" />
+            <img
+              src="/images/home/paraglide.png"
+              alt=""
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 rounded-md border border-panel-line bg-white object-contain p-2"
+            />
             <div>
               <h3 className="text-[24px] leading-tight font-medium tracking-[-0.03em]">
                 Paraglide JS
@@ -152,7 +149,7 @@ export function EcosystemSection() {
           <p className="mt-6 max-w-[520px] text-[16px] leading-[1.65] text-pretty text-ink-secondary">
             {m.home_ecosystem_paraglide_body()}
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
             <a href="https://paraglidejs.com" className={button.primary}>
               {m.home_ecosystem_paraglide_cta()}
               <Arrow />
@@ -174,10 +171,10 @@ export function EcosystemSection() {
         <CompileExample />
       </div>
 
-      <h3 className="gutter border-b border-line py-5 text-[16px] font-medium">
+      <h3 className="mt-10 mb-4 text-[18px] font-medium tracking-[-0.015em]">
         {m.home_ecosystem_other_tools_label()}
       </h3>
-      <ul className="cells md:grid-cols-6">
+      <ul className="panel cells md:grid-cols-6">
         {otherTools.map((tool, index) => (
           <li
             key={tool.name}

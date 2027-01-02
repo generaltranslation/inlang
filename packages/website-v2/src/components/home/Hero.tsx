@@ -18,7 +18,7 @@ export function HeroHeading({ text }: { text: string }) {
   const product = m.home_hero_tool_paraglide();
   const start = text.indexOf(product);
   return (
-    <h1 className="text-[42px] leading-[1.02] font-medium tracking-[-0.05em] text-balance sm:text-[56px] lg:max-xl:max-w-[460px] xl:text-[68px]">
+    <h1 className="text-[42px] leading-[1.02] font-medium tracking-[-0.05em] text-balance sm:text-[56px] lg:max-xl:max-w-[460px] xl:max-w-[560px] xl:text-[68px]">
       {start < 0 ? (
         text
       ) : (
@@ -50,7 +50,7 @@ export function Hero({ stars }: { stars: string }) {
     <section>
       <div className="relative">
         {/* Below the copy on phones, behind it on wide screens. */}
-        <div className="gutter relative z-10 pt-12 pb-8 md:pt-20 lg:max-w-[700px] lg:pb-24">
+        <div className="page relative z-10 pt-12 pb-8 md:pt-16 lg:pb-16">
           <a
             href="https://generaltranslation.com/?utm_source=inlang&utm_medium=website&utm_content=home-hero"
             target="_blank"
@@ -67,8 +67,14 @@ export function Hero({ stars }: { stars: string }) {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a href="https://paraglidejs.com" className={button.primary}>
+              <img
+                src="/images/home/paraglide.png"
+                alt=""
+                width={24}
+                height={24}
+                className="h-6 w-6 rounded-md bg-white object-contain p-0.5"
+              />
               {m.home_hero_get_started()}
-              <Arrow />
             </a>
             <a
               href="https://github.com/generaltranslation/inlang"
@@ -80,40 +86,33 @@ export function Hero({ stars }: { stars: string }) {
               <span className="text-ink-faint tabular-nums">{stars}</span>
             </a>
           </div>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {guides.map((guide) => (
+              <li key={guide.href}>
+                <a
+                  href={guide.href}
+                  className="block rounded-md border border-line-strong bg-paper px-4 py-2 text-[14px] leading-[1.45] transition-colors hover:border-brand hover:bg-panel-soft"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-brand-strong">
+                    {guide.label}
+                    <Arrow className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="block text-[13px] text-ink-muted">
+                    {guide.note}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="relative h-[320px] sm:h-[400px] lg:absolute lg:inset-0 lg:h-auto">
           <DitherCanvas scene={paragliderScene} animate />
         </div>
       </div>
 
-      <ul className="grid border-t border-line sm:grid-cols-2">
-        {guides.map((guide, index) => (
-          <li
-            key={guide.href}
-            className={
-              index > 0
-                ? "border-t border-line sm:border-t-0 sm:border-l"
-                : undefined
-            }
-          >
-            <a
-              href={guide.href}
-              className="gutter group flex items-center gap-4 py-5 transition-colors hover:bg-panel-soft"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-medium">
-                  {guide.label}
-                </span>
-                <span className="mt-0.5 block text-[14px] text-ink-muted">
-                  {guide.note}
-                </span>
-              </span>
-              <Arrow className="text-brand transition-transform group-hover:translate-x-0.5" />
-            </a>
-          </li>
-        ))}
-      </ul>
-      <Proof />
+      <div className="border-t border-line">
+        <Proof />
+      </div>
       <HeroDiagram />
     </section>
   );
@@ -147,11 +146,10 @@ function HeroDiagram() {
   ];
 
   return (
-    <>
-      <div aria-hidden="true" className="hatch" />
-      <div className="relative px-4 py-10 sm:px-8 md:py-16">
+    <div className="page pb-14 md:pb-20">
+      <div className="panel relative px-4 py-10 sm:px-8 md:py-16">
         <DitherCanvas scene={windScene} />
-        <div className="relative mx-auto max-w-[940px] rounded-md border border-line bg-paper p-4 sm:p-8 md:p-10">
+        <div className="panel relative mx-auto max-w-[940px] bg-paper p-4 sm:p-8 md:p-10">
           <AgentBar />
           <div
             aria-hidden="true"
@@ -164,13 +162,11 @@ function HeroDiagram() {
           </div>
         </div>
       </div>
-      <ul className="grid border-t border-line sm:grid-cols-3">
+      <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-2.5 md:justify-center">
         {badges.map((badge, index) => (
           <li
             key={index}
-            className={`flex items-center gap-2.5 px-5 py-4 text-[14px] text-ink-secondary sm:justify-center ${
-              index > 0 ? "border-t border-line sm:border-t-0 sm:border-l" : ""
-            }`}
+            className="flex items-center gap-2 text-[15px] text-ink-secondary"
           >
             <span className="text-brand">
               <CheckCircleIcon size={17} />
@@ -179,7 +175,7 @@ function HeroDiagram() {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
