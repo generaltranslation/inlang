@@ -31,6 +31,7 @@ const DEFAULT_PATHS = [
   // The changelogs are generated from these.
   ".changeset/*.md",
   "packages/website-v2/messages/en.json",
+  "packages/website-v2/public/llms.txt",
   "docs/table_of_contents.json",
   "packages/**/marketplace-manifest.json",
   "packages/marketplace-registry/external/*.json",
@@ -165,7 +166,7 @@ function listFiles(patterns) {
   );
   return [...new Set(output.split("\0"))].filter(
     (file) =>
-      (/\.(md|[jt]sx?)$/.test(file) || TEXT_JSON.test(file)) &&
+      (/\.(md|[jt]sx?)$|(^|\/)llms\.txt$/.test(file) || TEXT_JSON.test(file)) &&
       !EXCLUDED.test(file) &&
       !OLD_BLOG_POSTS.has(file) &&
       existsSync(file)

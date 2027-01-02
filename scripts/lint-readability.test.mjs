@@ -35,6 +35,13 @@ test("finds blocking wording in Markdown", () => {
   ]);
 });
 
+test("reads llms.txt as Markdown, and no other text files", () => {
+  const text =
+    "# Docs\n\n- [A](https://example.com/very): This is very important.\n";
+  const files = { "public/llms.txt": text, "public/robots.txt": text };
+  assert.deepEqual(lint(files), ["public/llms.txt:3"]);
+});
+
 test("accepts any reason to ignore a block, but needs one", () => {
   const ignore = (reason) =>
     lint({
@@ -222,6 +229,21 @@ const f = "Insert into the very large table";
     "a.tsx:10",
     "a.tsx:11",
   ]);
+});
+
+test("reports the line of each joined string", () => {
+  const source = `throw new Error(
+  "This is fine,   " +
+    name +
+    " and this is \\n" +
+    \`fine, \${
+      name
+    } \` +
+    "but this is very important." +
+    "\\nThis is very important."
+);
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:8", "a.ts:9"]);
 });
 
 test("reads the attributes of Lit templates that people see", () => {

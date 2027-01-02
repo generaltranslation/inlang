@@ -17,7 +17,7 @@ import { isMap, isScalar, LineCounter, parseDocument } from "yaml";
 
 /** @returns {Block[]} */
 export function readBlocks(file, source) {
-  if (file.endsWith(".md")) return [...markdownBlocks(source)];
+  if (/\.(md|txt)$/.test(file)) return [...markdownBlocks(source)];
   if (file.endsWith(".json")) return [...jsonBlocks(file, source)];
   return [...codeBlocks(file, source)];
 }
@@ -29,7 +29,7 @@ export function readBlocks(file, source) {
  * @returns {{ text: string, line: number, endLine: number }[]}
  */
 export function readComments(file, source) {
-  if (file.endsWith(".md")) return [...markdownComments(source)];
+  if (/\.(md|txt)$/.test(file)) return [...markdownComments(source)];
   if (file.endsWith(".json")) return [];
   return [...codeComments(file, source)];
 }
@@ -379,34 +379,59 @@ function* codeBlocks(file, source) {
  * texts and reports. Lines that start with `$` are example commands.
  */
 function* messageBlocks(node, text, isText, lineAt) {
+  const literals = [...literalsOf(node)];
+  const sourceLineAt = (offset) => lineAt(positionInSource(literals, offset));
   let start = 0;
   for (const part of text.split("\n")) {
-    const prose = part.replace(/\s+/g, " ").trim();
+    const end = start + part.length;
+    const prose = collapse(part).trim();
     if (!prose.startsWith("$ ") && isText(prose)) {
-      yield plainText(prose, lineAt(positionInSource(node, start)));
+      const lines = [{ start: 0, line: sourceLineAt(start) }];
+      // Joined strings can be on different lines.
+      for (const literal of literals) {
+        if (literal.start <= start || literal.start >= end) continue;
+        const before = collapse(text.slice(start, literal.start)).trimStart();
+        lines.push({ start: before.length, line: sourceLineAt(literal.start) });
+      }
+      yield { ...plainText(prose), lines };
     }
-    start += part.length + 1;
+    start = end + 1;
+  }
+}
+
+function collapse(text) {
+  return text.replace(/\s+/g, " ");
+}
+
+/** The literals that make up a string's value, and where each starts in it. */
+function* literalsOf(node, start = 0) {
+  if (ts.isStringLiteralLike(node)) {
+    yield { node, start };
+  } else if (ts.isTemplateExpression(node)) {
+    for (const part of [
+      node.head,
+      ...node.templateSpans.map(({ literal }) => literal),
+    ]) {
+      yield { node: part, start };
+      start += part.text.length + 1; // The expression is an `X` in the value.
+    }
+  } else if (stringValue(node) !== undefined) {
+    yield* literalsOf(node.left, start);
+    const left = stringValue(node.left) ?? "X";
+    yield* literalsOf(node.right, start + left.length);
   }
 }
 
 /** Where the text at an offset of a string's value is in the source. */
-function positionInSource(node, offset) {
-  const literals = ts.isTemplateExpression(node)
-    ? [node.head, ...node.templateSpans.map(({ literal }) => literal)]
-    : [node];
-  for (const literal of literals) {
-    const value = literal.text ?? "";
-    if (offset <= value.length) {
-      const breaks = countLines(value.slice(0, offset));
-      const raw = literal.getText();
-      // Escaped line breaks don't start a new source line.
-      if (countLines(raw) !== countLines(value)) return literal.getStart();
-      const before = raw.split("\n").slice(0, breaks).join("\n");
-      return literal.getStart() + before.length + (breaks > 0 ? 1 : 0);
-    }
-    offset -= value.length + 1; // The expression is an `X` in the value.
-  }
-  return node.getStart();
+function positionInSource(literals, offset) {
+  const { node, start } =
+    literals.findLast((literal) => literal.start <= offset) ?? literals[0];
+  const raw = node.getText();
+  // Escaped line breaks don't start a new source line.
+  if (countLines(raw) !== countLines(node.text)) return node.getStart();
+  const breaks = countLines(node.text.slice(0, offset - start));
+  const before = raw.split("\n").slice(0, breaks).join("\n");
+  return node.getStart() + before.length + (breaks > 0 ? 1 : 0);
 }
 
 function isInErrorClass(node) {
