@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/en/) (v24, or v22.11 and later v22 releases)
+- [Node.js](https://nodejs.org/en/) (v24)
 - [pnpm](https://pnpm.io/) (v10)
 
 > [!INFO]  
