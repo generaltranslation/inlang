@@ -150,6 +150,9 @@ export type ApplyFixArgs = {
 	diagnostic: CheckDiagnostic;
 	fixId: CheckFix["id"];
 };
+export type ApplyFixesArgs = Omit<ApplyFixArgs, "diagnostic"> & {
+	diagnostics: readonly CheckDiagnostic[];
+};
 export type ApplyFixResult =
 	| { status: "applied"; affectedBundleIds: string[] }
 	| { status: "skipped"; reason: string };

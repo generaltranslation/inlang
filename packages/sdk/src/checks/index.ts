@@ -1,5 +1,5 @@
 export { checkProject } from "./checkProject.js";
-export { applyFix } from "./applyFix.js";
+export { applyFix, applyFixes } from "./applyFix.js";
 export { findUsages } from "./findUsages.js";
 export {
 	checkBundle,
@@ -50,5 +50,6 @@ export type {
 	CheckResult,
 	CheckProjectArgs,
 	ApplyFixArgs,
+	ApplyFixesArgs,
 	ApplyFixResult,
 } from "./types.js";

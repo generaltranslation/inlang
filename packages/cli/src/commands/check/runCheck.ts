@@ -152,7 +152,11 @@ export async function runCheck(args: {
   locales?: readonly string[];
   /** Files or directories to analyze for unused messages. Defaults to the project's parent directory. */
   source?: readonly string[];
-}): Promise<CheckReport> {
+}): Promise<{
+  report: CheckReport;
+  /** Original SDK diagnostics with fix metadata omitted from the public report. */
+  diagnostics: CheckDiagnostic[];
+}> {
   const { project } = args;
   const settings = await project.settings.get();
   const locales = [...new Set([settings.baseLocale, ...settings.locales])];
@@ -327,7 +331,7 @@ export async function runCheck(args: {
     .select((eb) => eb.fn.countAll<number>().as("count"))
     .executeTakeFirst();
 
-  return {
+  const report: CheckReport = {
     version: 1,
     project: displayPath(args.cwd, args.projectPath),
     locales: wantedLocales ?? locales,
@@ -339,6 +343,7 @@ export async function runCheck(args: {
     diagnostics,
     summary: { findings: diagnostics.length, errors: errors.length, byCheck },
   };
+  return { report, diagnostics: result.diagnostics };
 }
 
 /** Findings or project errors fail the check. Unavailable or incomplete checks alone don't. */
