@@ -4,7 +4,7 @@
 
 Traditional TMSs make a vendor database the localization source of truth. Translation files become exports.
 
-No common open format for i18n tools exists. JSON and YAML can store messages, but they do not describe the whole localization project. That includes locales, variants, metadata, history, and safe reads and writes for tools.
+No common open format for i18n tools exists. JSON and YAML can store messages, but they do not describe the whole localization project: locales, variants, metadata, history, and safe reads and writes for tools.
 
 The result is fragmented tooling:
 
@@ -23,13 +23,13 @@ The result is fragmented tooling:
 
 Inlang is the open-format TMS (translation management system) for software teams.
 
-Store translations in your repo in a vendor-neutral file format. Developers, translators, CI, translation tools, and AI agents can then read and update the same source of truth.
+Store translations in your repo in a vendor-neutral file format, so developers, translators, CI, translation tools, and AI agents can read and update the same source of truth.
 
 An `.inlang` project is canonically a portable snapshot backed by [Lix](https://lix.dev). It packages localization data and project files into one file that tools can share.
 
 For Git repositories, the packed file can be unpacked into a directory of plain files so changes can be reviewed alongside code. The packed file is the canonical format; the unpacked directory is the Git-friendly representation. The `@inlang/sdk` is the reference implementation for reading and writing `.inlang` projects.
 
-`.inlang` is the canonical open format for localization. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF. This keeps it compatible with existing translation files and runtimes.
+`.inlang` is the canonical open format for localization. Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF for compatibility with existing translation files and runtimes.
 
 Inlang defines the localization format and TMS surface. [Lix](https://lix.dev) provides the underlying versioning, history, review, change proposals, and rollback infrastructure.
 

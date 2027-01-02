@@ -9,8 +9,12 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("lint-readability.mjs", import.meta.url));
 
-/** Lints files in a new repository. Returns the places of the errors. */
-function lint(files, paths = Object.keys(files)) {
+/** Lints files in a new repository. Returns the places of the errors, or of what `pattern` finds. */
+function lint(
+  files,
+  paths = Object.keys(files),
+  pattern = /^(\S+:\d+) error/gm,
+) {
   const cwd = mkdtempSync(join(tmpdir(), "lint-readability-"));
   try {
     execFileSync("git", ["init", "-q"], { cwd });
@@ -23,7 +27,7 @@ function lint(files, paths = Object.keys(files)) {
       encoding: "utf8",
     });
     assert.equal(stderr, "");
-    return [...stdout.matchAll(/^(\S+:\d+) error/gm)].map(([, at]) => at);
+    return [...stdout.matchAll(pattern)].map(([, at]) => at);
   } finally {
     rmSync(cwd, { recursive: true });
   }
@@ -287,4 +291,21 @@ test("skips tests and test utilities", () => {
   const names = ["a.test.ts", "a.test-d.ts", "a.test-util.ts", "b.ts"];
   const files = Object.fromEntries(names.map((name) => [name, source]));
   assert.deepEqual(lint(files), ["b.ts:1"]);
+});
+
+test("grades sentences at the Technical level", () => {
+  const files = {
+    // Hard at gt-grader's default level, which starts at 10.
+    "normal.md":
+      "Missing translations have no automatic fix until a translation provider is available.\n",
+    "hard.md":
+      "Plugins import and export formats like JSON, ICU MessageFormat v1, i18next, and XLIFF for compatibility with existing translation files and runtimes.\n",
+    "very-hard.md":
+      "If files has the file that an exported file replaces, keep the text of every entry whose message didn't change, the key order of the file and its formatting (indentation, final newline, line endings), and only write the entries that changed, were added or were removed.\n",
+  };
+  const paths = ["--warnings", ...Object.keys(files)];
+  assert.deepEqual(lint(files, paths), ["very-hard.md:1"]);
+  assert.deepEqual(lint(files, paths, /^(\S+:\d+) warning \(difficulty/gm), [
+    "hard.md:1",
+  ]);
 });

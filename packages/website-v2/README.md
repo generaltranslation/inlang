@@ -28,7 +28,7 @@ The worker runs before the static assets except `/assets`, `/favicon` and `/imag
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
 Analytics go to General Translation's "Cloud" PostHog project through the
-`/relay` proxy (`src/analytics.ts`). Cookie consent is shared across
+`/relay` proxy (`src/analytics.ts`), using cookie consent shared across
 `.inlang.com` (`src/cookies.ts`, `src/components/CookieBanner.tsx`). Session
 recording and Google Analytics are gated on cookie consent.
 
