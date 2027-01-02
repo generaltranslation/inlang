@@ -5,7 +5,7 @@
  * @property {string} text The text as a reader sees it.
  * @property {{ start: number, end: number }[]} opaque Ranges to read as one word, such as inline code.
  * @property {{ start: number, line: number }[]} lines Maps offsets in the text to source lines.
- * @property {number} [tableLine] The line that the table around a cell starts on.
+ * @property {number} [parentLine] The line that the table, element or string around the text starts on.
  */
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { frontmatterFromMarkdown } from "mdast-util-frontmatter";
@@ -74,7 +74,7 @@ function* markdownBlocks(source, firstLine = 1) {
       yield* frontmatterBlocks(node.value, line + 1);
     } else if (node.type === "table") {
       for (const row of node.children) {
-        for (const block of visit(row)) yield { ...block, tableLine: line };
+        for (const block of visit(row)) yield { ...block, parentLine: line };
       }
     } else {
       for (const child of node.children ?? []) yield* visit(child);
@@ -179,7 +179,13 @@ function* htmlBlocks(html, firstLine) {
   for (const piece of pieces) {
     const text = piece.trim().replace(/\s+/g, " ");
     const leading = piece.slice(0, piece.length - piece.trimStart().length);
-    if (text) yield plainText(text, line + countLines(leading));
+    if (text) {
+      // A piece starts with the tag before it.
+      yield {
+        ...plainText(text, line + countLines(leading)),
+        parentLine: line,
+      };
+    }
     line += countLines(piece);
   }
 }
@@ -203,6 +209,7 @@ function* frontmatterBlocks(yaml, firstLine) {
 // JSON
 
 function* jsonBlocks(file, source) {
+  JSON.parse(source); // Throws if it is invalid. TypeScript would not.
   const tree = ts.parseJsonText(file, source);
   const root = tree.statements[0]?.expression;
   for (const node of userFacingJson(file, root)) {
@@ -364,7 +371,10 @@ function* messageBlocks(node, text, isText, lineAt) {
   for (const part of text.split("\n")) {
     const prose = part.replace(/\s+/g, " ").trim();
     if (!prose.startsWith("$ ") && isText(prose)) {
-      yield plainText(prose, lineAt(positionInSource(node, start)));
+      yield {
+        ...plainText(prose, lineAt(positionInSource(node, start))),
+        parentLine: lineAt(node.getStart()),
+      };
     }
     start += part.length + 1;
   }

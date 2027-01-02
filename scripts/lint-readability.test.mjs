@@ -55,6 +55,25 @@ test("ignores a whole table, and only that table", () => {
   ]);
 });
 
+test("ignores a whole string or HTML element", () => {
+  const ignore = "readability-ignore: quotes the specification";
+  const text = "\nThis is very important.\n\nThis is very important.\n";
+  const source = `// ${ignore}
+console.log(\`${text}\`);
+console.log(\`${text}\`);
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:8", "a.ts:10"]);
+  const html = "<p>\n  This is very important.\n</p>\n";
+  assert.deepEqual(lint({ "a.md": `<!-- ${ignore} -->\n${html}${html}` }), [
+    "a.md:6",
+  ]);
+});
+
+test("reports invalid JSON", () => {
+  const files = { "package.json": '{"description": "Fine" "name": "a"}' };
+  assert.deepEqual(lint(files), ["package.json:1"]);
+});
+
 test("reports a file it can't read and checks the others", () => {
   assert.deepEqual(
     lint({

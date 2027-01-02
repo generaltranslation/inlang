@@ -7,7 +7,7 @@
  * Exits with 1 if there is a blocking issue. Pass --warnings to also list the
  * advisory issues, which never fail the check.
  *
- * To skip one block of text or a whole table, put a comment with a reason on the line above it:
+ * To skip one block of text, table or string, put a comment with a reason on the line above it:
  *
  *   <!-- readability-ignore: quotes the specification -->
  *   # readability-ignore: quotes the specification
@@ -114,9 +114,9 @@ for (const file of files) {
       errors++;
     }
   }
-  for (const { text, opaque, lines, tableLine } of blocks) {
+  for (const { text, opaque, lines, parentLine } of blocks) {
     if (isIgnored(sourceLines, ignoreLines, lines[0]?.line)) continue;
-    if (isIgnored(sourceLines, ignoreLines, tableLine)) continue;
+    if (isIgnored(sourceLines, ignoreLines, parentLine)) continue;
     if (isQuotation(text, opaque)) continue;
     for (const { type, range } of grader.grade(text, { opaque }).issues) {
       const found = text.slice(range.start, range.end);
