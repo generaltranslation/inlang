@@ -114,7 +114,7 @@ class PluginImportError extends PluginError {
 const diagnostic = { message: \`The message is very wrong {\${name}} there\` };
 class Other extends Base {
   constructor() {
-    super("not very important text");
+    super("very important");
   }
 }
 `;
@@ -136,6 +136,28 @@ test("reads the visible text of Lit templates", () => {
 const styles = css\`.very { color: red; }\`;
 `;
   assert.deepEqual(lint({ "a.ts": source }), ["a.ts:5", "a.ts:8"]);
+});
+
+test("reads CLI output and messages in variables", () => {
+  const source = `process.stdout.write("This is very important\\n");
+env.write(\`
+This is very important, \${name}
+\`);
+const hint = \`remove the very old project ID from \${file} and run again\`;
+const classes = "very flex mt-4 px-2 w-full max-w-7xl gap-10";
+const query = "SELECT very FROM messages WHERE id IS NOT NULL";
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:1", "a.ts:3", "a.ts:5"]);
+});
+
+test("reads the attributes of Lit templates that people see", () => {
+  const source = `const view = html\`
+  <input class="very" placeholder="This is very important" />
+  <sl-tooltip content="This is very important"></sl-tooltip>
+  <meta content="This is very important" />
+  <button aria-label="This is very important"></button>\`;
+`;
+  assert.deepEqual(lint({ "a.ts": source }), ["a.ts:2", "a.ts:3", "a.ts:5"]);
 });
 
 test("counts the lines around the expressions of Lit templates", () => {

@@ -86,7 +86,7 @@ function* markdownBlocks(source, firstLine = 1) {
     if (["image", "imageReference"].includes(node.type) && node.alt) {
       yield plainText(node.alt, line);
     } else if (node.type === "html") {
-      yield* htmlAltTexts(node.value, line);
+      yield* htmlAttributeTexts(node.value, line);
     }
     for (const child of node.children ?? []) yield* altTexts(child);
   }
@@ -139,16 +139,25 @@ function blank(text) {
   return text.replace(/[^\n]/g, " ");
 }
 
-function* htmlAltTexts(html, firstLine) {
-  const images = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const TEXT_ATTRIBUTES =
+  /^(alt|aria-label|help-text|label|placeholder|title)$/;
+
+/** The attributes that people read, such as the alternative text of images. */
+function* htmlAttributeTexts(html, firstLine) {
+  const tags = /<([a-z][\w-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
   const attributes = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  for (const { 0: tag, index } of hideInvisible(html).matchAll(images)) {
+  for (const { 0: tag, 1: tagName, index } of hideInvisible(html).matchAll(
+    tags
+  )) {
     for (const attribute of tag.matchAll(attributes)) {
       const [, name, double, single] = attribute;
-      const alt = (double ?? single).replace(/\s+/g, " ").trim();
-      if (name.toLowerCase() !== "alt" || !alt) continue;
+      const text = (double ?? single).replace(/\s+/g, " ").trim();
+      const isText =
+        TEXT_ATTRIBUTES.test(name.toLowerCase()) ||
+        (name === "content" && tagName.toLowerCase() === "sl-tooltip");
+      if (!isText || !text) continue;
       const before = html.slice(0, index + attribute.index);
-      yield plainText(alt, firstLine + countLines(before));
+      yield plainText(text, firstLine + countLines(before));
     }
   }
 }
@@ -156,7 +165,7 @@ function* htmlAltTexts(html, firstLine) {
 function* htmlBlocks(html, firstLine) {
   const visible = hideInvisible(html);
 
-  yield* htmlAltTexts(visible, firstLine);
+  yield* htmlAttributeTexts(visible, firstLine);
 
   const inline = /^<\/?(a|b|code|em|i|img|kbd|small|span|strong|sub|sup)\b/i;
   const pieces = visible
@@ -243,11 +252,13 @@ function* stringNodes(node) {
 // TypeScript and JavaScript
 
 const MESSAGE_CALLS =
-  /^(addHelpText|argument|box|confirm|description|error|info|log|option|prompt\w*|requiredOption|success|warn)$/;
+  /^(addHelpText|argument|box|confirm|description|error|info|log|option|prompt\w*|requiredOption|success|warn|write)$/;
 const MESSAGE_CLASSES = /(Error|^Option)$/;
 /** CLI choices and ESLint rule messages. */
 const MESSAGE_PROPERTIES = /^(description|hint|label|messages?)$/;
-const TEXT_ATTRIBUTES = /^(alt|aria-label|placeholder|title)$/;
+
+const SQL =
+  /^(AND|CREATE|DELETE|FROM|INSERT|JOIN|LEFT|ON|OR|ORDER|SELECT|UPDATE|WHERE|WITH)\b/;
 
 function parseCode(file, source) {
   return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
@@ -270,7 +281,7 @@ function* codeComments(file, source) {
     if (text !== undefined && isMarkdown(text)) {
       yield* markdownComments(text, lineAt(node.getStart()));
     }
-    if (isHtmlTemplate(node)) {
+    if (isTagged(node, "html")) {
       const html = templateHtml(node.template);
       yield* htmlComments(html, lineAt(node.template.getStart()));
     }
@@ -292,7 +303,7 @@ function* codeComments(file, source) {
 
 /**
  * Finds text that people read: arguments of errors, log calls and CLI options,
- * JSX text, and any other string that looks like a sentence.
+ * JSX text, and any other string that reads like prose.
  */
 function* codeBlocks(file, source) {
   const tree = parseCode(file, source);
@@ -306,14 +317,15 @@ function* codeBlocks(file, source) {
     if (text !== undefined) {
       if (isMarkdown(text)) {
         yield* markdownBlocks(text, line);
-      } else if (isMessage) {
-        yield* messageBlocks(node, text, lineAt);
-      } else if (looksLikeSentence(text)) {
-        yield plainText(text.replace(/\s+/g, " ").trim(), line);
+      } else {
+        const isText = isMessage ? hasSeveralWords : looksLikeProse;
+        yield* messageBlocks(node, text, isText, lineAt);
       }
       if (!ts.isTemplateExpression(node)) return;
       isMessage = false;
-    } else if (isHtmlTemplate(node)) {
+    } else if (isTagged(node, "css")) {
+      return;
+    } else if (isTagged(node, "html")) {
       const html = templateHtml(node.template);
       yield* htmlBlocks(html, lineAt(node.template.getStart()));
       // The expressions can hold more templates.
@@ -347,11 +359,11 @@ function* codeBlocks(file, source) {
  * Splits a message into lines, because a line break ends a sentence in help
  * texts and reports. Lines that start with `$` are example commands.
  */
-function* messageBlocks(node, text, lineAt) {
+function* messageBlocks(node, text, isText, lineAt) {
   let start = 0;
   for (const part of text.split("\n")) {
-    if (!/^\s*\$ /.test(part) && /\S\s+\S/.test(part)) {
-      const prose = part.replace(/\s+/g, " ").trim();
+    const prose = part.replace(/\s+/g, " ").trim();
+    if (!prose.startsWith("$ ") && isText(prose)) {
       yield plainText(prose, lineAt(positionInSource(node, start)));
     }
     start += part.length + 1;
@@ -387,11 +399,9 @@ function isInErrorClass(node) {
   );
 }
 
-/** A Lit template, such as html`<p>Text</p>`. */
-function isHtmlTemplate(node) {
-  return (
-    ts.isTaggedTemplateExpression(node) && node.tag.getText() === "html"
-  );
+/** Whether a node is a Lit template, such as html`<p>Text</p>`. */
+function isTagged(node, tag) {
+  return ts.isTaggedTemplateExpression(node) && node.tag.getText() === tag;
 }
 
 /** The HTML of a template, with `X` and the same line breaks for expressions. */
@@ -426,8 +436,20 @@ function stringValue(node) {
   return undefined;
 }
 
-function looksLikeSentence(text) {
-  return /^[A-Z][^\n;{}]*[.!?:]$/.test(text) && text.split(" ").length >= 4;
+function hasSeveralWords(text) {
+  return text.includes(" ");
+}
+
+/** Whether a string that isn't known to be a message reads like one. */
+function looksLikeProse(text) {
+  const words = text.split(" ");
+  if (words.length < 4 || SQL.test(text)) return false;
+  if (/^[A-Z][^;{}]*[.!?:]$/.test(text)) return true;
+  // Class names and code have few plain words.
+  const plain = words.filter((word) =>
+    /^["'(]?[A-Za-z][a-z]*('[a-z]+)?["')]?[.,:;!?]*$/.test(word)
+  );
+  return plain.length >= 4 && plain.length / words.length > 0.6;
 }
 
 // Shared
