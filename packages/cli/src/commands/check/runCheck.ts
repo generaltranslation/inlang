@@ -198,7 +198,7 @@ export async function runCheck(args: {
           : errors.length
             ? {}
             : {
-                hint: "Add a plugin that reads your source code to the modules in settings.json: @inlang/plugin-m-function-matcher ≥ 2.3.0 (Paraglide JS), @inlang/plugin-next-intl ≥ 2.4.0 (next-intl) or @inlang/plugin-i18next ≥ 6.5.0 (i18next).",
+                hint: "Add a plugin that reads your source code to the modules in settings.json. Use @inlang/plugin-m-function-matcher ≥ 2.3.0 (Paraglide JS), @inlang/plugin-next-intl ≥ 2.4.0 (next-intl) or @inlang/plugin-i18next ≥ 6.5.0 (i18next).",
               }),
       };
     } else {

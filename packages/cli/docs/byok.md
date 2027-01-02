@@ -21,7 +21,13 @@ Set `INLANG_MACHINE_TRANSLATE_PROVIDER`, or pass `--provider` with the same valu
 | OpenAI | `openai` | `INLANG_OPENAI_API_KEY` |
 | Community-operated translation service at translate.demosjarco.dev | `demosjarco` | none |
 
-When `INLANG_MACHINE_TRANSLATE_PROVIDER` is unset, the CLI uses Google, DeepL, or OpenAI if the matching API key is set. If multiple keys are set, Google takes precedence over DeepL, which takes precedence over OpenAI. Without one of these keys, it uses General Translation if a General Translation key is set or the project chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`. Otherwise, in a terminal it asks which provider the project should use and recommends General Translation; with `--no-browser` it signs in to General Translation with a code; and without a terminal, as in CI, it uses the community-operated service below. Under a coding agent (Claude Code, Cursor, Codex or Gemini CLI), it does none of these: it stops, also in a terminal or with `--no-browser`, and lists the choices for the agent to ask the user about. Set `INLANG_MACHINE_TRANSLATE_PROVIDER=gt` to use General Translation even when one of these keys is set.
+When `INLANG_MACHINE_TRANSLATE_PROVIDER` is unset, the CLI uses Google, DeepL, or OpenAI if the matching API key is set. If multiple keys are set, Google takes precedence over DeepL, which takes precedence over OpenAI. Without one of these keys, it uses General Translation if a General Translation key is set or the project chose General Translation, with a project ID in `gt.config.json` or `GT_PROJECT_ID`. Otherwise, it depends on where it runs:
+
+- In a terminal, it asks which provider the project should use and recommends General Translation.
+- With `--no-browser`, it signs in to General Translation with a code.
+- Without a terminal, as in CI, it uses the community-operated service below.
+
+Under a coding agent (Claude Code, Cursor, Codex or Gemini CLI), it does none of these. It stops, also in a terminal or with `--no-browser`, and lists the choices for the agent to ask the user about. Set `INLANG_MACHINE_TRANSLATE_PROVIDER=gt` to use General Translation even when one of these keys is set.
 
 Provider settings and keys can also be saved in `.env` or `.env.local` next to `project.inlang`; `.env.local` overrides `.env`. To commit the provider with the project, pass it in the command instead, as in a `package.json` script: `inlang machine translate --provider gt --project ./project.inlang`. `--provider` overrides `.env` and `.env.local`, and `INLANG_MACHINE_TRANSLATE_PROVIDER` in the shell overrides `--provider`. A provider setting takes precedence over API keys wherever either is set, so a key in your shell profile never overrides the provider a project chose. Shell values override file values for the provider, keys and options. GT keys stay paired with a project ID from the same source: the shell, or the project env files.
 
@@ -29,7 +35,13 @@ DeepL and OpenAI use bundle descriptions and plural forms as context; Google Tra
 
 ## Community-operated translation service
 
-A free service at [translate.demosjarco.dev](https://translate.demosjarco.dev) is available. The CLI uses it when you choose the community translation service at the first run's question, when a run without a terminal and outside a coding agent has no key and the project didn't choose General Translation, or when `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` is set. It is a community-run, third-party service — it is not owned, operated, or maintained by inlang. It requires no API key:
+A free service at [translate.demosjarco.dev](https://translate.demosjarco.dev) is available. The CLI uses it when one of these is true:
+
+- You choose the community translation service at the first run's question.
+- A run without a terminal and outside a coding agent has no key, and the project didn't choose General Translation.
+- `INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco` is set.
+
+It is a community-run, third-party service — it is not owned, operated, or maintained by inlang. It requires no API key:
 
 ```bash
 export INLANG_MACHINE_TRANSLATE_PROVIDER="demosjarco"
@@ -129,7 +141,7 @@ export INLANG_OPENAI_REASONING_EFFORT="none"
 
 `INLANG_OPENAI_REASONING_EFFORT` is sent as the Responses API `reasoning.effort` value; supported values depend on the selected model (commonly `none`, `minimal`, `low`, `medium`, or `high`). Only set it to a value supported by your model. The CLI sends requests directly to the OpenAI Responses API using `fetch`; it does not require the OpenAI SDK.
 
-OpenAI throttling (HTTP 429) or an incomplete Responses API result causes the translation command to fail with a non-zero exit code rather than silently reporting success or accepting partial text.
+OpenAI throttling (HTTP 429) or an incomplete Responses API result makes the translation command fail with a non-zero exit code. It doesn't report success or accept partial text.
 
 ## Usage
 

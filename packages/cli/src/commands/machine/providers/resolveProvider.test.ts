@@ -345,7 +345,7 @@ test.each([undefined, "  "])(
 
 const AGENT_CHOICE = [
   "No translation provider configured, so nothing was translated. Ask the user which to use:",
-  "1. General Translation (recommended): run this command again with `--provider gt --no-browser` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
+  "1. General Translation (recommended): run this command again with `--provider gt --no-browser` in the background. Give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
   "2. Community service (no account needed): add INLANG_MACHINE_TRANSLATE_PROVIDER=demosjarco to .env.local next to project.inlang, so later runs use it too.",
   `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,
 ];
@@ -443,7 +443,7 @@ test("an agent hears why no key can be saved before choosing General Translation
     env: { CLAUDECODE: "1" },
   }).catch((error) => error);
   expect(error.message.split("\n")[1]).toBe(
-    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
+    "1. General Translation (recommended): a development key can't be saved: .env.local is tracked by git. Untrack it with `git rm --cached .env.local`, then run this command again with `--provider gt --no-browser` in the background. Give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.",
   );
 });
 

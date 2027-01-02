@@ -17,7 +17,7 @@ pnpm --filter @inlang/website-v2 run deploy:redirect
 Cloudflare Builds is connected to `generaltranslation/inlang`, with the working directory
 `/packages/website-v2`. Production builds use
 `pnpm --filter @inlang/website-v2... build`; the deployment command is `npx wrangler deploy`. Deploy the redirect Worker
-separately using `deploy:redirect`; Cloudflare Builds forces its configured Worker
+separately using `deploy:redirect`. Cloudflare Builds forces its configured Worker
 name, so its website trigger must only deploy the website. Non-production branches use
 `npx wrangler versions upload` and do not change production domains.
 
@@ -28,17 +28,20 @@ The worker runs before the static assets except `/assets`, `/favicon` and `/imag
 repository metrics. Unauthenticated requests still work but have lower rate
 limits. It is unrelated to visitor analytics and is not a runtime secret.
 Analytics go to General Translation's "Cloud" PostHog project through the
-`/relay` proxy (`src/analytics.ts`), using cookie consent shared across
+`/relay` proxy (`src/analytics.ts`). Cookie consent is shared across
 `.inlang.com` (`src/cookies.ts`, `src/components/CookieBanner.tsx`). Session
 recording and Google Analytics are gated on cookie consent.
 
 ## Localization (Build-Time)
 
 `inlang.com` uses **Paraglide JS** (`@inlang/paraglide-js`) for typed UI
-messages and always-prefixed locale routing (`/en/...`, `/zh/...`), paired with
-the **General Translation CLI** (`gt` + `@generaltranslation/paraglide-js`) to
-translate UI messages (`messages/en.json`), docs (`../../docs/*.md`,
-`table_of_contents.json`), and blog posts (`../../blog/**/*.md`) at build time.
+messages and always-prefixed locale routing (`/en/...`, `/zh/...`). At build time,
+the **General Translation CLI** (`gt` + `@generaltranslation/paraglide-js`)
+translates:
+
+- UI messages (`messages/en.json`)
+- docs (`../../docs/*.md`, `table_of_contents.json`)
+- blog posts (`../../blog/**/*.md`)
 
 - **Source of truth**: English UI strings live in `messages/en.json`; English
   docs and blog Markdown stay in `../../docs/` and `../../blog/`.

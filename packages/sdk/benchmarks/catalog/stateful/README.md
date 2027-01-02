@@ -24,4 +24,4 @@ Unchanged single-importer inputs skip parsing and normalization. One edited key 
 
 Edited resources currently still run the ordinary complete plugin import and normalization, followed by semantic fingerprint comparison. This can be slower than the old snapshot loader, particularly on the first edit after initial loading. The small returned delta is not evidence of incremental parsing. Likewise, format-only edits return no bundles but still incur a full import. Multiple importers and legacy `loadMessages` retain full-import semantics. No Grai comparison or end-to-end speedup is claimed by this API-only benchmark.
 
-Consumers can retain the loader and apply its batches to drive selective code generation. This benchmark measures only SDK loading; Paraglide emitter changes and earlier incremental-parser prototypes are separate work and their performance must not be attributed to this refactor.
+Consumers can retain the loader and apply its batches to drive selective code generation. This benchmark measures only SDK loading. Paraglide emitter changes and earlier incremental-parser prototypes are separate work. Do not attribute their performance to this refactor.

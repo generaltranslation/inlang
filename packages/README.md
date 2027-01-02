@@ -6,7 +6,7 @@ TODO: dependency flowchart.
 
 ## Developing / Contributing / Commands
 
-All packages have more or less the same structure. If in doubt, please open the `package.json`
+All packages have a similar structure. If in doubt, please open the `package.json`
 file from the package of interest and look up the `scripts` property.
 
 Generally, running commands from dedicated packages requires the CWD to be the root directory `inlang`

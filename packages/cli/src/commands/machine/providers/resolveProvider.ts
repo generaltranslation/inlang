@@ -417,7 +417,7 @@ async function agentChoiceError(dir: string): Promise<MachineTranslateError> {
   return new MachineTranslateError(
     [
       "No translation provider configured, so nothing was translated. Ask the user which to use:",
-      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\` in the background, and give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.`,
+      `1. General Translation (recommended): ${problem ? `a development key can't be saved: ${problem}, then run` : "run"} this command again with \`--provider gt --no-browser\` in the background. Give the user the sign-in URL and code as soon as it prints them. It waits until they sign in, then saves a development key to .env.local and translates.`,
       // A variable set for one command would fail the next run.
       `2. Community service (no account needed): add ${PROVIDER_ENV}=demosjarco to .env.local next to project.inlang, so later runs use it too.`,
       `3. Your own DeepL, Google or OpenAI key: ${BYOK_URL}`,

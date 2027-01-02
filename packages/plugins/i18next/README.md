@@ -20,13 +20,13 @@ If you're using i18next for internationalization, this plugin lets you:
 
 ## How it works
 
-The plugin reads and writes i18next JSON files, preserving your existing file structure (nested or flat keys, namespaces, plurals). It also tells Sherlock how to detect `t()` function calls in your code so you see inline translation previews.
+The plugin reads and writes i18next JSON files. It keeps your file structure, including nested or flat keys, namespaces and plurals. It also tells Sherlock how to detect `t()` function calls in your code so you see inline translation previews.
 
 ## Find unused keys
 
 `inlang check --unused-messages` reads your source code and reports keys that no code uses. It understands `t("key")` from `useTranslation`, `getFixedT` and `i18next.t`, `$t("key")` of i18next-vue, `<Trans i18nKey="key">`, `<Translation>`, namespaces (`useTranslation("ns")`, `"ns:key"` and the `ns` option), plurals and context.
 
-Keys can be constants: `t(TITLE)`, `t(KEYS.nav.home)`, ``t(`${PREFIX}.title`)`` and enum members work when they are a `const` with a static value in the same file or in a file you import by a relative path (or `@/`, `~/`, `#/` when only one file matches). A `let`, a function parameter, a call or an import from a package is dynamic.
+Keys can be constants, such as `t(TITLE)`, `t(KEYS.nav.home)`, ``t(`${PREFIX}.title`)`` and enum members. They work when they are a `const` with a static value in the same file or in a file you import by a relative path. Imports by `@/`, `~/` or `#/` work when only one file matches. A `let`, a function parameter, a call or an import from a package is dynamic.
 
 It only reports a key as unused when every usage in your code can be resolved. These make the result incomplete, and `inlang check` shows the file and line:
 
@@ -164,7 +164,7 @@ m.rank({ count: 1, pluralType: "ordinal" });
 ```
 
 Pure cardinal and pure ordinal bundles keep a fixed plural type and only need
-`count`. Mixed bundles evaluate categories using the requested type, prioritize
+`count`. Mixed bundles evaluate categories using the requested type. They prioritize
 explicit ordinal keys, and fall back to cardinal suffix keys using that same
 ordinal category. The exact `_zero` override applies only to cardinal lookups;
 `_ordinal_zero` remains an ordinal category. Export restores the original suffixes.
@@ -294,9 +294,9 @@ i18next looks up `key_zero` whenever `count === 0`, in every language and before
 | `countPlural` category `zero` (Latvian, Arabic, …) | `key_zero` |
 | other exact numbers (`=1`, `=5`), an exact number of an ordinal plural, a Latvian exact `0` without a `zero` form of the same text | not representable: export fails with an error naming the bundle and number |
 
-Where the `zero` category covers more than 0 (Latvian: 10, 11–19, 20, …), i18next uses `key_zero` for all of those counts, so an exact `0` alone cannot be expressed: its text would also show for 10, 11, 20. There an exact `0` exports only next to a `zero` form with the same text; otherwise the export fails with an error.
+Where the `zero` category covers more than 0 (Latvian: 10, 11–19, 20, …), i18next uses `key_zero` for all of those counts. An exact `0` alone cannot be expressed, because its text would also show for 10, 11, 20. There an exact `0` exports only next to a `zero` form with the same text; otherwise the export fails with an error.
 
-On import, `key_zero` becomes an exact `count = 0` match next to `countPlural`, plus a second form with `countPlural = zero` and the same text. Editors and the inlang SDK treat `count` and `countPlural` as one choice, like `countPluralExact` and `countPlural`. Both forms export to `key_zero`, at the position `key_zero` had in the file. Where the `zero` category selects no number other than 0 (English, French: none; Arabic, Welsh: only 0), i18next shows the exact text for `key_zero`, so export writes the exact form's text. Where it also selects other numbers (Latvian: 10, 11–19, 20, …), both forms need the same text; if they differ, the export fails instead of dropping one.
+On import, `key_zero` becomes an exact `count = 0` match next to `countPlural`, plus a second form with `countPlural = zero` and the same text. Editors and the inlang SDK treat `count` and `countPlural` as one choice, like `countPluralExact` and `countPlural`. Both forms export to `key_zero`, at the position `key_zero` had in the file. In some languages, the `zero` category selects no number other than 0 (English, French: none; Arabic, Welsh: only 0). There, i18next shows the exact text for `key_zero`, so export writes the exact form's text. Where it also selects other numbers (Latvian: 10, 11–19, 20, …), both forms need the same text; if they differ, the export fails instead of dropping one.
 
 # Limitations
 
@@ -370,7 +370,7 @@ Run the following commands in your terminal (node and npm must be installed):
 1. `npm install`
 2. `npm run dev`
 
-`npm run dev` will start the development environment which automatically compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
+`npm run dev` starts the development environment. It compiles the [src/index.ts](#getting-started) files to JavaScript ([dist/index.js](#getting-started)), runs tests defined in `*.test.ts` files and watches changes.
 
 ## Translation descriptions
 

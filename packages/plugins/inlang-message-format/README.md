@@ -68,7 +68,7 @@ Configuration happens in `project.inlang/settings.json` under the `"plugin.inlan
 
 ### `pathPattern`
 
-You can define a single `pathPattern` or provide an array of patterns to split your messages across multiple JSON files. Messages from **all matching files will be merged**, and if the same message key appears in multiple files, the **value from the last file in the array will override** earlier ones. The placeholder should be `{locale}` (preferred) or `{languageTag}` (legacy, still supported).
+You can define a single `pathPattern` or provide an array of patterns to split your messages across multiple JSON files. Messages from **all matching files will be merged**. If the same message key appears in multiple files, the **value from the last file in the array will override** earlier ones. The placeholder should be `{locale}` (preferred) or `{languageTag}` (legacy, still supported).
 
 This allows for patterns like having a shared base file and extending or overriding it with domain- or customer-specific files.
 
@@ -129,7 +129,7 @@ The merged result for locale `en` will be:
 This lets you modularize and override translations while keeping a shared base.
 
 > [!WARNING]
-> The SDK's directory save API writes the merged messages for each locale to every path resolved from the array. Messages are not split back into their original files, so saving can copy messages from one catalog into the others even when no messages were edited.
+> The SDK's directory save API writes the merged messages for each locale to every path resolved from the array. Messages are not split back into their original files. Saving can therefore copy messages from one catalog into the others, even when no messages were edited.
 
 ### `sort`
 
@@ -196,7 +196,11 @@ When addressing nested messages, use dot notation (e.g. `navigation.items.count`
 
 ### Formatted placeholders
 
-A placeholder can call a function on its variable, written like a local declaration: `{variable: function option=value}`, with a space after the colon. Option values are a literal (`style=percent`), a variable (`currency=$priceCurrency`), or, unlike in declarations, a quoted literal for values with whitespace or special characters (`skeleton=|yyyy MMM d|`, escape `|`, `\` and `}` with `\`).
+A placeholder can call a function on its variable, written like a local declaration: `{variable: function option=value}`, with a space after the colon. Option values are one of:
+
+- a literal (`style=percent`)
+- a variable (`currency=$priceCurrency`)
+- unlike in declarations, a quoted literal for values with whitespace or special characters (`skeleton=|yyyy MMM d|`, escape `|`, `\` and `}` with `\`)
 
 ```json
 {

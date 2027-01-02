@@ -13,7 +13,7 @@ Six independent GPT-6 Luna reviewers examined the checks, fix application, plugi
 
 ## Fixes from the loop
 
-- Static/computed indirect message namespaces, global-object escapes, browser aliases and destructuring now make usage analysis incomplete.
+- Usage analysis is now incomplete for indirect message namespaces, both static and computed. The same goes for global-object escapes, browser aliases and destructuring.
 - Indirect evaluator/function-constructor references and unresolved timer handlers withhold unused findings. Inline timer callbacks remain supported.
 - Failure to load every plugin reports incomplete analysis instead of claiming no analyzer exists.
 - Malformed runtime analyzer outputs are rejected. Indexed entries are copied into plain arrays before consumption, so custom methods or iterators cannot bypass validation.
