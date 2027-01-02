@@ -1,5 +1,12 @@
 # @inlang/plugin-m-function-matcher
 
+## 2.4.7
+
+### Patch Changes
+
+- Updated dependencies [73291d1]
+  - @inlang/sdk@4.3.3
+
 ## 2.4.6
 
 ### Patch Changes
