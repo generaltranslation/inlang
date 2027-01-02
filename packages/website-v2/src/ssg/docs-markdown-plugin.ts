@@ -34,8 +34,11 @@ const pages: Array<{ path: string; source: string; date?: string }> = [
 ];
 
 /** Parses only the frontmatter, because rendering whole posts is slow. */
-async function parseFrontmatter(raw: string) {
-  const block = raw.match(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/)?.[0];
+export async function parseFrontmatter(raw: string) {
+  // Like the parser, allow a byte order mark and space after the delimiters.
+  const block = raw.match(
+    /^\uFEFF?---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?=\r?\n|$)/,
+  )?.[0];
   return block ? (await parse(block)).frontmatter : undefined;
 }
 

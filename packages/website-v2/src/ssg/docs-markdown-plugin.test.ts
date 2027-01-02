@@ -2,13 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "@opral/markdown-wc";
 import { expect, it } from "vitest";
 import blogToc from "../../../../blog/table_of_contents.json";
 import docsToc from "../../../../docs/table_of_contents.json";
 import { getParaglideBlogRedirect } from "../blog/paraglideBlogRedirects";
 import { pageMarkdown } from "../documentation/pageMarkdown";
 import { SUPPORTED_LOCALES } from "../i18n/config";
-import { buildDocsMarkdown } from "./docs-markdown-plugin";
+import { buildDocsMarkdown, parseFrontmatter } from "./docs-markdown-plugin";
 
 const docs = docsToc.flatMap((section) => section.pages);
 
@@ -40,6 +41,21 @@ it("publishes every doc and post in each language and one English entry in llms-
   );
   // Posts that moved to paraglidejs.com are published there.
   expect(files.has("/en/blog/tanstack-ci.md")).toBe(false);
+});
+
+it.each([
+  "---\nog:title: Hello\n---\n\nText\n\n---\n\nMore",
+  "---\r\nog:title: Hello\r\n---\r\n\r\nText",
+  "--- \nog:title: Hello\n---\t\nText",
+  "\uFEFF---\nog:title: Hello\n---\nText",
+  "---\nog:title: Hello\n---",
+  "---\n---\nText",
+  "Text\n\n---\nog:title: Hello\n---",
+  "---\nog:title: Hello",
+])("reads the same title from frontmatter as the full parser: %j", async (raw) => {
+  expect((await parseFrontmatter(raw))?.["og:title"]).toBe(
+    (await parse(raw)).frontmatter?.["og:title"],
+  );
 });
 
 it("localizes Markdown links without altering fenced examples", () => {
