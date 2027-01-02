@@ -103,7 +103,7 @@ function PluginsPage() {
           </div>
           <div className={`page mt-8 mb-12 md:mb-16 ${categoryGridClass}`}>
             {codeMatchers.map((item) => (
-              <PluginCard key={item.id} item={item} />
+              <PluginCard key={item.id} item={item} heading="h3" />
             ))}
           </div>
         </>
@@ -112,10 +112,16 @@ function PluginsPage() {
   );
 }
 
-function PluginCard({ item }: { item: RegistryItem }) {
+function PluginCard({
+  item,
+  heading,
+}: {
+  item: RegistryItem;
+  heading?: "h2" | "h3";
+}) {
   const facts = pluginFacts[item.id];
   return (
-    <CategoryCard item={item}>
+    <CategoryCard item={item} heading={heading}>
       {facts && (
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13.5px] leading-[1.5] text-ink-faint">
           <dt>{m.plugins_fact_format()}</dt>

@@ -11,12 +11,17 @@ export type RegistryItem = (typeof registry)[number];
 
 export const categoryGridClass = "panel cells sm:grid-cols-2 lg:grid-cols-3";
 
-/** A tool or plugin in a category list. `children` holds its facts. */
+/**
+ * A tool or plugin in a category list. `children` holds its facts. Use `h3`
+ * for `heading` when the list sits under its own section heading.
+ */
 export function CategoryCard({
   item,
+  heading: Heading = "h2",
   children,
 }: {
   item: RegistryItem;
+  heading?: "h2" | "h3";
   children?: ReactNode;
 }) {
   const rawLocale = getLocale();
@@ -47,9 +52,9 @@ export function CategoryCard({
             {displayName[0]}
           </span>
         )}
-        <h3 className="text-[17px] leading-snug font-medium tracking-[-0.015em]">
+        <Heading className="text-[17px] leading-snug font-medium tracking-[-0.015em]">
           {displayName}
-        </h3>
+        </Heading>
         {(isExternal || standaloneSite) && (
           <span className="ml-auto rounded-md border border-line px-1.5 py-0.5 text-[12px] text-ink-muted">
             {m.tools_external_badge()}
@@ -126,9 +131,9 @@ export function BuildYourOwnCard({
       >
         +
       </span>
-      <h3 className="mt-4 text-[17px] font-medium tracking-[-0.015em]">
+      <h2 className="mt-4 text-[17px] font-medium tracking-[-0.015em]">
         {title}
-      </h3>
+      </h2>
       <p className="mt-1 text-[15px] text-ink-muted">{subtitle}</p>
     </Link>
   );

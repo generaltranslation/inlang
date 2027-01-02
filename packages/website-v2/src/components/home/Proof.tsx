@@ -3,16 +3,37 @@ import { m } from "../../paraglide/messages";
 
 /** Heights are set by eye so each logo carries equal weight. */
 const logos = [
-  { src: "/images/used-by/starbucks.svg", alt: "Starbucks", height: 21 },
-  { src: "/images/used-by/kraft-heinz.png", alt: "Kraft Heinz", height: 19 },
-  { src: "/images/used-by/disney.svg", alt: "Disney", height: 32 },
-  { src: "/images/used-by/bose.svg", alt: "Bose", height: 13 },
-  { src: "/images/used-by/michelin.svg", alt: "Michelin", height: 23 },
-  { src: "/images/used-by/eth-zurich.svg", alt: "ETH Zurich", height: 15 },
-  { src: "/images/used-by/brave.svg", alt: "Brave", height: 25 },
+  {
+    src: "/images/used-by/starbucks.svg",
+    alt: "Starbucks",
+    width: 130,
+    height: 21,
+  },
+  {
+    src: "/images/used-by/kraft-heinz.png",
+    alt: "Kraft Heinz",
+    width: 112,
+    height: 19,
+  },
+  { src: "/images/used-by/disney.svg", alt: "Disney", width: 75, height: 32 },
+  { src: "/images/used-by/bose.svg", alt: "Bose", width: 110, height: 13 },
+  {
+    src: "/images/used-by/michelin.svg",
+    alt: "Michelin",
+    width: 126,
+    height: 23,
+  },
+  {
+    src: "/images/used-by/eth-zurich.svg",
+    alt: "ETH Zurich",
+    width: 90,
+    height: 15,
+  },
+  { src: "/images/used-by/brave.svg", alt: "Brave", width: 81, height: 25 },
   {
     src: "/images/used-by/lovable.svg",
     alt: "",
+    width: 18,
     height: 19,
     wordmark: "Lovable",
   },
@@ -46,6 +67,8 @@ export function Proof() {
               <img
                 src={logo.src}
                 alt={logo.alt}
+                width={logo.width}
+                height={logo.height}
                 style={{ height: logo.height }}
                 className="w-auto"
               />
