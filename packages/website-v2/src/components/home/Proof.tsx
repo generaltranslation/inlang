@@ -30,7 +30,7 @@ function yearlyDownloads(): string {
 export function Proof() {
   return (
     <div className="border-y border-line">
-      <div className="page flex flex-col gap-7 py-7 xl:flex-row xl:items-center xl:gap-11">
+      <div className="page flex flex-col gap-7 py-7 xl:flex-row xl:items-center xl:gap-7">
         <p className="flex shrink-0 items-center gap-x-3.5 gap-y-1.5 xl:flex-col xl:items-start">
           <span className="text-[36px] leading-none font-medium tracking-[-0.045em] text-brand tabular-nums">
             {yearlyDownloads()}
