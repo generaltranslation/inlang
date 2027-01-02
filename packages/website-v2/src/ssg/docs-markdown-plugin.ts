@@ -33,6 +33,12 @@ const pages: Array<{ path: string; source: string; date?: string }> = [
     })),
 ];
 
+/** Parses only the frontmatter, because rendering whole posts is slow. */
+async function parseFrontmatter(raw: string) {
+  const block = raw.match(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/)?.[0];
+  return block ? (await parse(block)).frontmatter : undefined;
+}
+
 export async function buildDocsMarkdown(websiteDir: string) {
   const files = new Map<string, string>();
   const english: string[] = [];
@@ -49,7 +55,7 @@ export async function buildDocsMarkdown(websiteDir: string) {
       const title = date
         ? getBlogTitle({
             rawMarkdown: raw,
-            frontmatter: (await parse(raw)).frontmatter,
+            frontmatter: await parseFrontmatter(raw),
           })
         : undefined;
       const markdown = pageMarkdown(raw, path, locale, { title, date });
